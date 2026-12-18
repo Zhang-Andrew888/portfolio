@@ -5,16 +5,15 @@ import herdData from '../../data/herd.json';
 import Piggie from './Piggie';
 import { readPageLighting } from './lighting';
 import { CAMERA, cameraY, pageRect, type Rect } from './stage';
-import { assignPiggieTarget, piggieForPlace, type PiggieTarget } from './settleSpot';
+import type { PiggieTarget } from './settleSpot';
 import {
   HIDDEN,
-  hutchTarget,
-  pagePoint,
-  placeTarget,
+  IN_VIEW_THRESHOLDS,
+  placeInView,
+  retargetOnPlaceInView,
   retargetOnResize,
-  trajectoryInWorld,
+  type RetargetContext,
 } from './retarget';
-import { planSafeTrajectory } from './trajectory';
 import { PLACES } from '../../data/places';
 import { useMotionAllowed } from './useMotionAllowed';
 
@@ -73,8 +72,8 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
   const [piggies, setPiggies] = useState<[PiggieTarget, PiggieTarget]>([HIDDEN, HIDDEN]);
   const poses = useRef<[{ x: number; y: number; scale: number } | null, { x: number; y: number; scale: number } | null]>([null, null]);
 
-  // Whenever the page's size or layout changes, keep each Piggie at its Place and re-plan only what moved.
-  useEffect(() => {
+  /** Every Place's Section and content as the page is laid out now, with the Piggies' current poses. */
+  const measure = (): RetargetContext => {
     const places: Record<string, { section: Rect; content: Rect }> = {};
     for (const { id } of PLACES) {
       const element = document.getElementById(id);
@@ -84,85 +83,37 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
         content: contentBounds(element),
       };
     }
-    const hutch = places.hutch;
-    setPiggies((current) =>
-      retargetOnResize(current, {
-        viewport: size,
-        scrollY: window.scrollY,
-        hutch: area && hutch ? { area, content: hutch.content } : null,
-        places,
-        columns: Object.values(places).map(({ content }) => content),
-        poses: poses.current,
-      }),
-    );
+    return {
+      viewport: size,
+      scrollY: window.scrollY,
+      hutch: area && places.hutch ? { area, content: places.hutch.content } : null,
+      places,
+      columns: Object.values(places).map(({ content }) => content),
+      poses: poses.current,
+    };
+  };
+
+  // Whenever the page's size or layout changes, keep each Piggie at its Place and re-plan only what moved.
+  useEffect(() => {
+    setPiggies((current) => retargetOnResize(current, measure()));
   }, [area, size]);
 
+  // As a Place comes into view the Herd follows: see `retargetOnPlaceInView`.
   useEffect(() => {
     const elements = PLACES.map(({ id }) => document.getElementById(id)).filter(
       (element): element is HTMLElement => Boolean(element),
     );
-    const allColumns = elements.map(contentBounds);
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries
-        .filter((item) => item.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!entry) return;
-      const placeIndex = PLACES.findIndex(({ id }) => id === (entry.target as HTMLElement).id);
-      const piggieIndex = piggieForPlace(placeIndex);
-      const section = entry.target as HTMLElement;
-      if (section.id === 'hutch') {
-        if (area) {
-          const hutchContent = contentBounds(section);
-          const target = hutchTarget(piggieIndex, area, hutchContent, size);
-          setPiggies((current) => {
-            if (current[piggieIndex].placeId === 'hutch' && current[piggieIndex].visible) return current;
-            const origin = { ...current[piggieIndex], ...poses.current[piggieIndex] };
-            const route = origin.visible && origin.column
-              ? planSafeTrajectory(
-                  pagePoint(origin, size),
-                  pagePoint(target, size),
-                  size,
-                  origin.column,
-                  hutchContent,
-                  allColumns,
-                )
-              : null;
-            return assignPiggieTarget(current, piggieIndex, {
-              ...target,
-              trajectory: trajectoryInWorld(route, size),
-            });
-          });
-        }
-        return;
-      }
-      const content = contentBounds(section);
-      const destination = placeTarget(
-        section.id,
-        pageRect(section.getBoundingClientRect(), { x: window.scrollX, y: window.scrollY }),
-        content,
-        size,
-        window.scrollY,
+    const observer = new IntersectionObserver(() => {
+      const placeId = placeInView(
+        elements.map((element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          return { id: element.id, top, bottom };
+        }),
+        size.height,
       );
-      setPiggies((current) =>
-        current[piggieIndex].placeId === section.id && current[piggieIndex].visible
-          ? current
-          : assignPiggieTarget(current, piggieIndex, (() => {
-              const origin = { ...current[piggieIndex], ...poses.current[piggieIndex] };
-              if (!destination.visible || !origin.visible || !origin.column) return destination;
-              const route = planSafeTrajectory(
-                pagePoint(origin, size),
-                pagePoint(destination, size),
-                size,
-                origin.column,
-                content,
-                allColumns,
-              );
-              return route
-                ? { ...destination, trajectory: trajectoryInWorld(route, size) }
-                : HIDDEN;
-            })()),
-      );
-    }, { threshold: [0.25, 0.5, 0.75] });
+      if (!placeId) return;
+      setPiggies((current) => retargetOnPlaceInView(current, placeId, measure()));
+    }, { threshold: IN_VIEW_THRESHOLDS });
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [area, size]);
@@ -192,6 +143,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
           animate={animate}
           night={night}
           trajectory={piggies[index].trajectory}
+          snap={piggies[index].snap}
           onPose={(pose) => { poses.current[index] = pose; }}
         /> : null
       ))}

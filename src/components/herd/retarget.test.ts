@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN, hutchTarget, pagePoint, placeTarget, retargetOnResize, type RetargetContext } from './retarget';
+import {
+  HIDDEN,
+  hutchTarget,
+  pagePoint,
+  placeInView,
+  placeTarget,
+  retargetOnPlaceInView,
+  retargetOnResize,
+  type RetargetContext,
+} from './retarget';
 import { projectedPiggieBounds, type PiggieTarget } from './settleSpot';
 import type { Rect, Viewport } from './stage';
 import { sampleTrajectory } from './trajectory';
@@ -16,7 +25,7 @@ function layout(viewport: Viewport) {
   const left = wide ? 48 : 16;
   const content = (top: number, bottom: number, inset = 0): Rect => ({
     left,
-    right: viewport.width - left - inset,
+    right: viewport.width - left - (wide ? inset : 0),
     top,
     bottom,
   });
@@ -121,5 +130,106 @@ describe('retargeting the Herd when the page changes size', () => {
     const [first] = retargetOnResize([hutch, hutchTarget(1, HUTCH_AREA, HUTCH_CONTENT, DESKTOP)], context);
     expect(first.placeId).toBe('hutch');
     expect(first.y).not.toBe(hutch.y);
+  });
+});
+
+describe('the Herd following the Visitor to a Place', () => {
+  it('sends only the Piggie assigned to the Place that came into view', () => {
+    const hutch = hutchTarget(0, HUTCH_AREA, HUTCH_CONTENT, DESKTOP);
+    const about = settledAt('about', DESKTOP, 700);
+    const projects = placeTarget('projects', layout(DESKTOP).places.projects.section, layout(DESKTOP).places.projects.content, DESKTOP, 1500);
+    const [first, second] = retargetOnPlaceInView([hutch, about], 'projects', contextFor(DESKTOP, [{ x: hutch.x, y: hutch.y, scale: hutch.scale }, null], 1500));
+
+    expect(first.placeId).toBe('projects');
+    expect(first.visible).toBe(projects.visible);
+    expect(second).toBe(about);
+  });
+
+  it('brings every Piggie that is away back to its own spot in The Hutch', () => {
+    const projects = settledAt('projects', DESKTOP, 1500);
+    const about = settledAt('about', DESKTOP, 700);
+    const poses: RetargetContext['poses'] = [
+      { x: projects.x, y: projects.y, scale: projects.scale },
+      { x: about.x, y: about.y, scale: about.scale },
+    ];
+    const next = retargetOnPlaceInView([projects, about], 'hutch', contextFor(DESKTOP, poses, 0));
+
+    expect(next.map(({ placeId }) => placeId)).toEqual(['hutch', 'hutch']);
+    expect(next[0].x).not.toBe(next[1].x);
+    for (const piggie of next) {
+      expect(piggie.visible).toBe(true);
+      expect(piggie.trajectory !== undefined || piggie.snap === true).toBe(true);
+    }
+  });
+
+  it('leaves Piggies already in The Hutch where they are when it comes into view', () => {
+    const current: [PiggieTarget, PiggieTarget] = [
+      hutchTarget(0, HUTCH_AREA, HUTCH_CONTENT, DESKTOP),
+      hutchTarget(1, HUTCH_AREA, HUTCH_CONTENT, DESKTOP),
+    ];
+    expect(retargetOnPlaceInView(current, 'hutch', contextFor(DESKTOP))).toBe(current);
+  });
+
+  it('jumps, with no in-flight path across content, when no safe route home exists', () => {
+    const about = settledAt('about', DESKTOP, 700);
+    // At phone width the edge gutters are too narrow for any route around the content.
+    const [first] = retargetOnPlaceInView(
+      [about, hutchTarget(1, HUTCH_AREA, HUTCH_CONTENT, DESKTOP)],
+      'hutch',
+      contextFor(PHONE, [{ x: about.x, y: about.y, scale: about.scale }, null]),
+    );
+    expect(first.placeId).toBe('hutch');
+    expect(first.visible).toBe(true);
+    expect(first.trajectory).toBeUndefined();
+    expect(first.snap).toBe(true);
+  });
+
+  it('jumps when the Piggie’s own content is unknown, rather than easing across the page', () => {
+    const away: PiggieTarget = { x: 3, y: -4, scale: 0.1, visible: true, placeId: 'gone' };
+    const [first] = retargetOnPlaceInView([away, away], 'hutch', contextFor(DESKTOP));
+    expect(first.snap).toBe(true);
+    expect(first.trajectory).toBeUndefined();
+  });
+});
+
+describe('which Place is in view', () => {
+  const VIEWPORT_HEIGHT = 812;
+
+  it('counts a Section taller than four screens once enough of the screen shows it', () => {
+    const loft = (top: number) => [{ id: 'projects', top, bottom: top + 3136 }];
+    expect(placeInView(loft(-1200), VIEWPORT_HEIGHT)).toBe('projects');
+    expect(placeInView(loft(0), VIEWPORT_HEIGHT)).toBe('projects');
+    // Only its first 100px show: not yet.
+    expect(placeInView(loft(VIEWPORT_HEIGHT - 100), VIEWPORT_HEIGHT)).toBeNull();
+    expect(placeInView(loft(VIEWPORT_HEIGHT - 250), VIEWPORT_HEIGHT)).toBe('projects');
+  });
+
+  it('counts a Section on a short screen, such as a phone held sideways', () => {
+    expect(placeInView([{ id: 'projects', top: -600, bottom: 2536 }], 375)).toBe('projects');
+  });
+
+  it('picks the short Section at the foot of the page over the tall one above it', () => {
+    expect(
+      placeInView(
+        [
+          { id: 'interests', top: -300, bottom: 500 },
+          { id: 'contact', top: 500, bottom: 800 },
+        ],
+        800,
+      ),
+    ).toBe('contact');
+  });
+
+  it('picks the later Section when two share the screen equally, and none when nothing shows', () => {
+    expect(
+      placeInView(
+        [
+          { id: 'about', top: -400, bottom: 400 },
+          { id: 'projects', top: 400, bottom: 1200 },
+        ],
+        800,
+      ),
+    ).toBe('projects');
+    expect(placeInView([{ id: 'about', top: 900, bottom: 1700 }], 800)).toBeNull();
   });
 });

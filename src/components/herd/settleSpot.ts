@@ -45,6 +45,8 @@ export interface PiggieTarget {
   visible: boolean;
   column?: Rect;
   trajectory?: TrajectoryPoint[];
+  /** Jump straight to this spot: no safe route exists, so there must be no in-flight path to draw. */
+  snap?: boolean;
   placeId?: string;
 }
 

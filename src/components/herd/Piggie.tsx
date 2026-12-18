@@ -26,8 +26,13 @@ interface PiggieProps {
   animate: boolean;
   night?: boolean;
   trajectory?: TrajectoryPoint[];
+  /** With no trajectory, jump to `position` and `scale` instead of easing toward them. */
+  snap?: boolean;
   onPose?: (pose: TrajectoryPoint) => void;
 }
+
+/** How quickly a Piggie eases to a spot it has no route to; about 8% a frame at 60 fps. */
+const EASE_PER_SECOND = 5;
 
 function Fur({ color, roughness }: SurfaceMaterial) {
   return <meshStandardMaterial color={color} roughness={roughness} flatShading />;
@@ -43,6 +48,7 @@ export default function Piggie({
   animate,
   night = false,
   trajectory,
+  snap = false,
   onPose,
 }: PiggieProps) {
   const materials = coatMaterials(coat);
@@ -54,7 +60,7 @@ export default function Piggie({
   const leftEar = useRef<Group>(null);
   const rightEar = useRef<Group>(null);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const pose = animate ? idlePose(clock.elapsedTime, seed, night) : REST_POSE;
     body.current?.scale.set(1, pose.breath, 1);
     // Ears tilt outward: the left ear (-z) about +x, the right ear (+z) the other way.
@@ -69,10 +75,15 @@ export default function Piggie({
         const point = sampleTrajectory(trajectory, (clock.elapsedTime - trajectoryStartedAt.current) / 1.4);
         root.current.position.set(point.x, point.y, 0);
         root.current.scale.setScalar(point.scale);
+      } else if (snap) {
+        root.current.position.set(position[0], position[1], 0);
+        root.current.scale.setScalar(scale);
       } else {
-        root.current.position.x += (position[0] - root.current.position.x) * 0.08;
-        root.current.position.y += (position[1] - root.current.position.y) * 0.08;
-        root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * 0.08);
+        // Ease toward the spot at a pace that does not depend on the frame rate.
+        const ease = 1 - Math.exp(-delta * EASE_PER_SECOND);
+        root.current.position.x += (position[0] - root.current.position.x) * ease;
+        root.current.position.y += (position[1] - root.current.position.y) * ease;
+        root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * ease);
       }
       onPose?.({ x: root.current.position.x, y: root.current.position.y, scale: root.current.scale.x });
     }
