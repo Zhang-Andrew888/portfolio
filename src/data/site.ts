@@ -5,3 +5,5 @@ export const SITE_OG_TYPE = 'website';
 export const MOOD_STORAGE_KEY = 'habitat-mood';
 export const MOOD_TOGGLE_LABEL = 'Night';
 export const SKIP_LINK_LABEL = 'Skip to main content';
+export const PROJECT_CONTRIBUTION_LABEL = 'What I built';
+export const PROJECT_SOURCE_LABEL = 'Source';
