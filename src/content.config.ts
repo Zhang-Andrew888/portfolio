@@ -1,7 +1,8 @@
 import { defineCollection } from 'astro:content';
-import { courseSchema, interestSchema } from './content/schemas';
+import { courseSchema, interestSchema, projectSchema } from './content/schemas';
 import coursesData from './data/courses.json';
 import interestsData from './data/interests.json';
+import projectsData from './data/projects.json';
 
 const courses = defineCollection({
   loader: async () => {
@@ -18,4 +19,9 @@ const interests = defineCollection({
   schema: interestSchema,
 });
 
-export const collections = { courses, interests };
+const projects = defineCollection({
+  loader: async () => projectsData,
+  schema: projectSchema,
+});
+
+export const collections = { courses, interests, projects };

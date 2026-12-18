@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { courseSchema, interestSchema } from './content/schemas';
+import { courseSchema, interestSchema, projectSchema } from './content/schemas';
 import coursesData from './data/courses.json';
 import interestsData from './data/interests.json';
+import projectsData from './data/projects.json';
 
 describe('content schemas', () => {
   describe('course schema', () => {
@@ -64,6 +65,85 @@ describe('content schemas', () => {
         name: i.name,
       }));
       expect(actualEntries).toEqual(expectedEntries);
+    });
+  });
+
+  describe('project schema', () => {
+    const valid = {
+      id: 'test-project',
+      name: 'Test',
+      oneLiner: 'A test Project.',
+      contribution: 'Built the test.',
+      contextBadge: 'Solo',
+      headline: false,
+      order: 1,
+    };
+
+    it('validates all projects in projects.json', () => {
+      for (const project of projectsData) {
+        expect(() => projectSchema.parse(project)).not.toThrow();
+      }
+    });
+
+    it('has exactly the seven Featured Projects in order', () => {
+      const sorted = [...projectsData].sort((a, b) => a.order - b.order);
+      expect(sorted.map((p) => p.name)).toEqual([
+        'Ember',
+        'Burger.AI',
+        'Waldo Guidewire Policy',
+        'Mavuno',
+        "Anabel's Grocery",
+        'AnyCard',
+        'Menuvo',
+      ]);
+    });
+
+    it('has exactly three Headline Projects', () => {
+      expect(projectsData.filter((p) => p.headline).map((p) => p.name)).toEqual([
+        'Ember',
+        'Burger.AI',
+        'Waldo Guidewire Policy',
+      ]);
+    });
+
+    it('has Mavuno as the only Project without a Source Link', () => {
+      const without = projectsData.filter((p) => !('sourceUrl' in p));
+      expect(without.map((p) => p.name)).toEqual(['Mavuno']);
+    });
+
+    it('accepts an optional image with alt text', () => {
+      expect(() =>
+        projectSchema.parse({ ...valid, image: { src: '/a.png', alt: 'A screenshot' } }),
+      ).not.toThrow();
+    });
+
+    it('rejects an image with empty alt', () => {
+      expect(() =>
+        projectSchema.parse({ ...valid, image: { src: '/a.png', alt: '' } }),
+      ).toThrow();
+    });
+
+    it('rejects unknown keys', () => {
+      expect(() => projectSchema.parse({ ...valid, extra: 'key' })).toThrow();
+    });
+
+    it('rejects a bad Context Badge', () => {
+      expect(() =>
+        projectSchema.parse({ ...valid, contextBadge: 'Internship' }),
+      ).toThrow();
+    });
+
+    it('rejects an empty Contribution', () => {
+      expect(() => projectSchema.parse({ ...valid, contribution: '' })).toThrow();
+    });
+
+    it('rejects a Source Link that is not an https GitHub URL', () => {
+      expect(() =>
+        projectSchema.parse({ ...valid, sourceUrl: 'http://github.com/a/b' }),
+      ).toThrow();
+      expect(() =>
+        projectSchema.parse({ ...valid, sourceUrl: 'https://example.com/a/b' }),
+      ).toThrow();
     });
   });
 });

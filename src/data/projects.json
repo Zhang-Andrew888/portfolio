@@ -1,0 +1,71 @@
+[
+  {
+    "id": "ember",
+    "name": "Ember",
+    "oneLiner": "A real-time wildfire response simulation where a coordinator directs autonomous fire crews by text or voice.",
+    "contribution": "Placeholder: what Andrew built on Ember at the Big Red Hackathon (team of three).",
+    "contextBadge": "Hackathon",
+    "headline": true,
+    "sourceUrl": "https://github.com/Zhang-Andrew888/ember",
+    "order": 1
+  },
+  {
+    "id": "burger-ai",
+    "name": "Burger.AI",
+    "oneLiner": "An evaluation pipeline that puts safety guardrails on agentic AI.",
+    "contribution": "Top 12 finalist at the Cornell AI Hackathon. Built an end-to-end evaluation pipeline with OWASP security guardrails that raised a GPT-4o agent's accuracy from 35% to 90%.",
+    "contextBadge": "Hackathon",
+    "headline": true,
+    "sourceUrl": "https://github.com/Flapjackpants/Burger.AI",
+    "order": 2
+  },
+  {
+    "id": "waldo-guidewire-policy",
+    "name": "Waldo Guidewire Policy",
+    "oneLiner": "Fast advance-or-retract prediction for robotic angioplasty guidewires from X-rays and vessel geometry.",
+    "contribution": "Placeholder: what Andrew built on the CS 5470 Waldo project (team of four).",
+    "contextBadge": "Course project",
+    "headline": true,
+    "sourceUrl": "https://github.com/tnt07-t/waldo-guidewire-policy",
+    "order": 3
+  },
+  {
+    "id": "mavuno",
+    "name": "Mavuno",
+    "oneLiner": "Placeholder: one line on what Mavuno does.",
+    "contribution": "Placeholder: what Andrew built on Mavuno.",
+    "contextBadge": "Hack4Impact client project",
+    "headline": false,
+    "order": 4
+  },
+  {
+    "id": "anabels-grocery",
+    "name": "Anabel's Grocery",
+    "oneLiner": "A volunteer management platform for Anabel's Grocery, a nonprofit grocery store serving Cornell students.",
+    "contribution": "Placeholder: what Andrew built on Anabel's Grocery.",
+    "contextBadge": "Hack4Impact client project",
+    "headline": false,
+    "sourceUrl": "https://github.com/cornellh4i/anabels-grocery",
+    "order": 5
+  },
+  {
+    "id": "anycard",
+    "name": "AnyCard",
+    "oneLiner": "A web app that generates cards automatically from real-time data.",
+    "contribution": "Built the full-stack Next.js and Express app, with server-side routes that pull and process real-time data from the Claude and Serper APIs, and Firebase Auth and storage for sessions and data.",
+    "contextBadge": "Course project",
+    "headline": false,
+    "sourceUrl": "https://github.com/Zhang-Andrew888/anycard",
+    "order": 6
+  },
+  {
+    "id": "menuvo",
+    "name": "Menuvo",
+    "oneLiner": "A social recipe-sharing iOS app: create recipes, organize cookbooks and follow what friends cook.",
+    "contribution": "Designed the database layer modeling users, recipes and the social graph, integrated Amazon S3 for images, and led collaboration between the design and engineering teams.",
+    "contextBadge": "Course project",
+    "headline": false,
+    "sourceUrl": "https://github.com/bobbybotbop/menuvo",
+    "order": 7
+  }
+]
