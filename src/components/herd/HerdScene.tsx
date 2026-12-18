@@ -4,7 +4,7 @@ import { herdSchema } from '../../content/schemas';
 import herdData from '../../data/herd.json';
 import Piggie from './Piggie';
 import { readPageLighting } from './lighting';
-import { CAMERA, cameraY, herdStage } from './stage';
+import { CAMERA, cameraY, herdStage, pageRect, type Rect } from './stage';
 import { useMotionAllowed } from './useMotionAllowed';
 
 const herd = herdSchema.parse(herdData);
@@ -12,11 +12,42 @@ const herd = herdSchema.parse(herdData);
 /** Each Piggie turns toward the other so the pair faces in. */
 const ROTATIONS_Y = [-0.55, Math.PI + 0.55];
 
-/** The two Piggies at a fixed spot near The Hutch; the camera follows the page's scroll so they stay there. */
+/** The box The Hutch reserves for the Herd, in page pixels, or null if the page has none. */
+function measureHerdArea(): Rect | null {
+  const element = document.querySelector('#hutch [data-herd-area]');
+  if (!element) return null;
+  return pageRect(element.getBoundingClientRect(), { x: window.scrollX, y: window.scrollY });
+}
+
+/** The Hutch's Herd area, measured again whenever the layout around it may have changed. */
+function useHerdArea(): Rect | null {
+  const [area, setArea] = useState<Rect | null>(measureHerdArea);
+
+  useEffect(() => {
+    const measure = () => setArea(measureHerdArea());
+    measure();
+    window.addEventListener('resize', measure);
+    // Fonts, images and the nav menu can change the page's layout without a resize.
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer.disconnect();
+    };
+  }, []);
+
+  return area;
+}
+
+/**
+ * The two Piggies standing in the Herd area of The Hutch, so they never cover text. The camera
+ * follows the page's scroll so they stay in the page, not on the screen.
+ */
 function Stage({ animate }: { animate: boolean }) {
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
-  const stage = herdStage(size);
+  const area = useHerdArea();
+  const stage = area ? herdStage(area, size) : null;
 
   // With the loop on demand (no motion), scrolling and a change to `animate` must still redraw.
   useEffect(() => {
@@ -29,6 +60,8 @@ function Stage({ animate }: { animate: boolean }) {
   useFrame(({ camera }) => {
     camera.position.y = cameraY(window.scrollY, size);
   });
+
+  if (!stage) return null;
 
   return (
     <>

@@ -25,6 +25,16 @@ describe('the built index.html before the Herd island has run', () => {
     }
   });
 
+  it('reserves an empty, hidden-from-assistive-tech area for the Herd in The Hutch, after its heading', () => {
+    const hutch = html.match(/<section id="hutch"[\s\S]*?<\/section>/)?.[0] ?? '';
+    const area = hutch.match(/<div\b[^>]*data-herd-area[^>]*><\/div>/)?.[0] ?? '';
+    expect(area).toContain('aria-hidden="true"');
+    // Plain Mode hides illustrations and motion through this class.
+    expect(area).toContain('habitat-decor');
+    expect(hutch.indexOf('</h1>')).toBeGreaterThan(-1);
+    expect(hutch.indexOf('data-herd-area')).toBeGreaterThan(hutch.indexOf('</h1>'));
+  });
+
   it('draws no Herd canvas', () => {
     expect(html).not.toMatch(/<canvas\b/);
     expect(html).not.toContain('herd-layer');
