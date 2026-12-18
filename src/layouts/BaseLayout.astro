@@ -1,0 +1,19 @@
+---
+import { SITE_TITLE, SITE_DESCRIPTION, SITE_OG_TYPE } from '../data/site';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{SITE_TITLE}</title>
+    <meta name="description" content={SITE_DESCRIPTION} />
+    <meta property="og:title" content={SITE_TITLE} />
+    <meta property="og:description" content={SITE_DESCRIPTION} />
+    <meta property="og:type" content={SITE_OG_TYPE} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
