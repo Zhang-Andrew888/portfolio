@@ -1,0 +1,92 @@
+---
+import { MOOD_STORAGE_KEY, MOOD_TOGGLE_LABEL } from '../data/site';
+---
+
+<header class="site-header">
+  <button type="button" class="mood-toggle" aria-pressed="false" data-mood-toggle>
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path class="mood-icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+    </svg>
+    <span>{MOOD_TOGGLE_LABEL}</span>
+  </button>
+</header>
+
+<script is:inline define:vars={{ storageKey: MOOD_STORAGE_KEY }}>
+  (function () {
+    const root = document.documentElement;
+    const toggle = document.querySelector('[data-mood-toggle]');
+    if (!toggle) return;
+    function sync() {
+      toggle.setAttribute('aria-pressed', String(root.dataset.mood === 'night'));
+    }
+    sync();
+    toggle.addEventListener('click', function () {
+      const next = root.dataset.mood === 'night' ? 'day' : 'night';
+      root.dataset.mood = next;
+      sync();
+      try {
+        localStorage.setItem(storageKey, next);
+      } catch {
+        /* storage unavailable: the choice lasts for this page view only */
+      }
+    });
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    system.addEventListener('change', (event) => {
+      let stored = null;
+      try {
+        stored = localStorage.getItem(storageKey);
+      } catch {
+        /* storage unavailable */
+      }
+      if (stored === 'day' || stored === 'night') return;
+      root.dataset.mood = event.matches ? 'night' : 'day';
+      sync();
+    });
+  })();
+</script>
+
+<style>
+  .site-header {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .mood-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    box-shadow: var(--shadow-1);
+    cursor: pointer;
+  }
+
+  .mood-toggle[aria-pressed='true'] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  @media (min-width: 48rem) {
+    .site-header {
+      padding-inline: var(--space-7);
+    }
+  }
+</style>
