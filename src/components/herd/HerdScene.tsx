@@ -5,7 +5,7 @@ import herdData from '../../data/herd.json';
 import Piggie from './Piggie';
 import { readPageLighting } from './lighting';
 import { CAMERA, cameraY, pageRect, type Rect } from './stage';
-import type { PiggieTarget } from './settleSpot';
+import { reservedColumn, type PiggieTarget } from './settleSpot';
 import {
   HIDDEN,
   IN_VIEW_THRESHOLDS,
@@ -55,14 +55,14 @@ function contentBounds(section: HTMLElement): Rect {
     const rect = hutch.getBoundingClientRect();
     return { left: rect.left + window.scrollX, right: rect.right + window.scrollX, top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY };
   }
+  const scroll = { x: window.scrollX, y: window.scrollY };
+  const style = getComputedStyle(section);
   const children = [...section.children].filter((child) => !child.hasAttribute('data-herd-area'));
-  const rects = children.map((child) => child.getBoundingClientRect());
-  return {
-    left: Math.min(...rects.map((rect) => rect.left)) + window.scrollX,
-    right: Math.max(...rects.map((rect) => rect.right)) + window.scrollX,
-    top: Math.min(...rects.map((rect) => rect.top)) + window.scrollY,
-    bottom: Math.max(...rects.map((rect) => rect.bottom)) + window.scrollY,
-  };
+  return reservedColumn(
+    pageRect(section.getBoundingClientRect(), scroll),
+    { left: Number.parseFloat(style.paddingLeft) || 0, right: Number.parseFloat(style.paddingRight) || 0 },
+    children.map((child) => pageRect(child.getBoundingClientRect(), scroll)),
+  );
 }
 
 function Stage({ animate, night }: { animate: boolean; night: boolean }) {

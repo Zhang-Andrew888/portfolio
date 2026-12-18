@@ -33,8 +33,8 @@ function layout(viewport: Viewport) {
     hutch: { area: { ...HUTCH_AREA, left: Math.min(HUTCH_AREA.left, viewport.width - 200), right: viewport.width - left }, content: HUTCH_CONTENT },
     places: {
       hutch: { section: { left, right: viewport.width - left, top: 0, bottom: 736 }, content: HUTCH_CONTENT },
-      about: { section: { left, right: viewport.width - left, top: 736, bottom: 1500 }, content: content(790, 1500, 500) },
-      projects: { section: { left, right: viewport.width - left, top: 1500, bottom: 2800 }, content: content(1560, 2800, 24) },
+      about: { section: { left, right: viewport.width - left, top: 736, bottom: 1500 }, content: content(790, 1500, 208) },
+      projects: { section: { left, right: viewport.width - left, top: 1500, bottom: 2800 }, content: content(1560, 2800, 208) },
     },
   };
 }

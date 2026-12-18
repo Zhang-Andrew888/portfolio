@@ -74,6 +74,20 @@ describe('safe Piggie trajectories', () => {
     }
   });
 
+  it('runs between Places whose margins are as wide as the Herd gutter, arriving at full size', () => {
+    const places: Rect[] = [
+      { left: 48, right: 1024, top: 800, bottom: 1500 },
+      { left: 48, right: 1024, top: 1500, bottom: 2800 },
+    ];
+    const here = { x: 1126, y: 900, scale: scaleForDiameter(180, VIEWPORT) };
+    const there = { x: 1126, y: 1700, scale: scaleForDiameter(180, VIEWPORT) };
+    const path = planSafeTrajectory(here, there, VIEWPORT, places[0], places[1], places);
+
+    expect(path).not.toBeNull();
+    expect(path!.at(-1)).toEqual(there);
+    expectPathClear(path!, places);
+  });
+
   it('hides a Piggie when no shared safe gutter can fit it', () => {
     const phone: Viewport = { width: 375, height: 812 };
     expect(

@@ -27,11 +27,14 @@ export function planSafeTrajectory(
   const gutter = Math.max(leftGutter, rightGutter);
   if (gutter < MARGIN_GAP + 24) return null;
 
-  const safeScale = scaleForDiameter(gutter - MARGIN_GAP, viewport);
-  const safeRadius = (projectedPiggieBounds({ x: 0, y: 0 }, safeScale, viewport).right);
-  const corridorX = useRight ? viewport.width - safeRadius : safeRadius;
-  const sourceRadius = projectedPiggieBounds({ x: 0, y: 0 }, safeScale, viewport).right;
-  const destinationRadius = projectedPiggieBounds({ x: 0, y: 0 }, destination.scale, viewport).right;
+  // Travel no bigger than the gutter allows, and never bigger than the Piggie already is.
+  const transitScale = Math.min(source.scale, scaleForDiameter(gutter - MARGIN_GAP, viewport));
+  const radiusAt = (scale: number) => projectedPiggieBounds({ x: 0, y: 0 }, scale, viewport).right;
+  const transitRadius = radiusAt(transitScale);
+  const corridorX = useRight ? viewport.width - transitRadius : transitRadius;
+  // A Piggie changes size in place at each gate, so a gate must clear the column at either size.
+  const sourceRadius = Math.max(transitRadius, radiusAt(source.scale));
+  const destinationRadius = Math.max(transitRadius, radiusAt(destination.scale));
   const sourceGateX = useRight
     ? Math.min(corridorX, Math.max(source.x, sourceColumn.right + sourceRadius + MARGIN_GAP))
     : Math.max(corridorX, Math.min(source.x, sourceColumn.left - sourceRadius - MARGIN_GAP));
@@ -41,11 +44,11 @@ export function planSafeTrajectory(
 
   const points: TrajectoryPoint[] = [
     source,
-    { ...source, scale: safeScale },
-    { x: sourceGateX, y: source.y, scale: safeScale },
-    { x: corridorX, y: source.y, scale: safeScale },
-    { x: corridorX, y: destination.y, scale: safeScale },
-    { x: destinationGateX, y: destination.y, scale: safeScale },
+    { ...source, scale: transitScale },
+    { x: sourceGateX, y: source.y, scale: transitScale },
+    { x: corridorX, y: source.y, scale: transitScale },
+    { x: corridorX, y: destination.y, scale: transitScale },
+    { x: destinationGateX, y: destination.y, scale: transitScale },
     { x: destinationGateX, y: destination.y, scale: destination.scale },
     destination,
   ];

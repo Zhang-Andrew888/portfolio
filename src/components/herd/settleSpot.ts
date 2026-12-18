@@ -67,19 +67,52 @@ export function assignPiggieTarget(
   return next;
 }
 
-/** Find a viewport position wholly outside measured content, preferring the wider side margin. */
+/** The smallest a Piggie may be drawn, as the width of its bounds in pixels; smaller reads as a speck. */
+export const MIN_PIGGIE_DIAMETER = { phone: 24, desktop: 120 } as const;
+const PHONE_BREAKPOINT = 768;
+
+/**
+ * The reserved content column of a Section, in page pixels: its content box (the Section less its
+ * padding, which is where a Place leaves the Herd its room), widened to take in anything that
+ * spills past it. The Piggie settles outside this column, never over it.
+ */
+export function reservedColumn(
+  section: Rect,
+  padding: { left: number; right: number },
+  children: readonly Rect[],
+): Rect {
+  const column: Rect = {
+    left: section.left + padding.left,
+    right: section.right - padding.right,
+    top: section.top,
+    bottom: section.bottom,
+  };
+  for (const child of children) {
+    column.left = Math.min(column.left, child.left);
+    column.right = Math.max(column.right, child.right);
+    column.top = Math.min(column.top, child.top);
+    column.bottom = Math.max(column.bottom, child.bottom);
+  }
+  return column;
+}
+
+/**
+ * Find a viewport position wholly outside the reserved content column, preferring the wider side
+ * margin. If the margin cannot hold a Piggie of a usable size, it stays out of view.
+ */
 export function settleSpot(
   section: Rect,
   viewport: Viewport,
   content: Rect,
-  piggieSize = viewport.width < 768 ? 28 : 180,
+  piggieSize = viewport.width < PHONE_BREAKPOINT ? 28 : 180,
 ): Spot {
   const gap = 12;
   const leftWidth = Math.max(0, content.left);
   const rightWidth = Math.max(0, viewport.width - content.right);
   const side = rightWidth >= leftWidth ? 'right' : 'left';
   const available = Math.max(leftWidth, rightWidth);
-  if (available < gap + 24) {
+  const minimum = viewport.width < PHONE_BREAKPOINT ? MIN_PIGGIE_DIAMETER.phone : MIN_PIGGIE_DIAMETER.desktop;
+  if (available - gap < minimum) {
     return { left: 0, right: 0, top: 0, bottom: 0, scale: 0, visible: false };
   }
   const scale = scaleForDiameter(Math.min(piggieSize, available - gap), viewport);

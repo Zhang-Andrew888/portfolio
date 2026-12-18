@@ -38,6 +38,11 @@ main {
   position: relative;
 }
 
+/* On desktop each Place keeps to a content column and leaves its inline end free for a Piggie. */
+main > section:not(.hutch) {
+  padding-inline-end: var(--herd-gutter);
+}
+
 main > section > :not(.hutch-backdrop):not(.hutch-scrim):not([data-herd-area]) {
   position: relative;
   z-index: var(--z-content);
