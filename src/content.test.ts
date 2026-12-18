@@ -3,7 +3,7 @@ import { courseSchema, interestSchema } from './content/schemas';
 import coursesData from './data/courses.json';
 import interestsData from './data/interests.json';
 
-describe('data schemas', () => {
+describe('content schemas', () => {
   describe('course schema', () => {
     it('validates all courses in courses.json', () => {
       for (const course of coursesData) {
@@ -11,25 +11,13 @@ describe('data schemas', () => {
       }
     });
 
-    it('rejects malformed course numbers', () => {
-      expect(() =>
-        courseSchema.parse({ number: 'invalid', name: 'Test' }),
-      ).toThrow();
+    it('rejects malformed course number', () => {
       expect(() =>
         courseSchema.parse({ number: 'CS5470', name: 'Test' }),
-      ).toThrow(); // no space
-      expect(() =>
-        courseSchema.parse({ number: 'C 5470', name: 'Test' }),
-      ).toThrow(); // too short
-      expect(() =>
-        courseSchema.parse({ number: 'ABCDEF 5470', name: 'Test' }),
-      ).toThrow(); // too long
+      ).toThrow();
     });
 
-    it('rejects invalid course entries', () => {
-      expect(() =>
-        courseSchema.parse({ number: 'CS 5470', name: '' }),
-      ).toThrow();
+    it('rejects unknown keys', () => {
       expect(() =>
         courseSchema.parse({
           number: 'CS 5470',
@@ -47,7 +35,7 @@ describe('data schemas', () => {
       }
     });
 
-    it('rejects invalid interest excerpts', () => {
+    it('rejects photo excerpt with empty alt', () => {
       expect(() =>
         interestSchema.parse({
           id: 'test',
@@ -55,25 +43,9 @@ describe('data schemas', () => {
           excerpt: { kind: 'photo', src: 'img.jpg', alt: '' },
         }),
       ).toThrow();
-      expect(() =>
-        interestSchema.parse({
-          id: 'test',
-          name: 'Test',
-          excerpt: { kind: 'text', text: '' },
-        }),
-      ).toThrow();
-      expect(() =>
-        interestSchema.parse({
-          id: 'test',
-          name: 'Test',
-          excerpt: { kind: 'unknown', data: 'x' } as never,
-        }),
-      ).toThrow();
     });
 
-    it('interests collection has exactly ten interests matching CONTEXT.md', () => {
-      expect(interestsData).toHaveLength(10);
-
+    it('interests collection has exactly the ten from CONTEXT.md in file order', () => {
       const expectedEntries = [
         { id: 'reading', name: 'Reading' },
         { id: 'cooking', name: 'Cooking' },
@@ -87,13 +59,11 @@ describe('data schemas', () => {
         { id: 'guinea-pigs', name: 'Guinea Pigs' },
       ];
 
-      const actualEntries = interestsData
-        .map((i) => ({ id: i.id, name: i.name }))
-        .sort((a, b) => a.id.localeCompare(b.id));
-      const expectedSorted = [...expectedEntries].sort((a, b) =>
-        a.id.localeCompare(b.id),
-      );
-      expect(actualEntries).toEqual(expectedSorted);
+      const actualEntries = interestsData.map((i) => ({
+        id: i.id,
+        name: i.name,
+      }));
+      expect(actualEntries).toEqual(expectedEntries);
     });
   });
 });

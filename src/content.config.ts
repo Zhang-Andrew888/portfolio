@@ -4,10 +4,10 @@ import { courseSchema, interestSchema } from './content/schemas';
 const courses = defineCollection({
   loader: async () => {
     const data = await import('./data/courses.json');
-    return (data.default as unknown[]).map((course: unknown, idx: number) => {
+    return (data.default as unknown[]).map((course: unknown) => {
       const parsed = courseSchema.parse(course);
       return {
-        id: `${parsed.number.replace(/\s+/g, '-').toLowerCase()}-${idx}`,
+        id: parsed.number.replace(/\s+/g, '-').toLowerCase(),
         data: parsed,
       };
     });
@@ -30,6 +30,3 @@ const interests = defineCollection({
 });
 
 export const collections = { courses, interests };
-
-// Export schemas for validation in tests
-export { courseSchema, interestSchema } from './content/schemas';
