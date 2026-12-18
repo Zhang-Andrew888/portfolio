@@ -1,9 +1,30 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { PLACES, type PlaceId } from '../data/places';
+import Hutch from '../components/places/Hutch.astro';
+import Nest from '../components/places/Nest.astro';
+import HayLoft from '../components/places/HayLoft.astro';
+import FoodBowl from '../components/places/FoodBowl.astro';
+import Playpen from '../components/places/Playpen.astro';
+import WheekAtMe from '../components/places/WheekAtMe.astro';
+
+const componentMap: Record<PlaceId, typeof Hutch> = {
+  hutch: Hutch,
+  about: Nest,
+  projects: HayLoft,
+  'education-skills': FoodBowl,
+  interests: Playpen,
+  contact: WheekAtMe,
+};
+
+const sortedPlaces = [...PLACES].sort((a, b) => a.order - b.order);
 ---
 
 <BaseLayout>
   <main>
-    <h1>Andrew Zhang</h1>
+    {sortedPlaces.map((place) => {
+      const Component = componentMap[place.id as PlaceId];
+      return <Component />;
+    })}
   </main>
 </BaseLayout>

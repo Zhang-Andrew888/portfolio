@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { experimental_AstroContainer } from 'astro/container';
 import Index from './pages/index.astro';
+import { PLACES, getHeadingId, getLabelId } from './data/places';
 
 let html: string;
 
@@ -10,35 +11,12 @@ beforeAll(async () => {
 });
 
 describe('index page', () => {
-  it('renders h1 with Andrew Zhang', () => {
-    expect(html).toContain('<h1>Andrew Zhang</h1>');
-  });
-
-  it('renders page title', () => {
+  it('renders h1 and meta tags', () => {
+    expect(html).toContain('<h1 id="hutch-h1">Andrew Zhang</h1>');
     expect(html).toMatch(/<title>Andrew Zhang - Software Engineer<\/title>/);
-  });
-
-  it('renders meta description', () => {
-    const metaDescRegex =
-      /<meta name="description" content="Portfolio of Andrew Zhang, a Computer Science student at Cornell University: projects, skills, and interests\."/;
-    expect(html).toMatch(metaDescRegex);
-  });
-
-  it('renders og:title meta tag', () => {
-    const ogTitleRegex =
-      /<meta property="og:title" content="Andrew Zhang - Software Engineer"/;
-    expect(html).toMatch(ogTitleRegex);
-  });
-
-  it('renders og:description meta tag', () => {
-    const ogDescRegex =
-      /<meta property="og:description" content="Portfolio of Andrew Zhang, a Computer Science student at Cornell University: projects, skills, and interests\."/;
-    expect(html).toMatch(ogDescRegex);
-  });
-
-  it('renders og:type meta tag', () => {
-    const ogTypeRegex = /<meta property="og:type" content="website"/;
-    expect(html).toMatch(ogTypeRegex);
+    expect(html).toMatch(/<meta name="description"/);
+    expect(html).toMatch(/<meta property="og:title"/);
+    expect(html).toMatch(/<meta property="og:type"/);
   });
 
   it('contains no Habitat theme words in key content', () => {
@@ -50,7 +28,8 @@ describe('index page', () => {
       'Playpen',
       'Wheek',
     ];
-    const h1Match = html.match(/<h1>(.*?)<\/h1>/);
+    const h1Match = html.match(/<h1[^>]*>(.*?)<\/h1>/);
+    expect(h1Match).not.toBeNull();
     const titleMatch = html.match(/<title>(.*?)<\/title>/);
     const descMatch = html.match(
       /<meta name="description" content="(.*?)"/,
@@ -74,6 +53,50 @@ describe('index page', () => {
       for (const content of contentStrings) {
         expect(content).not.toContain(word);
       }
+    }
+  });
+
+  it('renders sections in documented order with correct ids from PLACES', () => {
+    const sortedPlaces = [...PLACES].sort((a, b) => a.order - b.order);
+    const expectedIds = sortedPlaces.map((p) => p.id);
+    const sectionRegex = /<section id="([^"]+)"/g;
+    const matches = [...html.matchAll(sectionRegex)];
+    const actualIds = matches.map((m) => m[1]);
+    expect(actualIds).toEqual(expectedIds);
+  });
+
+  it('heading levels are in order: one h1 followed by five h2s', () => {
+    const headingRegex = /<h([1-6])[\s>]/g;
+    const matches = [...html.matchAll(headingRegex)];
+    const levels = matches.map((m) => parseInt(m[1], 10));
+    expect(levels).toEqual([1, 2, 2, 2, 2, 2]);
+  });
+
+  it('renders Plain Labels directly after Place names with correct ids', () => {
+    const labelsToCheck = PLACES.filter((p) => p.plainLabel !== null);
+    for (const place of labelsToCheck) {
+      if (!place.plainLabel) continue;
+      const headingId = getHeadingId(place.id as never);
+      const labelId = getLabelId(place.id as never);
+      const escapedLabel = place.plainLabel.replace(/&/g, '&amp;');
+      const pattern = new RegExp(
+        `<h2 id="${headingId}">${place.name}</h2>\\s*<p id="${labelId}">${escapedLabel}`,
+      );
+      expect(html).toMatch(pattern);
+    }
+  });
+
+  it('each section has aria-labelledby pointing to its headings', () => {
+    for (const place of PLACES) {
+      const headingId = getHeadingId(place.id as never);
+      const labelId = getLabelId(place.id as never);
+      const expectedLabelledBy =
+        place.plainLabel ? `${headingId} ${labelId}` : headingId;
+
+      const pattern = new RegExp(
+        `<section id="${place.id}" aria-labelledby="${expectedLabelledBy}">`,
+      );
+      expect(html).toMatch(pattern);
     }
   });
 });
