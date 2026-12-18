@@ -1,0 +1,11 @@
+---
+import PlaceHeading from '../PlaceHeading.astro';
+import { getPlace, getAriaLabelledBy } from '../../data/places';
+
+const place = getPlace('projects');
+const ariaLabelledBy = getAriaLabelledBy('projects');
+---
+
+<section id={place.id} aria-labelledby={ariaLabelledBy}>
+  <PlaceHeading id="projects" placeName={place.name} plainLabel={place.plainLabel} />
+</section>

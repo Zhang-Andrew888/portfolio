@@ -1,0 +1,10 @@
+---
+import { getPlace, getAriaLabelledBy } from '../../data/places';
+
+const place = getPlace('hutch');
+const ariaLabelledBy = getAriaLabelledBy('hutch');
+---
+
+<section id={place.id} aria-labelledby={ariaLabelledBy}>
+  <h1 id="hutch-h1">Andrew Zhang</h1>
+</section>

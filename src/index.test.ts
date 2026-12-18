@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { experimental_AstroContainer } from 'astro/container';
 import Index from './pages/index.astro';
+import { PLACES, getHeadingId, getLabelId } from './data/places';
 
 let html: string;
 
@@ -11,7 +12,7 @@ beforeAll(async () => {
 
 describe('index page', () => {
   it('renders h1 with Andrew Zhang', () => {
-    expect(html).toContain('<h1>Andrew Zhang</h1>');
+    expect(html).toMatch(/<h1[^>]*>Andrew Zhang<\/h1>/);
   });
 
   it('renders page title', () => {
@@ -50,7 +51,8 @@ describe('index page', () => {
       'Playpen',
       'Wheek',
     ];
-    const h1Match = html.match(/<h1>(.*?)<\/h1>/);
+    const h1Match = html.match(/<h1[^>]*>(.*?)<\/h1>/);
+    expect(h1Match).not.toBeNull();
     const titleMatch = html.match(/<title>(.*?)<\/title>/);
     const descMatch = html.match(
       /<meta name="description" content="(.*?)"/,
@@ -74,6 +76,42 @@ describe('index page', () => {
       for (const content of contentStrings) {
         expect(content).not.toContain(word);
       }
+    }
+  });
+
+  it('renders sections in documented order with correct ids', () => {
+    const expectedIds = [
+      'hutch',
+      'about',
+      'projects',
+      'education-skills',
+      'interests',
+      'contact',
+    ];
+    const sectionRegex = /<section id="([^"]+)"/g;
+    const matches = [...html.matchAll(sectionRegex)];
+    const actualIds = matches.map((m) => m[1]);
+    expect(actualIds).toEqual(expectedIds);
+  });
+
+  it('heading levels are in order: one h1 followed by five h2s', () => {
+    const headingRegex = /<h([1-6])[\s>]/g;
+    const matches = [...html.matchAll(headingRegex)];
+    const levels = matches.map((m) => parseInt(m[1], 10));
+    expect(levels).toEqual([1, 2, 2, 2, 2, 2]);
+  });
+
+  it('renders Plain Labels directly after Place names with correct ids', () => {
+    const labelsToCheck = PLACES.filter((p) => p.plainLabel !== null);
+    for (const place of labelsToCheck) {
+      if (!place.plainLabel) continue;
+      const headingId = getHeadingId(place.id);
+      const labelId = getLabelId(place.id);
+      const escapedLabel = place.plainLabel.replace(/&/g, '&amp;');
+      const pattern = new RegExp(
+        `<h2 id="${headingId}">${place.name}</h2>\\s*<p id="${labelId}">${escapedLabel}`,
+      );
+      expect(html).toMatch(pattern);
     }
   });
 });
