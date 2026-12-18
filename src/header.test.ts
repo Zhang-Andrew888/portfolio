@@ -1,16 +1,14 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { experimental_AstroContainer } from 'astro/container';
-import Index from './pages/index.astro';
+import { renderIndex } from './test/renderIndex';
 import { PLACES } from './data/places';
 
 let html: string;
 let header: string;
 
 beforeAll(async () => {
-  const container = await experimental_AstroContainer.create();
-  html = await container.renderToString(Index);
+  html = await renderIndex();
   header = html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '';
 });
 

@@ -49,6 +49,15 @@ describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
     }
   });
 
+  it('defines the Herd lighting tokens', () => {
+    for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
+      expect(tokens[name]).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    for (const name of ['--herd-light-ambient', '--herd-light-key-intensity']) {
+      expect(Number.parseFloat(tokens[name])).toBeGreaterThan(0);
+    }
+  });
+
   it.each(['--color-background', '--color-surface'])(
     'body text on %s meets 4.5:1',
     (surface) => {
@@ -81,6 +90,27 @@ describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
     expect(contrast(tokens['--color-border'], tokens['--color-background'])).toBeGreaterThanOrEqual(
       3,
     );
+  });
+});
+
+it('lights Night differently from Day', () => {
+  for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
+    expect(night[name]).not.toBe(day[name]);
+  }
+});
+
+describe('layers', () => {
+  const globalCss = readFileSync(join(__dirname, 'global.css'), 'utf8');
+
+  function layerOf(selector: string): number {
+    const rule = globalCss.match(new RegExp(`(?:^|\\n)${selector}\\s*{[^}]*z-index:\\s*var\\((--z-[\\w-]+)\\)`));
+    expect(rule, selector).not.toBeNull();
+    return Number.parseInt(day[rule![1]], 10);
+  }
+
+  it('keeps the header (and its open menu) above main, and both above the Herd layer', () => {
+    expect(layerOf('\\.site-header')).toBeGreaterThan(layerOf('main'));
+    expect(layerOf('main')).toBeGreaterThan(layerOf('\\.herd-layer'));
   });
 });
 

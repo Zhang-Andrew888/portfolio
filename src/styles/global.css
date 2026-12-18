@@ -28,6 +28,29 @@ main {
   padding-inline: var(--space-4);
 }
 
+/* The Herd layer sits behind the header and every Section, so it never covers content. */
+.site-header,
+main {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+/* The header stacks above main so its open menu is never covered by a Section. */
+.site-header {
+  z-index: var(--z-header);
+}
+
+.herd-layer,
+.herd-layer * {
+  pointer-events: none !important;
+}
+
+.herd-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-herd);
+}
+
 h1,
 h2,
 h3,
