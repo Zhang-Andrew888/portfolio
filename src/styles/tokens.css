@@ -38,6 +38,9 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
+  /* Room each Place leaves free at its inline end for a Piggie to settle in; none where the screen is narrow */
+  --herd-gutter: 0px;
+
   /* Radius */
   --radius-1: 0.25rem;
   --radius-2: 0.5rem;
@@ -52,9 +55,9 @@
   --focus-ring-offset: 2px;
 
   /* Layers: the Herd sits behind all content; the header (and its open menu) sits above main */
-  --z-herd: 0;
-  --z-content: 1;
-  --z-header: 2;
+  --z-herd: 1;
+  --z-content: 2;
+  --z-header: 3;
 
   /* Herd lighting: soft hay-colored daylight */
   --herd-light-sky: #fff4d6;
@@ -88,4 +91,10 @@
   --herd-light-key: #f2b655;
   --herd-light-ambient: 0.7;
   --herd-light-key-intensity: 1.1;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --herd-gutter: 13rem;
+  }
 }

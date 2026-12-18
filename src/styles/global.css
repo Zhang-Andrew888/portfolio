@@ -28,16 +28,24 @@ main {
   padding-inline: var(--space-4);
 }
 
-/* The Herd layer sits behind the header and every Section, so it never covers content. */
-.site-header,
-main {
+/* Place content paints above the decorative Herd; the Herd can still sit over The Hutch backdrop. */
+.site-header {
   position: relative;
-  z-index: var(--z-content);
+  z-index: var(--z-header);
 }
 
-/* The header stacks above main so its open menu is never covered by a Section. */
-.site-header {
-  z-index: var(--z-header);
+main {
+  position: relative;
+}
+
+/* On desktop each Place keeps to a content column and leaves its inline end free for a Piggie. */
+main > section:not(.hutch) {
+  padding-inline-end: var(--herd-gutter);
+}
+
+main > section > :not(.hutch-backdrop):not(.hutch-scrim):not([data-herd-area]) {
+  position: relative;
+  z-index: var(--z-content);
 }
 
 .herd-layer,

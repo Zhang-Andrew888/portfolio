@@ -42,7 +42,6 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
   .hutch {
     --hutch-content-width: 36rem;
     position: relative;
-    isolation: isolate;
     overflow: hidden;
     display: grid;
     align-items: center;
@@ -59,7 +58,7 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
-    z-index: -1;
+    z-index: 0;
   }
 
   .hutch-backdrop {
@@ -72,6 +71,7 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
 
   .hutch-content {
     max-inline-size: var(--hutch-content-width);
+    z-index: var(--z-content);
   }
 
   .herd-area {
