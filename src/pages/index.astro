@@ -16,14 +16,12 @@ const componentMap: Record<PlaceId, typeof Hutch> = {
   interests: Playpen,
   contact: WheekAtMe,
 };
-
-const sortedPlaces = [...PLACES].sort((a, b) => a.order - b.order);
 ---
 
 <BaseLayout>
   <main>
-    {sortedPlaces.map((place) => {
-      const Component = componentMap[place.id as PlaceId];
+    {PLACES.map((place) => {
+      const Component = componentMap[place.id];
       return <Component />;
     })}
   </main>
