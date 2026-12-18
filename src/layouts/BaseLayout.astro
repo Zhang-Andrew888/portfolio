@@ -7,6 +7,7 @@ import {
   SITE_DESCRIPTION,
   SITE_OG_TYPE,
   MOOD_STORAGE_KEY,
+  PLAIN_STORAGE_KEY,
   SKIP_LINK_LABEL,
 } from '../data/site';
 ---
@@ -36,6 +37,17 @@ import {
               ? 'night'
               : 'day';
         document.documentElement.dataset.mood = mood;
+      })();
+    </script>
+    <script is:inline define:vars={{ storageKey: PLAIN_STORAGE_KEY }}>
+      (function () {
+        let stored = null;
+        try {
+          stored = localStorage.getItem(storageKey);
+        } catch {
+          /* storage unavailable: Plain Mode stays off */
+        }
+        if (stored === 'true') document.documentElement.dataset.plain = 'true';
       })();
     </script>
   </head>
