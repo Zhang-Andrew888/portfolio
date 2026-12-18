@@ -10,5 +10,6 @@
     { "instanceId": "claudeAgent", "model": "claude-opus-5-5" },
     { "instanceId": "codex", "model": "gpt-6-astra" }
   ],
-  "maxLines": 2000
+  "maxLines": 2000,
+  "maxRounds": 1000
 }
