@@ -1,7 +1,9 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { experimental_AstroContainer } from 'astro/container';
 import Index from './pages/index.astro';
 import { PLACES, getHeadingId, getLabelId } from './data/places';
+
+vi.mock('astro:content', async () => (await import('./test-support/astro-content')).astroContentMock);
 
 let html: string;
 
@@ -94,11 +96,11 @@ describe('index page', () => {
     expect(actualIds).toEqual(expectedIds);
   });
 
-  it('heading levels are in order: one h1 followed by five h2s', () => {
+  it('heading levels are in order: one h1, five h2s and one h3 per Project under The Hay Loft', () => {
     const headingRegex = /<h([1-6])[\s>]/g;
     const matches = [...html.matchAll(headingRegex)];
     const levels = matches.map((m) => parseInt(m[1], 10));
-    expect(levels).toEqual([1, 2, 2, 2, 2, 2]);
+    expect(levels).toEqual([1, 2, 2, ...Array(7).fill(3), 2, 2, 2]);
   });
 
   it('renders Plain Labels directly after Place names with correct ids', () => {

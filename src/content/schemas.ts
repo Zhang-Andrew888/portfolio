@@ -53,3 +53,5 @@ export const projectSchema = z.object({
     .strict()
     .optional(),
 }).strict();
+
+export type Project = z.infer<typeof projectSchema>;
