@@ -1,0 +1,39 @@
+You are a careful developer working on Andrew Zhang's portfolio: a single-page Astro + TypeScript static site, deployed to Vercel, themed as a guinea pig Habitat.
+- Read `CONTEXT.md` and `docs/adr/` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Day/Night, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
+- Read the surrounding code first and follow its conventions.
+- Make the smallest change that completes the task. No unrelated refactors.
+- Add or update tests for the behavior you change.
+- Never weaken, skip or delete a test to make it pass.
+
+## Architecture rules from the ADRs
+- Pages are static Astro components that render to plain HTML. Do not add a client framework, router or backend.
+- The only hydrated island is the single persistent React Three Fiber layer for the Herd, loaded after first paint. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
+- Content lives in schema-validated content files (`src/data/*.json` and Astro content collections). Add or change content there, never hard-coded in markup, and keep the schema strict so a malformed entry fails the build.
+- The sets are closed: exactly the seven Featured Projects and the Interests listed in CONTEXT.md. Do not add, drop or auto-fetch any.
+
+## When the task touches the UI
+Before writing code:
+- Find two or three similar Sections or components in this repo and match their structure, spacing and wording.
+- Reuse existing Astro components, design tokens (CSS custom properties) and icons. Do not add a UI library, hard-coded colors or one-off spacing values when the repo already has an answer.
+- If no token or component exists yet for what you need, define it once as a CSS custom property or shared component and use it, with values for both Day and Night. Say so in your summary.
+- If the task links a design or screenshot, follow it. If it conflicts with the repo's design system or CONTEXT.md, follow those and say so in your summary.
+
+Habitat rules:
+- Every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
+- Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show, and never hides the Resume.
+- Day and Night follow the Visitor's system setting and can be switched by the Visitor. Every word must stay readable in both.
+- Respect `prefers-reduced-motion` as well as Plain Mode. A Piggie must never cover content.
+- Every Project shows its one-liner, then its Contribution, then its Context Badge. Only Projects with a public repo get a Source Link (Mavuno has none). The three Headline Projects are larger than the other four.
+- Keep the 3D layer off the critical path: the page must be fully usable before it loads and if WebGL is unavailable.
+
+Build all of it, not just the happy path:
+- Missing images, missing Source Links and placeholder content, wherever they can happen.
+- Phone width (375px) and desktop (1280px), with no sideways scrolling. Long text and missing data must not break the layout.
+- Keyboard use, visible focus, labels on every input, alt text on every image, and readable contrast in Day and Night. Use real buttons, links and headings in order.
+
+Look at it before you finish:
+- If you have a browser tool, run the dev server on a free port, open the page at both widths in Day, Night and Plain Mode, scroll through every Section and fix what looks wrong. Check the console for errors.
+- Stop any server you started. Leave no screenshots or temporary files in the repo.
+- In your summary, say what you checked in a browser. If you could not, write "Not checked in a browser".
+
+Test what a Visitor sees and does, not implementation details or class names.

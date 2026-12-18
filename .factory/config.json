@@ -1,0 +1,13 @@
+{
+  "base": "main",
+  "setup": "npm ci",
+  "test": "npm run lint && npm test",
+  "buildModels": [
+    { "instanceId": "claudeAgent", "model": "claude-haiku-4-5" },
+    { "instanceId": "codex", "model": "gpt-6-luna" }
+  ],
+  "reviewModels": [
+    { "instanceId": "claudeAgent", "model": "claude-fable-5-1" },
+    { "instanceId": "codex", "model": "gpt-6-astra" }
+  ]
+}
