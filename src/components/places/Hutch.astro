@@ -10,16 +10,16 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
 
 <section id={place.id} class="hutch" aria-labelledby={ariaLabelledBy}>
   <Image
-    class="hutch-backdrop"
+    class="hutch-backdrop habitat-decor"
     src={heroImage}
     alt=""
     widths={[640, 1280, 1920]}
     sizes="100vw"
     quality={60}
     loading="eager"
-    data-decorative
+    aria-hidden="true"
   />
-  <div class="hutch-scrim" aria-hidden="true" data-decorative></div>
+  <div class="hutch-scrim habitat-decor" aria-hidden="true"></div>
   <div class="hutch-content">
     <p class="hutch-place">{place.name}</p>
     <h1 id="hutch-h1">{HERO.name}</h1>
@@ -119,11 +119,6 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
 
   .hutch-cta:hover {
     box-shadow: var(--shadow-1);
-  }
-
-  /* Plain Mode turns the illustration down; the words and links stay. */
-  :global([data-plain-mode]) .hutch [data-decorative] {
-    display: none;
   }
 
   @media (min-width: 48rem) {

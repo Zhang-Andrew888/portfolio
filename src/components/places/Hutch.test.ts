@@ -1,11 +1,19 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { experimental_AstroContainer } from 'astro/container';
 import Hutch from './Hutch.astro';
 import { renderIndex } from '../../test/renderIndex';
 
 let html: string;
 let pageHtml: string;
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory).flatMap((name) => {
+    const path = `${directory}/${name}`;
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.(astro|css)$/.test(name) ? [path] : [];
+  });
+}
 
 beforeAll(async () => {
   const container = await experimental_AstroContainer.create();
@@ -51,17 +59,23 @@ describe('The Hutch', () => {
     expect(labels).toEqual(['See my Projects', 'Resume']);
   });
 
-  it('renders the background image as decorative', () => {
+  it('marks every illustration with the shared Plain Mode hook', () => {
     const images = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
     expect(images).toHaveLength(1);
     expect(images[0]).toMatch(/\salt(=""|\s|>)/);
-    expect(images[0]).toMatch(/\sdata-decorative/);
+    expect(images[0]).toMatch(/\bclass="[^"]*\bhabitat-decor\b/);
+    expect(images[0]).toMatch(/\baria-hidden="true"/);
+    const scrim = html.match(/<div\b[^>]*hutch-scrim[^>]*>/)?.[0] ?? '';
+    expect(scrim).toMatch(/\bclass="[^"]*\bhabitat-decor\b/);
+    expect(scrim).toMatch(/aria-hidden="true"/);
+    expect(html).not.toContain('data-decorative');
   });
 
-  it('marks the scrim as decorative so Plain Mode can hide it with the image', () => {
-    const scrim = html.match(/<div\b[^>]*hutch-scrim[^>]*>/)?.[0] ?? '';
-    expect(scrim).toMatch(/aria-hidden="true"/);
-    expect(scrim).toMatch(/data-decorative/);
+  it('uses no one-off Plain Mode selectors in any component or stylesheet', () => {
+    const sources = sourceFiles(new URL('../../', import.meta.url).pathname);
+    for (const source of sources) {
+      expect(readFileSync(source, 'utf8'), source).not.toContain('data-plain-mode');
+    }
   });
 
   it('keeps the heading label pointing at the h1', () => {
