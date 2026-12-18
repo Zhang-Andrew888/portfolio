@@ -16,7 +16,13 @@ export default function HerdScene() {
   }, []);
 
   return (
-    <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, 0, 5], fov: 45 }}>
+    <Canvas
+      frameloop="demand"
+      dpr={[1, 2]}
+      camera={{ position: [0, 0, 5], fov: 45 }}
+      // Canvas defaults its wrapper to pointer-events: auto when it has no event source.
+      style={{ pointerEvents: 'none' }}
+    >
       <hemisphereLight args={[lighting.sky, lighting.ground, lighting.ambientIntensity]} />
       <directionalLight
         color={lighting.key}

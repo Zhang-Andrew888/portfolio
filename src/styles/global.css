@@ -42,7 +42,7 @@ main {
 
 .herd-layer,
 .herd-layer * {
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 .herd-layer {
