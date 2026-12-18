@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
-import { courseSchema, interestSchema, projectSchema } from './content/schemas';
+import { courseSchema, interestSchema, piggieSchema, projectSchema } from './content/schemas';
 import coursesData from './data/courses.json';
+import herdData from './data/herd.json';
 import interestsData from './data/interests.json';
 import projectsData from './data/projects.json';
 
@@ -24,4 +25,10 @@ const projects = defineCollection({
   schema: projectSchema,
 });
 
-export const collections = { courses, interests, projects };
+// Registered so a malformed coat fails the build; the Herd's scene reads herd.json directly.
+const herd = defineCollection({
+  loader: async () => herdData,
+  schema: piggieSchema,
+});
+
+export const collections = { courses, interests, projects, herd };

@@ -34,6 +34,8 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
       }
     </p>
   </div>
+  <!-- Content-free room for the Herd: the Piggies stand here, so they never cover text. -->
+  <div class="herd-area habitat-decor" data-herd-area aria-hidden="true"></div>
 </section>
 
 <style>
@@ -70,6 +72,11 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
 
   .hutch-content {
     max-inline-size: var(--hutch-content-width);
+  }
+
+  .herd-area {
+    min-block-size: calc(var(--space-8) * 3);
+    margin-block-start: var(--space-6);
   }
 
   .hutch-place {
@@ -122,6 +129,15 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
   @media (min-width: 48rem) {
     .hutch {
       padding: var(--space-8) var(--space-7);
+    }
+
+    .herd-area {
+      position: absolute;
+      inset-block: var(--space-8);
+      inset-inline-start: calc(var(--space-7) + var(--hutch-content-width) + var(--space-6));
+      inset-inline-end: var(--space-7);
+      min-block-size: 0;
+      margin: 0;
     }
 
     /*

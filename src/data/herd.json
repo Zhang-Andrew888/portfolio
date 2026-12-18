@@ -1,0 +1,26 @@
+[
+  {
+    "id": "piggie-1",
+    "name": "Placeholder: name",
+    "coat": {
+      "base": "#f6ead6",
+      "patches": [
+        { "color": "#c8742f", "placement": "right-cheek" },
+        { "color": "#c8742f", "placement": "rump" },
+        { "color": "#d98f4a", "placement": "back" }
+      ],
+      "ear": "#e9b79a",
+      "eye": "#1a1210"
+    }
+  },
+  {
+    "id": "piggie-2",
+    "name": "Placeholder: name",
+    "coat": {
+      "base": "#6b5d45",
+      "patches": [{ "color": "#d8c9a6", "placement": "chin" }],
+      "ear": "#4a3f2e",
+      "eye": "#17110d"
+    }
+  }
+]
