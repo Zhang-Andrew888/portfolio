@@ -42,6 +42,11 @@ describe('idlePose', () => {
   });
 
   it('rests with no ear tilt and a body at full height', () => {
-    expect(REST_POSE).toEqual({ breath: 1, leftEar: 0, rightEar: 0 });
+    expect(REST_POSE).toEqual({ breath: 1, leftEar: 0, rightEar: 0, eyeHeight: 1 });
+  });
+
+  it('slows the idle cycle and half closes eyes at Night', () => {
+    expect(idlePose(1, 0, true).breath).not.toBe(idlePose(1, 0).breath);
+    expect(idlePose(1, 0, true).eyeHeight).toBe(0.48);
   });
 });

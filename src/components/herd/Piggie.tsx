@@ -22,6 +22,7 @@ interface PiggieProps {
   seed?: number;
   /** When false the Piggie holds its rest pose and nothing moves. */
   animate: boolean;
+  night?: boolean;
 }
 
 function Fur({ color, roughness }: SurfaceMaterial) {
@@ -36,6 +37,7 @@ export default function Piggie({
   scale = 1,
   seed = 0,
   animate,
+  night = false,
 }: PiggieProps) {
   const materials = coatMaterials(coat);
   const body = useRef<Group>(null);
@@ -43,7 +45,7 @@ export default function Piggie({
   const rightEar = useRef<Group>(null);
 
   useFrame(({ clock }) => {
-    const pose = animate ? idlePose(clock.elapsedTime, seed) : REST_POSE;
+    const pose = animate ? idlePose(clock.elapsedTime, seed, night) : REST_POSE;
     body.current?.scale.set(1, pose.breath, 1);
     // Ears tilt outward: the left ear (-z) about +x, the right ear (+z) the other way.
     leftEar.current?.rotation.set(-0.5 - pose.leftEar, 0, 0);
@@ -91,7 +93,7 @@ export default function Piggie({
           <Fur {...materials.skin} />
         </mesh>
         {([-1, 1] as const).map((side) => (
-          <mesh key={side} position={[0.26, 0.1, side * 0.28]} scale={0.06}>
+          <mesh key={side} position={[0.26, 0.1, side * 0.28]} scale={[0.06, 0.06 * (animate && night ? 0.48 : 1), 0.06]}>
             <icosahedronGeometry args={[1, 1]} />
             <Fur {...materials.eye} />
           </mesh>
