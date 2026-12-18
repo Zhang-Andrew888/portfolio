@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer } from 'astro/container';
 import Hutch from './Hutch.astro';
-import Index from '../../pages/index.astro';
+import { renderIndex } from '../../test/renderIndex';
 
 let html: string;
 let pageHtml: string;
@@ -10,7 +10,7 @@ let pageHtml: string;
 beforeAll(async () => {
   const container = await experimental_AstroContainer.create();
   html = await container.renderToString(Hutch);
-  pageHtml = await container.renderToString(Index);
+  pageHtml = await renderIndex();
 });
 
 function link(text: string): string | undefined {
