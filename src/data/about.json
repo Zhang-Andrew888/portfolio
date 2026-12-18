@@ -1,0 +1,23 @@
+{
+  "photo": { "file": "profile_pic.png", "alt": "Andrew Zhang" },
+  "subtitle": "Computer Science at Cornell University",
+  "paragraphs": [
+    "I'm Andrew Zhang, a Computer Science major at Cornell University also pursuing minors in Artificial Intelligence and Law & Society. I'm driven by the challenge of building large-scale systems, from optimizing complex databases to developing full-stack applications and machine learning models.",
+    "Beyond my academics, I am deeply immersed in the culinary world. I currently serve as a cook for the Statler Hotel's fine-dining Italian restaurant and contribute to the culinary team of Crème de Cornell, the university's premier food publication magazine. Additionally, I am an avid photographer."
+  ],
+  "experienceHeading": "Experience",
+  "experience": [
+    {
+      "role": "Developer",
+      "organization": "Hack4Impact Cornell",
+      "period": "2025 - Present",
+      "description": "I build software for nonprofits, recently engineering a scalable authentication layer for a Member Archive serving over 1,000 users across 13 chapters, and I'm now refactoring the Endowment Manager codebase for a production launch."
+    },
+    {
+      "role": "Researcher",
+      "organization": "University of Nevada, Reno",
+      "period": "May 2023 - December 2023",
+      "description": "I designed multimodal machine learning for healthcare and analyzed how federated learning intersects with data privacy."
+    }
+  ]
+}

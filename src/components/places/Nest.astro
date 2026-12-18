@@ -1,11 +1,121 @@
 ---
+import { Image } from 'astro:assets';
 import PlaceHeading from '../PlaceHeading.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { aboutSchema, type About } from '../../content/schemas';
+import aboutData from '../../data/about.json';
+
+interface Props {
+  about?: About;
+}
 
 const place = getPlace('about');
 const ariaLabelledBy = getAriaLabelledBy('about');
+const about = aboutSchema.parse(Astro.props.about ?? aboutData);
+
+const photos = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/*.{png,jpg,jpeg,webp}',
+  { eager: true },
+);
+const photo = photos[`/src/assets/${about.photo.file}`]?.default;
 ---
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="about" placeName={place.name} plainLabel={place.plainLabel} />
+  <div class="nest">
+    {
+      photo && (
+        <Image
+          class="nest-photo"
+          src={photo}
+          alt={about.photo.alt}
+          width={480}
+          loading="lazy"
+        />
+      )
+    }
+    <div class="nest-text">
+      <p class="nest-subtitle">{about.subtitle}</p>
+      {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+      <h3>{about.experienceHeading}</h3>
+      <ul class="nest-experience">
+        {
+          about.experience.map((entry) => (
+            <li>
+              <p class="nest-role">
+                <strong>{entry.role}</strong>, {entry.organization}
+              </p>
+              <p class="nest-period">{entry.period}</p>
+              <p>{entry.description}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
 </section>
+
+<style>
+  .nest {
+    display: grid;
+    gap: var(--space-5);
+    margin-block-start: var(--space-5);
+  }
+
+  .nest > * {
+    min-width: 0;
+  }
+
+  .nest-photo {
+    width: 100%;
+    max-width: 20rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-2);
+    border: 1px solid var(--color-border);
+  }
+
+  .nest-subtitle {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-3);
+    line-height: var(--line-height-heading);
+    color: var(--color-accent);
+  }
+
+  .nest-experience {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .nest-experience li {
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+  }
+
+  .nest-experience p {
+    margin-block-end: var(--space-2);
+  }
+
+  .nest-experience p:last-child {
+    margin-block-end: 0;
+  }
+
+  .nest-period {
+    font-size: var(--font-size-0);
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .nest:has(.nest-photo) {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-7);
+    }
+  }
+</style>
