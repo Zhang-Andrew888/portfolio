@@ -1,32 +1,29 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
 import { courseSchema, interestSchema } from './content/schemas';
+import coursesData from './data/courses.json';
+import interestsData from './data/interests.json';
+
+export function getCourseId(courseNumber: string, index: number): string {
+  return `${courseNumber.replace(/\s+/g, '-').toLowerCase()}-${index}`;
+}
 
 const courses = defineCollection({
   loader: async () => {
-    const data = await import('./data/courses.json');
-    return (data.default as unknown[]).map((course: unknown) => {
-      const parsed = courseSchema.parse(course);
-      return {
-        id: parsed.number.replace(/\s+/g, '-').toLowerCase(),
-        data: parsed,
-      };
-    });
+    return coursesData.map((course, index) => ({
+      id: getCourseId(course.number, index),
+      ...course,
+    }));
   },
-  schema: z.object({}).passthrough(),
+  schema: courseSchema,
 });
 
 const interests = defineCollection({
   loader: async () => {
-    const data = await import('./data/interests.json');
-    return (data.default as unknown[]).map((interest: unknown) => {
-      const parsed = interestSchema.parse(interest);
-      return {
-        id: parsed.id,
-        data: parsed,
-      };
-    });
+    return interestsData.map((interest) => ({
+      ...interest,
+    }));
   },
-  schema: z.object({}).passthrough(),
+  schema: interestSchema,
 });
 
 export const collections = { courses, interests };
