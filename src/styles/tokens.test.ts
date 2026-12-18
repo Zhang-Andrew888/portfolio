@@ -99,6 +99,21 @@ it('lights Night differently from Day', () => {
   }
 });
 
+describe('layers', () => {
+  const globalCss = readFileSync(join(__dirname, 'global.css'), 'utf8');
+
+  function layerOf(selector: string): number {
+    const rule = globalCss.match(new RegExp(`(?:^|\\n)${selector}\\s*{[^}]*z-index:\\s*var\\((--z-[\\w-]+)\\)`));
+    expect(rule, selector).not.toBeNull();
+    return Number.parseInt(day[rule![1]], 10);
+  }
+
+  it('keeps the header (and its open menu) above main, and both above the Herd layer', () => {
+    expect(layerOf('\\.site-header')).toBeGreaterThan(layerOf('main'));
+    expect(layerOf('main')).toBeGreaterThan(layerOf('\\.herd-layer'));
+  });
+});
+
 describe('token usage', () => {
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {

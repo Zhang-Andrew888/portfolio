@@ -35,6 +35,11 @@ main {
   z-index: var(--z-content);
 }
 
+/* The header stacks above main so its open menu is never covered by a Section. */
+.site-header {
+  z-index: var(--z-header);
+}
+
 .herd-layer,
 .herd-layer * {
   pointer-events: none;
