@@ -1,0 +1,28 @@
+---
+import { SKILL_ICON_PATHS, type SkillIcon } from '../data/skill-icons';
+
+interface Props {
+  icon: SkillIcon;
+}
+
+const { icon } = Astro.props;
+---
+
+<svg
+  class="skill-icon"
+  aria-hidden="true"
+  focusable="false"
+  viewBox="0 0 24 24"
+  width="20"
+  height="20"
+  fill="currentColor"
+>
+  <path d={SKILL_ICON_PATHS[icon]}></path>
+</svg>
+
+<style>
+  .skill-icon {
+    flex: none;
+    color: var(--color-accent);
+  }
+</style>

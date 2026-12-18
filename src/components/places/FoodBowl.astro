@@ -1,11 +1,182 @@
 ---
 import PlaceHeading from '../PlaceHeading.astro';
+import SkillIcon from '../SkillIcon.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { SKILL_GROUPS, courseSchema, educationSchema, skillSchema } from '../../content/schemas';
+import coursesData from '../../data/courses.json';
+import educationData from '../../data/education.json';
+import skillsData from '../../data/skills.json';
 
 const place = getPlace('education-skills');
 const ariaLabelledBy = getAriaLabelledBy('education-skills');
+
+// Parsed with the strict schemas, so a malformed entry fails the build.
+const education = educationSchema.parse(educationData);
+const courses = coursesData.map((course) => courseSchema.parse(course));
+const skills = skillsData.map((skill) => skillSchema.parse(skill));
+
+const skillGroups = SKILL_GROUPS.map((group) => ({
+  group,
+  skills: skills.filter((skill) => skill.group === group),
+})).filter(({ skills }) => skills.length > 0);
 ---
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="education-skills" placeName={place.name} plainLabel={place.plainLabel} />
+
+  <div class="block">
+    <p class="caption">Education</p>
+    <p class="school">{education.school}</p>
+    <dl class="education">
+      <div>
+        <dt>Degree</dt>
+        <dd>{education.degree}</dd>
+      </div>
+      <div>
+        <dt>Major</dt>
+        <dd>{education.major}</dd>
+      </div>
+      {
+        education.minors.length > 0 && (
+          <div>
+            <dt>Minors</dt>
+            <dd>{education.minors.join(', ')}</dd>
+          </div>
+        )
+      }
+      <div>
+        <dt>Expected graduation</dt>
+        <dd>{education.expectedGraduation}</dd>
+      </div>
+    </dl>
+  </div>
+
+  {
+    courses.length > 0 && (
+      <div class="block">
+        <p class="caption" id="courses-caption">Courses</p>
+        <ul class="courses" aria-labelledby="courses-caption">
+          {courses.map((course) => (
+            <li>{`${course.number} - ${course.name}`}</li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  {
+    skillGroups.length > 0 && (
+      <div class="block">
+        <p class="caption">Skills</p>
+        {skillGroups.map(({ group, skills }) => (
+          <div class="skill-group">
+            <h3>{group}</h3>
+            <ul class="skills">
+              {skills.map((skill) => (
+                <li>
+                  <SkillIcon icon={skill.icon} />
+                  <span>{skill.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    )
+  }
 </section>
+
+<style>
+  section {
+    padding-block: var(--space-7);
+  }
+
+  .block {
+    margin-block-start: var(--space-6);
+  }
+
+  .caption {
+    margin-block-end: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-0);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .school {
+    margin-block-end: var(--space-2);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-3);
+    font-weight: 700;
+  }
+
+  .education {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .education div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .education dt {
+    color: var(--color-text-muted);
+  }
+
+  .education dt::after {
+    content: ':';
+  }
+
+  .education dd {
+    margin: 0;
+  }
+
+  .courses,
+  .skills {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .courses {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .courses li {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+  }
+
+  .skill-group + .skill-group {
+    margin-block-start: var(--space-5);
+  }
+
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .skills li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 48rem) {
+    .courses {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { SKILL_ICONS } from '../data/skill-icons';
 
 export const courseSchema = z.object({
   id: z.string().optional(),
@@ -102,3 +103,18 @@ export const contactSchema = z.object({
 }).strict();
 
 export type Contact = z.infer<typeof contactSchema>;
+export const SKILL_GROUPS = ['Languages', 'Frameworks', 'Infrastructure & Tools', 'ML'] as const;
+
+export const skillSchema = z.object({
+  name: z.string().min(1),
+  group: z.enum(SKILL_GROUPS),
+  icon: z.enum(SKILL_ICONS),
+}).strict();
+
+export const educationSchema = z.object({
+  school: z.string().min(1),
+  degree: z.string().min(1),
+  major: z.string().min(1),
+  minors: z.array(z.string().min(1)),
+  expectedGraduation: z.string().regex(/^\d{4}$/),
+}).strict();
