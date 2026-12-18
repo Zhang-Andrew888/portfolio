@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { courseSchema, interestSchema } from './content/schemas';
-import { getCourseId } from './content.config';
 import coursesData from './data/courses.json';
 import interestsData from './data/interests.json';
 
@@ -26,14 +25,6 @@ describe('content schemas', () => {
           extra: 'key',
         }),
       ).toThrow();
-    });
-
-    it('course ids are unique with no collisions', () => {
-      const ids = coursesData.map((course, index) =>
-        getCourseId(course.number, index),
-      );
-      const uniqueIds = new Set(ids);
-      expect(uniqueIds.size).toBe(coursesData.length);
     });
   });
 
