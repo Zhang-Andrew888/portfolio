@@ -1,0 +1,15 @@
+[
+  { "number": "CS 5470", "name": "Systems for Large Scale Machine Learning" },
+  { "number": "CS 3780", "name": "Machine Learning" },
+  { "number": "CS 3410", "name": "Computer System Organization and Programming" },
+  { "number": "CS 3110", "name": "Functional Programming" },
+  { "number": "CS 2800", "name": "Mathematical Foundations of Computer Science" },
+  { "number": "CS 2112", "name": "Object-Oriented Design and Data Structures (Honors)" },
+  { "number": "CS 1998", "name": "Introduction to Backend Development" },
+  { "number": "ENGRI 1410", "name": "How Machines Learn: AI from the Perceptron to GPT" },
+  { "number": "INFO 4210", "name": "Artificial Intelligence: Law, Ethics, and Politics" },
+  { "number": "INFO 1300", "name": "Introductory Design and Programming for the Web" },
+  { "number": "INFO 1998", "name": "Introduction to Machine Learning" },
+  { "number": "INFO 1998", "name": "Trends in Modern Web Development" },
+  { "number": "MATH 2210", "name": "Linear Algebra" }
+]

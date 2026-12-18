@@ -1,0 +1,12 @@
+[
+  { "id": "reading", "name": "Reading", "excerpt": { "kind": "text", "text": "Placeholder: a line on why reading matters to me and what I'm reading right now." } },
+  { "id": "cooking", "name": "Cooking", "excerpt": { "kind": "text", "text": "Placeholder: a line on my favorite thing to cook and why I love making it." } },
+  { "id": "baking", "name": "Baking", "excerpt": { "kind": "text", "text": "Placeholder: a line on what I like to bake and what keeps me coming back to it." } },
+  { "id": "hiking", "name": "Hiking", "excerpt": { "kind": "text", "text": "Placeholder: a line on a favorite trail and what I get out of being outside." } },
+  { "id": "weightlifting", "name": "Weightlifting", "excerpt": { "kind": "text", "text": "Placeholder: a line on why I lift and what it has taught me about consistency." } },
+  { "id": "classical-music", "name": "Classical Music", "excerpt": { "kind": "text", "text": "Placeholder: a line on a favorite composer or piece and when I listen to it." } },
+  { "id": "side-quests", "name": "Side Questing & Exploring", "excerpt": { "kind": "text", "text": "Placeholder: a line on the best detour or random adventure I've taken." } },
+  { "id": "photography", "name": "Photography", "excerpt": { "kind": "text", "text": "Placeholder: a line on what I like to shoot, to be swapped for one of my photos." } },
+  { "id": "cats", "name": "Cats", "excerpt": { "kind": "text", "text": "Placeholder: a line on why cats are the best and any cats in my life." } },
+  { "id": "guinea-pigs", "name": "Guinea Pigs", "excerpt": { "kind": "text", "text": "Placeholder: a line about my two guinea pigs and why they're my spirit animal." } }
+]
