@@ -1,11 +1,103 @@
 ---
 import PlaceHeading from '../PlaceHeading.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { contactSchema, type Contact } from '../../content/schemas';
+import contactData from '../../data/contact.json';
+
+interface Props {
+  contact?: Contact;
+}
 
 const place = getPlace('contact');
 const ariaLabelledBy = getAriaLabelledBy('contact');
+const { line, links, resume } = Astro.props.contact ?? contactSchema.parse(contactData);
+const year = new Date().getFullYear();
 ---
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="contact" placeName={place.name} plainLabel={place.plainLabel} />
+  <p>{line}</p>
+  <p class="resume">
+    <a class="resume-link" href={resume.href} download>{resume.label}</a>
+    {resume.isStandIn && <span class="resume-note">{resume.standInNote}</span>}
+  </p>
+  <ul class="contact-links">
+    {links.map((link) => {
+      const external = link.href.startsWith('https://');
+      return (
+        <li>
+          <a
+            href={link.href}
+            aria-label={link.accessibleName}
+            target={external ? '_blank' : undefined}
+            rel={external ? 'noopener noreferrer' : undefined}
+          >
+            {link.label}
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+  <footer>
+    <p>&copy; {year} Andrew Zhang</p>
+  </footer>
 </section>
+
+<style>
+  .resume {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .resume-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-2);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--shadow-1);
+  }
+
+  .resume-link:hover {
+    box-shadow: var(--shadow-2);
+  }
+
+  .resume-note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-0);
+  }
+
+  .contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  footer {
+    padding-block: var(--space-5);
+    border-block-start: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-0);
+  }
+
+  footer p {
+    margin: 0;
+  }
+</style>

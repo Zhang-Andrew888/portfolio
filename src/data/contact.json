@@ -1,0 +1,29 @@
+{
+  "line": "Want to talk about a role, a project or guinea pigs? Reach out.",
+  "links": [
+    {
+      "id": "github",
+      "label": "GitHub",
+      "accessibleName": "Andrew on GitHub",
+      "href": "https://github.com/Zhang-Andrew888"
+    },
+    {
+      "id": "email",
+      "label": "Email",
+      "accessibleName": "Email Andrew",
+      "href": "mailto:azhappy888@gmail.com"
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "accessibleName": "Andrew on LinkedIn",
+      "href": "https://www.linkedin.com/in/andrew-zhang-1888c/"
+    }
+  ],
+  "resume": {
+    "label": "Download Resume",
+    "href": "/resume.pdf",
+    "isStandIn": true,
+    "standInNote": "Placeholder resume"
+  }
+}
