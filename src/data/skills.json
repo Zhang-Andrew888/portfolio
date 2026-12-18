@@ -1,0 +1,21 @@
+[
+  { "name": "TypeScript", "group": "Languages", "icon": "typescript" },
+  { "name": "JavaScript", "group": "Languages", "icon": "javascript" },
+  { "name": "Python", "group": "Languages", "icon": "python" },
+  { "name": "Java", "group": "Languages", "icon": "generic" },
+  { "name": "OCaml", "group": "Languages", "icon": "ocaml" },
+  { "name": "SQL", "group": "Languages", "icon": "generic" },
+  { "name": "React", "group": "Frameworks", "icon": "react" },
+  { "name": "Next.js", "group": "Frameworks", "icon": "nextdotjs" },
+  { "name": "Express", "group": "Frameworks", "icon": "express" },
+  { "name": "Three.js", "group": "Frameworks", "icon": "threedotjs" },
+  { "name": "JavaFX", "group": "Frameworks", "icon": "generic" },
+  { "name": "Git", "group": "Infrastructure & Tools", "icon": "git" },
+  { "name": "Firebase", "group": "Infrastructure & Tools", "icon": "firebase" },
+  { "name": "AWS S3", "group": "Infrastructure & Tools", "icon": "generic" },
+  { "name": "Prisma", "group": "Infrastructure & Tools", "icon": "prisma" },
+  { "name": "Vercel", "group": "Infrastructure & Tools", "icon": "vercel" },
+  { "name": "PyTorch", "group": "ML", "icon": "pytorch" },
+  { "name": "Federated Learning", "group": "ML", "icon": "generic" },
+  { "name": "LLM APIs (Claude, OpenAI)", "group": "ML", "icon": "generic" }
+]
