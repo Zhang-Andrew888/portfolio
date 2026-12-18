@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { projectedPiggieBounds, scaleForDiameter } from './settleSpot';
-import { planInterruptedTrajectory, planSafeTrajectory, sampleTrajectory } from './trajectory';
+import { planSafeTrajectory, sampleTrajectory } from './trajectory';
 import type { Rect, Viewport } from './stage';
 
 const VIEWPORT: Viewport = { width: 1280, height: 800 };
@@ -33,7 +33,8 @@ describe('safe Piggie trajectories', () => {
       COLUMNS,
     );
     expect(path).not.toBeNull();
-    expect(path?.[0]).toMatchObject({ x: 900, y: 550, scale: GUTTER_SCALE });
+    expect(path?.[0]).toEqual({ x: 900, y: 550, scale: 0.5 });
+    expect(path?.[1]).toEqual({ x: 900, y: 550, scale: GUTTER_SCALE });
     expectPathClear(path!, COLUMNS);
   });
 
@@ -50,9 +51,10 @@ describe('safe Piggie trajectories', () => {
     expectPathClear(path!, COLUMNS);
   });
 
-  it('replaces an interrupted run from the Piggie’s sampled current pose', () => {
+  it('starts a reversed run from the Piggie’s sampled position and scale, however early or late it turns back', () => {
+    const home = { x: 900, y: 550, scale: 0.5 };
     const outbound = planSafeTrajectory(
-      { x: 900, y: 550, scale: 0.5 },
+      home,
       { x: 1262, y: 1100, scale: GUTTER_SCALE },
       VIEWPORT,
       HUTCH_COLUMN,
@@ -60,20 +62,16 @@ describe('safe Piggie trajectories', () => {
       COLUMNS,
     );
     expect(outbound).not.toBeNull();
-    const currentPose = sampleTrajectory(outbound!, 0.43);
-    const replacement = planInterruptedTrajectory(
-      outbound!,
-      0.43,
-      { x: 900, y: 550, scale: 0.5 },
-      VIEWPORT,
-      PROJECTS_COLUMN,
-      HUTCH_COLUMN,
-      COLUMNS,
-    );
 
-    expect(replacement).not.toBeNull();
-    expect(replacement?.[0]).toEqual(currentPose);
-    expectPathClear(replacement!, COLUMNS);
+    for (const progress of [0.05, 0.2, 0.43, 0.7, 0.95]) {
+      const currentPose = sampleTrajectory(outbound!, progress);
+      const replacement = planSafeTrajectory(currentPose, home, VIEWPORT, PROJECTS_COLUMN, HUTCH_COLUMN, COLUMNS);
+
+      expect(replacement, `progress ${progress}`).not.toBeNull();
+      expect(replacement![0]).toEqual(currentPose);
+      expect(replacement!.at(-1)).toEqual(home);
+      expectPathClear(replacement!, COLUMNS);
+    }
   });
 
   it('hides a Piggie when no shared safe gutter can fit it', () => {

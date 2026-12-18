@@ -40,6 +40,7 @@ export function planSafeTrajectory(
     : Math.max(corridorX, Math.min(destination.x, destinationColumn.left - destinationRadius - MARGIN_GAP));
 
   const points: TrajectoryPoint[] = [
+    source,
     { ...source, scale: safeScale },
     { x: sourceGateX, y: source.y, scale: safeScale },
     { x: corridorX, y: source.y, scale: safeScale },
@@ -56,20 +57,6 @@ export function planSafeTrajectory(
     if (collided) return null;
   }
   return route;
-}
-
-/** Replace an active run from its sampled pose, so changing Places never teleports a Piggie. */
-export function planInterruptedTrajectory(
-  currentRoute: readonly TrajectoryPoint[],
-  progress: number,
-  destination: TrajectoryPoint,
-  viewport: Viewport,
-  sourceColumn: Rect,
-  destinationColumn: Rect,
-  allColumns: readonly Rect[],
-): TrajectoryPoint[] | null {
-  const currentPose = sampleTrajectory(currentRoute, progress);
-  return planSafeTrajectory(currentPose, destination, viewport, sourceColumn, destinationColumn, allColumns);
 }
 
 function samePoint(a: TrajectoryPoint, b: TrajectoryPoint): boolean {
