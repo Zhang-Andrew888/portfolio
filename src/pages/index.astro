@@ -19,7 +19,7 @@ const componentMap: Record<PlaceId, typeof Hutch> = {
 ---
 
 <BaseLayout>
-  <main>
+  <main id="main">
     {PLACES.map((place) => {
       const Component = componentMap[place.id];
       return <Component />;

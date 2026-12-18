@@ -1,5 +1,14 @@
 ---
-import { SITE_TITLE, SITE_DESCRIPTION, SITE_OG_TYPE } from '../data/site';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import {
+  SITE_TITLE,
+  SITE_DESCRIPTION,
+  SITE_OG_TYPE,
+  MOOD_STORAGE_KEY,
+  SKIP_LINK_LABEL,
+} from '../data/site';
 ---
 
 <!doctype html>
@@ -12,8 +21,27 @@ import { SITE_TITLE, SITE_DESCRIPTION, SITE_OG_TYPE } from '../data/site';
     <meta property="og:title" content={SITE_TITLE} />
     <meta property="og:description" content={SITE_DESCRIPTION} />
     <meta property="og:type" content={SITE_OG_TYPE} />
+    <script is:inline define:vars={{ storageKey: MOOD_STORAGE_KEY }}>
+      (function () {
+        let stored = null;
+        try {
+          stored = localStorage.getItem(storageKey);
+        } catch {
+          /* storage unavailable: follow the system setting */
+        }
+        const mood =
+          stored === 'day' || stored === 'night'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'night'
+              : 'day';
+        document.documentElement.dataset.mood = mood;
+      })();
+    </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">{SKIP_LINK_LABEL}</a>
+    <SiteHeader />
     <slot />
   </body>
 </html>

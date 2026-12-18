@@ -1,0 +1,68 @@
+/* Habitat design tokens. Day values live on :root, Night values override them. */
+:root {
+  color-scheme: light;
+
+  /* Color: Day is warm hay-and-cream daylight */
+  --color-background: #fbf3e0;
+  --color-surface: #fffaf0;
+  --color-text: #2f2415;
+  --color-text-muted: #6a5738;
+  --color-accent: #8a4a06;
+  --color-on-accent: #fffaf0;
+  --color-focus-ring: #1c5aa6;
+  --color-border: #9a8150;
+
+  /* Type scale */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: ui-rounded, 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  --font-size-0: 0.875rem;
+  --font-size-1: 1rem;
+  --font-size-2: 1.125rem;
+  --font-size-3: 1.375rem;
+  --font-size-4: 1.75rem;
+  --font-size-5: 2.25rem;
+  --font-size-6: 3rem;
+  --line-height-body: 1.6;
+  --line-height-heading: 1.2;
+  --measure: 65ch;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radius */
+  --radius-1: 0.25rem;
+  --radius-2: 0.5rem;
+  --radius-pill: 999px;
+
+  /* Shadow */
+  --shadow-1: 0 1px 3px rgb(47 36 21 / 0.18);
+  --shadow-2: 0 4px 14px rgb(47 36 21 / 0.2);
+
+  /* Focus ring */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+}
+
+/* Night is a dusky lamplit hutch */
+[data-mood='night'] {
+  color-scheme: dark;
+
+  --color-background: #1f1a26;
+  --color-surface: #2b2433;
+  --color-text: #f6ead2;
+  --color-text-muted: #c9b99f;
+  --color-accent: #f2b655;
+  --color-on-accent: #1f1a26;
+  --color-focus-ring: #ffd37a;
+  --color-border: #7a6a80;
+
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-2: 0 4px 14px rgb(0 0 0 / 0.55);
+}
