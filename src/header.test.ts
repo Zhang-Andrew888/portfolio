@@ -65,6 +65,34 @@ describe('section navigation', () => {
   });
 });
 
+describe('navigation without scripts', () => {
+  const source = readFileSync(join(__dirname, 'components', 'SiteHeader.astro'), 'utf8');
+  const css = source.slice(source.indexOf('<style>'));
+
+  it('does not render the header as enhanced', () => {
+    expect(header).not.toContain('data-nav-enhanced');
+  });
+
+  it('only floats the list over the page once the script has enhanced it', () => {
+    const rules = [...css.matchAll(/([^{}]+){([^{}]*)}/g)];
+    const floating = rules.filter(([, , body]) => /position:\s*absolute/.test(body));
+    expect(floating.length).toBeGreaterThan(0);
+    for (const [, selector] of floating) {
+      expect(selector).toContain('[data-nav-enhanced]');
+    }
+  });
+
+  it('only hides the list on small screens once the script has enhanced it', () => {
+    const rules = [...css.matchAll(/([^{}]+){([^{}]*)}/g)];
+    const hiding = rules.filter(
+      ([, selector, body]) => /\[hidden\]/.test(selector) && /display:\s*none/.test(body),
+    );
+    for (const [, selector] of hiding) {
+      expect(selector).toMatch(/\[data-nav-enhanced\]|\.nav-toggle/);
+    }
+  });
+});
+
 describe('Resume link', () => {
   it('links to the PDF and is not part of the collapsible list', () => {
     const link = header.match(/<a\b[^>]*href="\/resume\.pdf"[^>]*>([\s\S]*?)<\/a>/);

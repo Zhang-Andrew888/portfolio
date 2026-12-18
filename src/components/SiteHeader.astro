@@ -89,7 +89,8 @@ const navLinks = PLACES.flatMap((place) =>
     const list = document.querySelector('[data-nav-list]');
     const header = document.querySelector('[data-site-header]');
     if (!toggle || !list || !header) return;
-    // Without this script the list stays open and the button stays hidden.
+    // Without this script the list stays in the page flow and the button stays hidden.
+    header.dataset.navEnhanced = '';
     toggle.hidden = false;
     list.hidden = true;
     function setOpen(open) {
@@ -192,25 +193,13 @@ const navLinks = PLACES.flatMap((place) =>
     display: none;
   }
 
-  /* Small screens: the list is a dropdown under the header, opened by the Menu button. */
+  /* Default (no script): the list is plain, in-flow content and never covers the page. */
   .nav-list {
-    position: absolute;
-    inset-inline: var(--space-4);
-    inset-block-start: 100%;
-    z-index: 50;
     display: flex;
     flex-direction: column;
     margin: 0;
-    padding: var(--space-2);
+    padding: 0;
     list-style: none;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-2);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-2);
-  }
-
-  .nav-list[hidden] {
-    display: none;
   }
 
   .nav-list a {
@@ -228,6 +217,25 @@ const navLinks = PLACES.flatMap((place) =>
     color: var(--color-accent);
   }
 
+  /* Small screens, once the script has added the Menu button: the list becomes a dropdown. */
+  @media (max-width: 47.99rem) {
+    .site-header[data-nav-enhanced] .nav-list {
+      position: absolute;
+      inset-inline: var(--space-4);
+      inset-block-start: 100%;
+      z-index: 50;
+      padding: var(--space-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-2);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-2);
+    }
+
+    .site-header[data-nav-enhanced] .nav-list[hidden] {
+      display: none;
+    }
+  }
+
   @media (min-width: 48rem) {
     .site-header {
       padding-inline: var(--space-7);
@@ -240,15 +248,10 @@ const navLinks = PLACES.flatMap((place) =>
 
     .nav-list,
     .nav-list[hidden] {
-      position: static;
       display: flex;
       flex-direction: row;
       flex-wrap: wrap;
       gap: var(--space-2);
-      padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
     }
   }
 </style>
