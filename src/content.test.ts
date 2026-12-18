@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { courseSchema, interestSchema, projectSchema } from './content/schemas';
+import { courseSchema, herdSchema, interestSchema, piggieSchema, projectSchema } from './content/schemas';
 import coursesData from './data/courses.json';
+import herdData from './data/herd.json';
 import interestsData from './data/interests.json';
 import projectsData from './data/projects.json';
 
@@ -145,5 +146,57 @@ describe('content schemas', () => {
         projectSchema.parse({ ...valid, sourceUrl: 'https://example.com/a/b' }),
       ).toThrow();
     });
+  });
+});
+
+describe('herd', () => {
+  const piggie = herdData[0];
+
+  it('has exactly two Piggies, each valid', () => {
+    expect(herdData).toHaveLength(2);
+    expect(() => herdSchema.parse(herdData)).not.toThrow();
+    for (const entry of herdData) {
+      expect(entry.name).toMatch(/^Placeholder: /);
+    }
+  });
+
+  it('rejects a Herd of one or three Piggies', () => {
+    expect(herdSchema.safeParse([piggie]).success).toBe(false);
+    expect(herdSchema.safeParse([...herdData, { ...piggie, id: 'piggie-3' }]).success).toBe(false);
+  });
+
+  it('rejects two Piggies with the same id', () => {
+    expect(herdSchema.safeParse([piggie, { ...herdData[1], id: piggie.id }]).success).toBe(false);
+  });
+
+  it.each([
+    ['a base color that is not hex', { base: 'cream' }],
+    ['a short hex base color', { base: '#fff' }],
+    ['an ear color that is missing', { ear: undefined }],
+    ['an eye color that is not hex', { eye: 'black' }],
+    ['a patch with an unknown placement', { patches: [{ color: '#c8742f', placement: 'tail' }] }],
+    ['a patch with a bad color', { patches: [{ color: 'orange', placement: 'back' }] }],
+    [
+      'two patches in the same placement',
+      {
+        patches: [
+          { color: '#c8742f', placement: 'back' },
+          { color: '#d98f4a', placement: 'back' },
+        ],
+      },
+    ],
+    ['an unknown coat key', { fluffiness: 3 }],
+  ])('rejects a coat with %s', (_label, change) => {
+    const result = piggieSchema.safeParse({ ...piggie, coat: { ...piggie.coat, ...change } });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects a Piggie with an unknown key or an empty name', () => {
+    expect(piggieSchema.safeParse({ ...piggie, age: 2 }).success).toBe(false);
+    expect(piggieSchema.safeParse({ ...piggie, name: '' }).success).toBe(false);
+  });
+
+  it('allows a plain coat with no patches', () => {
+    expect(piggieSchema.safeParse({ ...piggie, coat: { ...piggie.coat, patches: [] } }).success).toBe(true);
   });
 });
