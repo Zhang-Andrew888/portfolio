@@ -1,4 +1,4 @@
-import { z } from 'astro:content';
+import { z } from 'astro/zod';
 
 export const courseSchema = z.object({
   id: z.string().optional(),
