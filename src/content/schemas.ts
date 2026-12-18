@@ -6,6 +6,9 @@ export const courseSchema = z.object({
   name: z.string().min(1),
 }).strict();
 
+/** Photos live in src/assets/interests/ so astro:assets can optimize them. */
+export const INTEREST_PHOTO_PATH = /^\/src\/assets\/interests\/[\w.-]+\.(jpe?g|png|webp|avif)$/i;
+
 export const interestSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -19,7 +22,7 @@ export const interestSchema = z.object({
     z
       .object({
         kind: z.literal('photo'),
-        src: z.string().min(1),
+        src: z.string().regex(INTEREST_PHOTO_PATH),
         alt: z.string().min(1),
       })
       .strict(),

@@ -1,11 +1,118 @@
 ---
+import { Image } from 'astro:assets';
+import { z } from 'astro/zod';
 import PlaceHeading from '../PlaceHeading.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { interestSchema } from '../../content/schemas';
+import interestsData from '../../data/interests.json';
+import { MISSING_PHOTO_TEXT } from '../../data/site';
+import { INTEREST_ICONS, FALLBACK_INTEREST_ICON } from '../../data/interest-icons';
 
 const place = getPlace('interests');
 const ariaLabelledBy = getAriaLabelledBy('interests');
+
+// Same file and schema as the interests collection; parsing here keeps file order and fails the build on a malformed entry.
+const interests = z.array(interestSchema).parse(interestsData);
+
+const photos = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/interests/*.{jpg,jpeg,png,webp,avif}',
+  { eager: true },
+);
 ---
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="interests" placeName={place.name} plainLabel={place.plainLabel} />
+  <ul class="interests">
+    {
+      interests.map((interest) => {
+        const { excerpt } = interest;
+        const photo = excerpt.kind === 'photo' ? photos[excerpt.src]?.default : undefined;
+        return (
+          <li class="interest">
+            <svg
+              class="interest-icon"
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              width="40"
+              height="40"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              set:html={INTEREST_ICONS[interest.id] ?? FALLBACK_INTEREST_ICON}
+            />
+            <h3>{interest.name}</h3>
+            {excerpt.kind === 'text' ? (
+              <p>{excerpt.text}</p>
+            ) : photo ? (
+              <Image
+                class="interest-photo"
+                src={photo}
+                alt={excerpt.alt}
+                widths={[320, 480, 640]}
+                sizes="(min-width: 64rem) 22rem, (min-width: 48rem) 45vw, 90vw"
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <p>{MISSING_PHOTO_TEXT}</p>
+            )}
+          </li>
+        );
+      })
+    }
+  </ul>
 </section>
+
+<style>
+  .interests {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .interest {
+    min-width: 0;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+  }
+
+  .interest-icon {
+    display: block;
+    margin-block-end: var(--space-3);
+    color: var(--color-accent);
+  }
+
+  .interest p {
+    margin-block-end: 0;
+  }
+
+  .interest-photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-1);
+    background: var(--color-background);
+  }
+
+  @media (min-width: 48rem) {
+    .interests {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .interests {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

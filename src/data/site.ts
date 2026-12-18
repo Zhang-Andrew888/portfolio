@@ -23,3 +23,4 @@ export const HERO = {
     { label: 'Resume', href: '/resume.pdf', kind: 'secondary' },
   ],
 } as const;
+export const MISSING_PHOTO_TEXT = 'Placeholder: this photo is not available yet.';

@@ -94,11 +94,11 @@ describe('index page', () => {
     expect(actualIds).toEqual(expectedIds);
   });
 
-  it('heading levels are in order: one h1, five h2s, the Experience h3 under The Nest and one h3 per Project under The Hay Loft', () => {
+  it('heading levels are in order: one h1, five h2s, the Experience h3 under The Nest, one h3 per Project under The Hay Loft and one h3 per Interest in The Playpen', () => {
     const headingRegex = /<h([1-6])[\s>]/g;
     const matches = [...html.matchAll(headingRegex)];
     const levels = matches.map((m) => parseInt(m[1], 10));
-    expect(levels).toEqual([1, 2, 3, 2, ...Array(7).fill(3), 2, 2, 2]);
+    expect(levels).toEqual([1, 2, 3, 2, ...Array(7).fill(3), 2, 2, ...Array(10).fill(3), 2]);
   });
 
   it('renders Plain Labels directly after Place names with correct ids', () => {

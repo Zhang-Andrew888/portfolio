@@ -6,7 +6,7 @@
   { "id": "weightlifting", "name": "Weightlifting", "excerpt": { "kind": "text", "text": "Placeholder: a line on why I lift and what it has taught me about consistency." } },
   { "id": "classical-music", "name": "Classical Music", "excerpt": { "kind": "text", "text": "Placeholder: a line on a favorite composer or piece and when I listen to it." } },
   { "id": "side-quests", "name": "Side Questing & Exploring", "excerpt": { "kind": "text", "text": "Placeholder: a line on the best detour or random adventure I've taken." } },
-  { "id": "photography", "name": "Photography", "excerpt": { "kind": "text", "text": "Placeholder: a line on what I like to shoot, to be swapped for one of my photos." } },
+  { "id": "photography", "name": "Photography", "excerpt": { "kind": "photo", "src": "/src/assets/interests/san_juan_outlook1.jpg", "alt": "Lookout over San Juan, photographed by Andrew" } },
   { "id": "cats", "name": "Cats", "excerpt": { "kind": "text", "text": "Placeholder: a line on why cats are the best and any cats in my life." } },
   { "id": "guinea-pigs", "name": "Guinea Pigs", "excerpt": { "kind": "text", "text": "Placeholder: a line about my two guinea pigs and why they're my spirit animal." } }
 ]
