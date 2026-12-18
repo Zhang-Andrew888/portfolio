@@ -28,16 +28,19 @@ main {
   padding-inline: var(--space-4);
 }
 
-/* The Herd layer sits behind the header and every Section, so it never covers content. */
-.site-header,
-main {
+/* Place content paints above the decorative Herd; the Herd can still sit over The Hutch backdrop. */
+.site-header {
   position: relative;
-  z-index: var(--z-content);
+  z-index: var(--z-header);
 }
 
-/* The header stacks above main so its open menu is never covered by a Section. */
-.site-header {
-  z-index: var(--z-header);
+main {
+  position: relative;
+}
+
+main > section > :not(.hutch-backdrop):not(.hutch-scrim) {
+  position: relative;
+  z-index: var(--z-content);
 }
 
 .herd-layer,

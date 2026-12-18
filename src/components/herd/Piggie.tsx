@@ -41,6 +41,8 @@ export default function Piggie({
 }: PiggieProps) {
   const materials = coatMaterials(coat);
   const body = useRef<Group>(null);
+  const root = useRef<Group>(null);
+  const initialized = useRef(false);
   const leftEar = useRef<Group>(null);
   const rightEar = useRef<Group>(null);
 
@@ -50,10 +52,25 @@ export default function Piggie({
     // Ears tilt outward: the left ear (-z) about +x, the right ear (+z) the other way.
     leftEar.current?.rotation.set(-0.5 - pose.leftEar, 0, 0);
     rightEar.current?.rotation.set(0.5 + pose.rightEar, 0, 0);
+    if (root.current) {
+      root.current.position.x += (position[0] - root.current.position.x) * 0.08;
+      root.current.position.y += (position[1] - root.current.position.y) * 0.08;
+      root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * 0.08);
+    }
   });
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+    <group
+      ref={(group) => {
+        root.current = group;
+        if (group && !initialized.current) {
+          group.position.set(...position);
+          group.scale.setScalar(scale);
+          initialized.current = true;
+        }
+      }}
+      rotation={[0, rotationY, 0]}
+    >
       <group ref={body}>
         <mesh scale={BODY_RADII}>
           <icosahedronGeometry args={[1, 1]} />

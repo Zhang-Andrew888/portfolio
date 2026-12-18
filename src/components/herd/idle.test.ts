@@ -46,7 +46,12 @@ describe('idlePose', () => {
   });
 
   it('slows the idle cycle and half closes eyes at Night', () => {
-    expect(idlePose(1, 0, true).breath).not.toBe(idlePose(1, 0).breath);
+    const daytime = idlePose(1, 0);
+    const nightAtScaledTime = idlePose(1.8, 0, true);
+    expect(nightAtScaledTime.breath).toBe(daytime.breath);
+    expect(nightAtScaledTime.leftEar).toBe(daytime.leftEar);
+    expect(nightAtScaledTime.rightEar).toBe(daytime.rightEar);
+    expect(idlePose(1, 0, true).breath).not.toBe(daytime.breath);
     expect(idlePose(1, 0, true).eyeHeight).toBe(0.48);
   });
 });
