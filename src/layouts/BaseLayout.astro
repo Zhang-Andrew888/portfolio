@@ -1,0 +1,26 @@
+---
+import { SITE_TITLE, SITE_DESCRIPTION, SITE_OG_TITLE, SITE_OG_DESCRIPTION, SITE_OG_TYPE } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = SITE_TITLE, description = SITE_DESCRIPTION } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={SITE_OG_TITLE} />
+    <meta property="og:description" content={SITE_OG_DESCRIPTION} />
+    <meta property="og:type" content={SITE_OG_TYPE} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
