@@ -38,6 +38,7 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
 
 <style>
   .hutch {
+    --hutch-content-width: 36rem;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -68,7 +69,7 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
   }
 
   .hutch-content {
-    max-inline-size: 36rem;
+    max-inline-size: var(--hutch-content-width);
   }
 
   .hutch-place {
@@ -123,13 +124,18 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
       padding: var(--space-8) var(--space-7);
     }
 
-    /* Strong scrim behind the words, the right side stays open for a future Piggie. */
+    /*
+     * The text column always sits on the solid scrim: the solid stop is the section's
+     * inline padding plus the content width plus a gutter, so the fade to the open side
+     * only starts after the last word, at any width from 48rem up.
+     */
     .hutch-scrim {
       background: linear-gradient(
         to right,
-        var(--color-scrim) 0%,
-        var(--color-scrim) 45%,
-        var(--color-scrim-soft) 75%
+        var(--color-scrim) 0,
+        var(--color-scrim) calc(var(--space-7) + var(--hutch-content-width) + var(--space-6)),
+        var(--color-scrim-soft)
+          calc(var(--space-7) + var(--hutch-content-width) + var(--space-6) + 20rem)
       );
     }
   }

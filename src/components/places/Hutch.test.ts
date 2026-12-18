@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer } from 'astro/container';
 import Hutch from './Hutch.astro';
 import Index from '../../pages/index.astro';
@@ -65,5 +66,18 @@ describe('The Hutch', () => {
 
   it('keeps the heading label pointing at the h1', () => {
     expect(html).toMatch(/<section id="hutch"[^>]*aria-labelledby="hutch-h1"/);
+  });
+
+  it('keeps the whole text column on the solid scrim before the fade starts', () => {
+    const source = readFileSync(new URL('./Hutch.astro', import.meta.url), 'utf8');
+    const gradient = source.match(/linear-gradient\(([\s\S]*?)\);/)?.[1] ?? '';
+    const stops = gradient.replace(/\s+/g, ' ');
+    const solidEnd = stops.match(/var\(--color-scrim\) (calc\([^,]*\)),/)?.[1] ?? '';
+    // The solid stop covers inline padding + content width + a gutter.
+    expect(solidEnd).toContain('var(--space-7)');
+    expect(solidEnd).toContain('var(--hutch-content-width)');
+    expect(solidEnd).toContain('var(--space-6)');
+    // The fade only starts after that stop.
+    expect(stops).toMatch(/var\(--color-scrim-soft\) calc\(.*\+ 20rem\)/);
   });
 });
