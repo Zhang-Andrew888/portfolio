@@ -49,6 +49,15 @@ describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
     }
   });
 
+  it('defines the Herd lighting tokens', () => {
+    for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
+      expect(tokens[name]).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    for (const name of ['--herd-light-ambient', '--herd-light-key-intensity']) {
+      expect(Number.parseFloat(tokens[name])).toBeGreaterThan(0);
+    }
+  });
+
   it.each(['--color-background', '--color-surface'])(
     'body text on %s meets 4.5:1',
     (surface) => {
@@ -82,6 +91,12 @@ describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
       3,
     );
   });
+});
+
+it('lights Night differently from Day', () => {
+  for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
+    expect(night[name]).not.toBe(day[name]);
+  }
 });
 
 describe('token usage', () => {

@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-import { experimental_AstroContainer } from 'astro/container';
-import Index from './pages/index.astro';
+import { renderIndex } from './test/renderIndex';
 import { PLACES, getHeadingId, getLabelId } from './data/places';
 
 vi.mock('astro:content', async () => (await import('./test-support/astro-content')).astroContentMock);
@@ -8,8 +7,7 @@ vi.mock('astro:content', async () => (await import('./test-support/astro-content
 let html: string;
 
 beforeAll(async () => {
-  const container = await experimental_AstroContainer.create();
-  html = await container.renderToString(Index);
+  html = await renderIndex();
 });
 
 describe('index page', () => {

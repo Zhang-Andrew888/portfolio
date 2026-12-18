@@ -48,6 +48,17 @@
   /* Focus ring */
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
+
+  /* Layers: the Herd sits behind all content */
+  --z-herd: 0;
+  --z-content: 1;
+
+  /* Herd lighting: soft hay-colored daylight */
+  --herd-light-sky: #fff4d6;
+  --herd-light-ground: #d9b779;
+  --herd-light-key: #ffe3a8;
+  --herd-light-ambient: 1.1;
+  --herd-light-key-intensity: 0.8;
 }
 
 /* Night is a dusky lamplit hutch */
@@ -65,4 +76,11 @@
 
   --shadow-1: 0 1px 3px rgb(0 0 0 / 0.5);
   --shadow-2: 0 4px 14px rgb(0 0 0 / 0.55);
+
+  /* Herd lighting: a dusky hutch with one warm lamp */
+  --herd-light-sky: #6d5f8f;
+  --herd-light-ground: #2b2433;
+  --herd-light-key: #f2b655;
+  --herd-light-ambient: 0.7;
+  --herd-light-key-intensity: 1.1;
 }
