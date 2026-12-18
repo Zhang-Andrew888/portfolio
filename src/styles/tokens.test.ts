@@ -110,7 +110,7 @@ describe('layers', () => {
 
   it('keeps the header and Place content above the Herd, with the Herd over backdrop layers', () => {
     expect(layerOf('\\.site-header')).toBeGreaterThan(layerOf('\\.herd-layer'));
-    expect(globalCss).toMatch(/main > section > :not\(\.hutch-backdrop\):not\(\.hutch-scrim\)\s*\{[^}]*z-index:\s*var\(--z-content\)/);
+    expect(globalCss).toMatch(/main > section > :not\(\.hutch-backdrop\):not\(\.hutch-scrim\):not\(\[data-herd-area\]\)\s*\{[^}]*z-index:\s*var\(--z-content\)/);
     expect(Number.parseInt(day['--z-content'], 10)).toBeGreaterThan(Number.parseInt(day['--z-herd'], 10));
     expect(Number.parseInt(day['--z-herd'], 10)).toBeGreaterThan(0);
   });

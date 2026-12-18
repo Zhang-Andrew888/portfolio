@@ -38,7 +38,7 @@ main {
   position: relative;
 }
 
-main > section > :not(.hutch-backdrop):not(.hutch-scrim) {
+main > section > :not(.hutch-backdrop):not(.hutch-scrim):not([data-herd-area]) {
   position: relative;
   z-index: var(--z-content);
 }

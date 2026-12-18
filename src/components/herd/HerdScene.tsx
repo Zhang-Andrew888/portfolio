@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { herdSchema } from '../../content/schemas';
 import herdData from '../../data/herd.json';
 import Piggie from './Piggie';
 import { readPageLighting } from './lighting';
 import { CAMERA, cameraY, herdStage, pageRect, unitsPerPixel, type Rect } from './stage';
-import { piggieForPlace, settleSpot } from './settleSpot';
+import { assignPiggieTarget, piggieForPlace, settleSpot, type PiggieTarget } from './settleSpot';
 import { PLACES } from '../../data/places';
 import { useMotionAllowed } from './useMotionAllowed';
 
@@ -45,7 +45,6 @@ function useHerdArea(): Rect | null {
  * The two Piggies standing in the Herd area of The Hutch, so they never cover text. The camera
  * follows the page's scroll so they stay in the page, not on the screen.
  */
-interface PiggieTarget { x: number; y: number; scale: number; visible: boolean }
 const HIDDEN: PiggieTarget = { x: 0, y: 0, scale: 0, visible: false };
 
 function viewportTarget(spot: ReturnType<typeof settleSpot>, viewport: { width: number; height: number }, scrollY: number): PiggieTarget {
@@ -80,17 +79,15 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const area = useHerdArea();
-  const targets = useRef<[PiggieTarget, PiggieTarget]>([HIDDEN, HIDDEN]);
-  const [visible, setVisible] = useState<[boolean, boolean]>([false, false]);
+  const [piggies, setPiggies] = useState<[PiggieTarget, PiggieTarget]>([HIDDEN, HIDDEN]);
 
   useEffect(() => {
     if (area) {
       const stage = herdStage(area, size);
-      for (const index of [0, 1] as const) {
-        const position = { x: stage.xs[index], y: stage.y, scale: stage.scale, visible: true };
-        targets.current[index] = position;
-      }
-      setVisible([true, true]);
+      setPiggies([
+        { x: stage.xs[0], y: stage.y, scale: stage.scale, visible: true },
+        { x: stage.xs[1], y: stage.y, scale: stage.scale, visible: true },
+      ]);
     }
   }, [area, size]);
 
@@ -108,25 +105,31 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
       const section = entry.target as HTMLElement;
       if (section.id === 'hutch') {
         if (area) {
-          const sectionRect = section.getBoundingClientRect();
-          const target = settleSpot(
-            { left: sectionRect.left, right: sectionRect.right, top: sectionRect.top, bottom: sectionRect.bottom },
-            size,
-            { left: section.querySelector<HTMLElement>('.hutch-content')?.getBoundingClientRect().left ?? 0, right: section.querySelector<HTMLElement>('.hutch-content')?.getBoundingClientRect().right ?? 0, top: 0, bottom: 0 },
-          );
-          if (target.visible) targets.current[piggieIndex] = viewportTarget(target, size, window.scrollY);
+          const hutchStage = herdStage(area, size);
+          const target = {
+            x: hutchStage.xs[piggieIndex],
+            y: hutchStage.y,
+            scale: hutchStage.scale,
+            visible: hutchStage.scale > 0,
+          };
+          setPiggies((current) => assignPiggieTarget(current, piggieIndex, target));
         }
         return;
       }
       const sectionRect = section.getBoundingClientRect();
       const content = contentBounds(section);
       const target = settleSpot(
-        { left: 0, right: size.width, top: sectionRect.top, bottom: sectionRect.bottom },
+        { left: sectionRect.left, right: sectionRect.right, top: sectionRect.top, bottom: sectionRect.bottom },
         size,
         { ...content, top: content.top - window.scrollY, bottom: content.bottom - window.scrollY, left: content.left - window.scrollX, right: content.right - window.scrollX },
       );
-      targets.current[piggieIndex] = target.visible ? viewportTarget(target, size, window.scrollY) : HIDDEN;
-      setVisible((current) => current.map((_, index) => index === piggieIndex ? target.visible : current[index]) as [boolean, boolean]);
+      setPiggies((current) =>
+        assignPiggieTarget(
+          current,
+          piggieIndex,
+          target.visible ? viewportTarget(target, size, window.scrollY) : HIDDEN,
+        ),
+      );
     }, { threshold: [0.25, 0.5, 0.75] });
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
@@ -147,12 +150,12 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
   return (
     <>
       {herd.map((piggie, index) => (
-        visible[index] && targets.current[index].scale > 0.001 ? <Piggie
+        piggies[index].visible && piggies[index].scale > 0.001 ? <Piggie
           key={piggie.id}
           coat={piggie.coat}
-          position={[targets.current[index].x, targets.current[index].y, 0]}
+          position={[piggies[index].x, piggies[index].y, 0]}
           rotationY={ROTATIONS_Y[index]}
-          scale={targets.current[index].scale}
+          scale={piggies[index].scale}
           seed={index * 2.1}
           animate={animate}
           night={night}
