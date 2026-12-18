@@ -26,6 +26,7 @@ interface PiggieProps {
   animate: boolean;
   night?: boolean;
   trajectory?: TrajectoryPoint[];
+  onPose?: (pose: TrajectoryPoint) => void;
 }
 
 function Fur({ color, roughness }: SurfaceMaterial) {
@@ -42,6 +43,7 @@ export default function Piggie({
   animate,
   night = false,
   trajectory,
+  onPose,
 }: PiggieProps) {
   const materials = coatMaterials(coat);
   const body = useRef<Group>(null);
@@ -72,6 +74,7 @@ export default function Piggie({
         root.current.position.y += (position[1] - root.current.position.y) * 0.08;
         root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * 0.08);
       }
+      onPose?.({ x: root.current.position.x, y: root.current.position.y, scale: root.current.scale.x });
     }
   });
 

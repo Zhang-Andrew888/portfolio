@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { herdSchema } from '../../content/schemas';
 import herdData from '../../data/herd.json';
@@ -103,6 +103,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
   const invalidate = useThree((state) => state.invalidate);
   const area = useHerdArea();
   const [piggies, setPiggies] = useState<[PiggieTarget, PiggieTarget]>([HIDDEN, HIDDEN]);
+  const poses = useRef<[{ x: number; y: number; scale: number } | null, { x: number; y: number; scale: number } | null]>([null, null]);
 
   useEffect(() => {
     if (area) {
@@ -142,7 +143,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
           };
           setPiggies((current) => {
             if (current[piggieIndex].placeId === 'hutch' && current[piggieIndex].visible) return current;
-            const origin = current[piggieIndex];
+            const origin = { ...current[piggieIndex], ...poses.current[piggieIndex] };
             const route = origin.visible && origin.column
               ? planSafeTrajectory(
                   pagePoint(origin, size),
@@ -179,7 +180,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
         current[piggieIndex].placeId === section.id && current[piggieIndex].visible
           ? current
           : assignPiggieTarget(current, piggieIndex, (() => {
-              const origin = current[piggieIndex];
+              const origin = { ...current[piggieIndex], ...poses.current[piggieIndex] };
               if (!destination.visible || !origin.visible || !origin.column) return destination;
               const route = planSafeTrajectory(
                 pagePoint(origin, size),
@@ -224,6 +225,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
           animate={animate}
           night={night}
           trajectory={piggies[index].trajectory}
+          onPose={(pose) => { poses.current[index] = pose; }}
         /> : null
       ))}
     </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { projectedPiggieBounds, scaleForDiameter } from './settleSpot';
-import { planSafeTrajectory, sampleTrajectory } from './trajectory';
+import { planInterruptedTrajectory, planSafeTrajectory, sampleTrajectory } from './trajectory';
 import type { Rect, Viewport } from './stage';
 
 const VIEWPORT: Viewport = { width: 1280, height: 800 };
@@ -48,6 +48,32 @@ describe('safe Piggie trajectories', () => {
     );
     expect(path).not.toBeNull();
     expectPathClear(path!, COLUMNS);
+  });
+
+  it('replaces an interrupted run from the Piggie’s sampled current pose', () => {
+    const outbound = planSafeTrajectory(
+      { x: 900, y: 550, scale: 0.5 },
+      { x: 1262, y: 1100, scale: GUTTER_SCALE },
+      VIEWPORT,
+      HUTCH_COLUMN,
+      PROJECTS_COLUMN,
+      COLUMNS,
+    );
+    expect(outbound).not.toBeNull();
+    const currentPose = sampleTrajectory(outbound!, 0.43);
+    const replacement = planInterruptedTrajectory(
+      outbound!,
+      0.43,
+      { x: 900, y: 550, scale: 0.5 },
+      VIEWPORT,
+      PROJECTS_COLUMN,
+      HUTCH_COLUMN,
+      COLUMNS,
+    );
+
+    expect(replacement).not.toBeNull();
+    expect(replacement?.[0]).toEqual(currentPose);
+    expectPathClear(replacement!, COLUMNS);
   });
 
   it('hides a Piggie when no shared safe gutter can fit it', () => {
