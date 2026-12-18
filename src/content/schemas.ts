@@ -83,3 +83,22 @@ export const aboutSchema = z.object({
 }).strict();
 
 export type About = z.infer<typeof aboutSchema>;
+export const contactLinkSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  accessibleName: z.string().min(1),
+  href: z.string().regex(/^(https:\/\/\S+|mailto:\S+@\S+)$/),
+}).strict();
+
+export const contactSchema = z.object({
+  line: z.string().min(1),
+  links: z.array(contactLinkSchema).min(1),
+  resume: z.object({
+    label: z.string().min(1),
+    href: z.string().regex(/^\/\S+\.pdf$/),
+    isStandIn: z.boolean(),
+    standInNote: z.string().min(1),
+  }).strict(),
+}).strict();
+
+export type Contact = z.infer<typeof contactSchema>;
