@@ -1,10 +1,136 @@
 ---
+import { Image } from 'astro:assets';
+import heroImage from '../../assets/hero.jpg';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { HERO } from '../../data/site';
 
 const place = getPlace('hutch');
 const ariaLabelledBy = getAriaLabelledBy('hutch');
 ---
 
-<section id={place.id} aria-labelledby={ariaLabelledBy}>
-  <h1 id="hutch-h1">Andrew Zhang</h1>
+<section id={place.id} class="hutch" aria-labelledby={ariaLabelledBy}>
+  <Image
+    class="hutch-backdrop"
+    src={heroImage}
+    alt=""
+    widths={[640, 1280, 1920]}
+    sizes="100vw"
+    quality={60}
+    loading="eager"
+    data-decorative
+  />
+  <div class="hutch-scrim" aria-hidden="true" data-decorative></div>
+  <div class="hutch-content">
+    <p class="hutch-place">{place.name}</p>
+    <h1 id="hutch-h1">{HERO.name}</h1>
+    <p class="hutch-intro">{HERO.intro}</p>
+    <p class="hutch-actions">
+      {
+        HERO.ctas.map((cta) => (
+          <a class="hutch-cta" data-kind={cta.kind} href={cta.href}>
+            {cta.label}
+          </a>
+        ))
+      }
+    </p>
+  </div>
 </section>
+
+<style>
+  .hutch {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-items: center;
+    min-block-size: calc(100vh - var(--space-8));
+    min-block-size: calc(100svh - var(--space-8));
+    padding: var(--space-6) var(--space-4);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+  }
+
+  .hutch-backdrop,
+  .hutch-scrim {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    z-index: -1;
+  }
+
+  .hutch-backdrop {
+    object-fit: cover;
+  }
+
+  .hutch-scrim {
+    background: var(--color-scrim);
+  }
+
+  .hutch-content {
+    max-inline-size: 36rem;
+  }
+
+  .hutch-place {
+    margin-block-end: var(--space-2);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-2);
+    color: var(--color-text-muted);
+  }
+
+  .hutch-intro {
+    font-size: var(--font-size-3);
+    margin-block-end: var(--space-5);
+  }
+
+  .hutch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-end: 0;
+  }
+
+  .hutch-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .hutch-cta[data-kind='primary'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .hutch-cta:hover {
+    box-shadow: var(--shadow-1);
+  }
+
+  /* Plain Mode turns the illustration down; the words and links stay. */
+  :global([data-plain-mode]) .hutch [data-decorative] {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .hutch {
+      padding: var(--space-8) var(--space-7);
+    }
+
+    /* Strong scrim behind the words, the right side stays open for a future Piggie. */
+    .hutch-scrim {
+      background: linear-gradient(
+        to right,
+        var(--color-scrim) 0%,
+        var(--color-scrim) 45%,
+        var(--color-scrim-soft) 75%
+      );
+    }
+  }
+</style>

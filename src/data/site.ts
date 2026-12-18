@@ -13,3 +13,13 @@ export const NAV_LABEL = 'Sections';
 export const NAV_MENU_LABEL = 'Menu';
 export const RESUME_HREF = '/resume.pdf';
 export const RESUME_LABEL = 'Resume';
+
+export const HERO = {
+  name: 'Andrew Zhang',
+  intro:
+    'Computer Science at Cornell University, building systems, full-stack apps and machine learning models.',
+  ctas: [
+    { label: 'See my Projects', href: '#projects', kind: 'primary' },
+    { label: 'Resume', href: '/resume.pdf', kind: 'secondary' },
+  ],
+} as const;
