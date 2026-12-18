@@ -1,22 +1,10 @@
-import astroPlugin from 'eslint-plugin-astro';
-import tsPlugin from '@typescript-eslint/eslint-plugin';
-import tsParser from '@typescript-eslint/parser';
+import astro from 'eslint-plugin-astro';
+import tseslint from 'typescript-eslint';
 
-export default [
+export default tseslint.config(
   {
     ignores: ['dist', '.astro', 'node_modules'],
   },
-  ...astroPlugin.configs.recommended,
-  {
-    files: ['**/*.ts', '**/*.tsx'],
-    plugins: { '@typescript-eslint': tsPlugin },
-    languageOptions: {
-      parser: tsParser,
-      sourceType: 'module',
-      ecmaVersion: 2020,
-    },
-    rules: {
-      ...tsPlugin.configs.recommended.rules,
-    },
-  },
-];
+  ...tseslint.configs.recommended,
+  ...astro.configs.recommended,
+);
