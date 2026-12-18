@@ -25,3 +25,31 @@ export const interestSchema = z.object({
       .strict(),
   ]),
 }).strict();
+
+export const contextBadges = [
+  'Hackathon',
+  'Hack4Impact client project',
+  'Course project',
+  'Solo',
+] as const;
+
+export const projectSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  name: z.string().min(1),
+  oneLiner: z.string().min(1),
+  contribution: z.string().min(1),
+  contextBadge: z.enum(contextBadges),
+  headline: z.boolean(),
+  sourceUrl: z
+    .string()
+    .regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/)
+    .optional(),
+  order: z.number(),
+  image: z
+    .object({
+      src: z.string().min(1),
+      alt: z.string().min(1),
+    })
+    .strict()
+    .optional(),
+}).strict();
