@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLACES } from '../../data/places';
-import { assignPiggieTarget, piggieForPlace, settleSpot, type PiggieTarget } from './settleSpot';
+import { assignPiggieTarget, piggieForPlace, projectedPiggieBounds, settleSpot, type PiggieTarget } from './settleSpot';
 
 describe('Herd settling spots', () => {
   it('keeps the Piggie outside the measured content bounds for every Place at phone and desktop widths', () => {
@@ -12,8 +12,12 @@ describe('Herd settling spots', () => {
       interests: { left: 48, right: 1200 },
       contact: { left: 48, right: 900 },
     };
-    for (const width of [375, 1280]) {
-      const viewport = { width, height: 800 };
+    for (const viewport of [
+      { width: 375, height: 812 },
+      { width: 1280, height: 800 },
+      { width: 1280, height: 1600 },
+    ]) {
+      const { width } = viewport;
       for (const [index, place] of PLACES.entries()) {
         const section = {
           left: width < 768 ? 16 : 48,
@@ -34,6 +38,19 @@ describe('Herd settling spots', () => {
         if (width === 1280) expect(spot.visible).toBe(true);
         if (width === 375 && !spot.visible) expect(spot.left).toBe(spot.right);
         expect(spot.right).toBeLessThanOrEqual(width);
+        if (spot.visible) {
+          for (const rotationY of [-0.55, Math.PI + 0.55]) {
+            const model = projectedPiggieBounds(
+              { x: (spot.left + spot.right) / 2, y: (spot.top + spot.bottom) / 2 },
+              spot.scale,
+              viewport,
+              rotationY,
+            );
+            expect(model.left).toBeGreaterThanOrEqual(spot.left - 0.001);
+            expect(model.right).toBeLessThanOrEqual(spot.right + 0.001);
+            expect(model.left < content.right && model.right > content.left && model.top < content.bottom && model.bottom > content.top).toBe(false);
+          }
+        }
         expect(place.id).toBe(PLACES[index].id);
       }
     }

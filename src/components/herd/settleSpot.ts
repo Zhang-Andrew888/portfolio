@@ -1,4 +1,37 @@
-import type { Rect, Viewport } from './stage';
+import { CAMERA, unitsPerPixel, type Rect, type Viewport } from './stage';
+
+/** A conservative sphere enclosing the body, head, feet and ears, in model units. */
+export const PIGGIE_BOUND_RADIUS = 1.8;
+
+export function projectedPiggieBounds(
+  center: { x: number; y: number },
+  scale: number,
+  viewport: Viewport,
+  rotationY = 0,
+): Rect {
+  void rotationY;
+  const radiusWorld = PIGGIE_BOUND_RADIUS * Math.max(0, scale);
+  const perspective = CAMERA.z / Math.max(0.1, CAMERA.z - radiusWorld);
+  const radiusPixels = radiusWorld / unitsPerPixel(viewport.height) * perspective;
+  return {
+    left: center.x - radiusPixels,
+    right: center.x + radiusPixels,
+    top: center.y - radiusPixels,
+    bottom: center.y + radiusPixels,
+  };
+}
+
+export function scaleForDiameter(diameter: number, viewport: Viewport, cap = 0.5): number {
+  let low = 0;
+  let high = cap;
+  for (let step = 0; step < 32; step += 1) {
+    const middle = (low + high) / 2;
+    const bounds = projectedPiggieBounds({ x: 0, y: 0 }, middle, viewport);
+    if (bounds.right - bounds.left <= diameter) low = middle;
+    else high = middle;
+  }
+  return low;
+}
 
 export interface Spot extends Rect {
   scale: number;
@@ -10,6 +43,15 @@ export interface PiggieTarget {
   y: number;
   scale: number;
   visible: boolean;
+  column?: Rect;
+  trajectory?: TrajectoryPoint[];
+  placeId?: string;
+}
+
+export interface TrajectoryPoint {
+  x: number;
+  y: number;
+  scale: number;
 }
 
 /** Replace one Piggie's destination while preserving the other Piggie's settled position. */
@@ -38,17 +80,15 @@ export function settleSpot(
   if (available < gap + 24) {
     return { left: 0, right: 0, top: 0, bottom: 0, scale: 0, visible: false };
   }
-  const width = Math.min(piggieSize, available - gap);
-  const height = Math.min(width * 0.55, Math.max(24, section.bottom - section.top - 24));
-  const left = side === 'right' ? content.right + gap : content.left - gap - width;
-  const preferredY = Math.max(height / 2, section.top + 112);
-  const centerY = Math.max(height / 2, Math.min(viewport.height - height / 2, preferredY));
+  const scale = scaleForDiameter(Math.min(piggieSize, available - gap), viewport);
+  const centerX = side === 'right' ? content.right + gap + Math.min(piggieSize, available - gap) / 2 : content.left - gap - Math.min(piggieSize, available - gap) / 2;
+  const preferredY = Math.max(0, section.top + 112);
+  const provisional = projectedPiggieBounds({ x: centerX, y: preferredY }, scale, viewport);
+  const centerY = Math.max(provisional.bottom - preferredY, Math.min(viewport.height - (provisional.bottom - preferredY), preferredY));
+  const bounds = projectedPiggieBounds({ x: centerX, y: centerY }, scale, viewport);
   return {
-    left,
-    right: left + width,
-    top: centerY - height / 2,
-    bottom: centerY + height / 2,
-    scale: width / 220 * (viewport.width < 768 ? 0.42 : 0.5),
+    ...bounds,
+    scale,
     visible: true,
   };
 }

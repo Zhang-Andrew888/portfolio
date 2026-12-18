@@ -11,6 +11,8 @@ import {
   type SurfaceMaterial,
 } from './coat';
 import { REST_POSE, idlePose } from './idle';
+import { sampleTrajectory } from './trajectory';
+import type { TrajectoryPoint } from './settleSpot';
 
 interface PiggieProps {
   coat: Coat;
@@ -23,6 +25,7 @@ interface PiggieProps {
   /** When false the Piggie holds its rest pose and nothing moves. */
   animate: boolean;
   night?: boolean;
+  trajectory?: TrajectoryPoint[];
 }
 
 function Fur({ color, roughness }: SurfaceMaterial) {
@@ -38,11 +41,14 @@ export default function Piggie({
   seed = 0,
   animate,
   night = false,
+  trajectory,
 }: PiggieProps) {
   const materials = coatMaterials(coat);
   const body = useRef<Group>(null);
   const root = useRef<Group>(null);
   const initialized = useRef(false);
+  const activeTrajectory = useRef<TrajectoryPoint[] | undefined>(undefined);
+  const trajectoryStartedAt = useRef(0);
   const leftEar = useRef<Group>(null);
   const rightEar = useRef<Group>(null);
 
@@ -53,9 +59,19 @@ export default function Piggie({
     leftEar.current?.rotation.set(-0.5 - pose.leftEar, 0, 0);
     rightEar.current?.rotation.set(0.5 + pose.rightEar, 0, 0);
     if (root.current) {
-      root.current.position.x += (position[0] - root.current.position.x) * 0.08;
-      root.current.position.y += (position[1] - root.current.position.y) * 0.08;
-      root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * 0.08);
+      if (activeTrajectory.current !== trajectory) {
+        activeTrajectory.current = trajectory;
+        trajectoryStartedAt.current = clock.elapsedTime;
+      }
+      if (trajectory) {
+        const point = sampleTrajectory(trajectory, (clock.elapsedTime - trajectoryStartedAt.current) / 1.4);
+        root.current.position.set(point.x, point.y, 0);
+        root.current.scale.setScalar(point.scale);
+      } else {
+        root.current.position.x += (position[0] - root.current.position.x) * 0.08;
+        root.current.position.y += (position[1] - root.current.position.y) * 0.08;
+        root.current.scale.setScalar(root.current.scale.x + (scale - root.current.scale.x) * 0.08);
+      }
     }
   });
 

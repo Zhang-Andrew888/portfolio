@@ -6,6 +6,7 @@ import Piggie from './Piggie';
 import { readPageLighting } from './lighting';
 import { CAMERA, cameraY, herdStage, pageRect, unitsPerPixel, type Rect } from './stage';
 import { assignPiggieTarget, piggieForPlace, settleSpot, type PiggieTarget } from './settleSpot';
+import { planSafeTrajectory } from './trajectory';
 import { PLACES } from '../../data/places';
 import { useMotionAllowed } from './useMotionAllowed';
 
@@ -59,6 +60,28 @@ function viewportTarget(spot: ReturnType<typeof settleSpot>, viewport: { width: 
   };
 }
 
+function pagePoint(target: PiggieTarget, viewport: { width: number; height: number }): { x: number; y: number; scale: number } {
+  const unit = unitsPerPixel(viewport.height);
+  return {
+    x: viewport.width / 2 + target.x / unit,
+    y: viewport.height / 2 - target.y / unit,
+    scale: target.scale,
+  };
+}
+
+function trajectoryInWorld(
+  route: ReturnType<typeof planSafeTrajectory>,
+  viewport: { width: number; height: number },
+) {
+  if (!route) return undefined;
+  const unit = unitsPerPixel(viewport.height);
+  return route.map((point) => ({
+    x: (point.x - viewport.width / 2) * unit,
+    y: (viewport.height / 2 - point.y) * unit,
+    scale: point.scale,
+  }));
+}
+
 function contentBounds(section: HTMLElement): Rect {
   const hutch = section.querySelector<HTMLElement>('.hutch-content');
   if (hutch) {
@@ -84,9 +107,11 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
   useEffect(() => {
     if (area) {
       const stage = herdStage(area, size);
+      const hutch = document.getElementById('hutch');
+      const column = hutch ? contentBounds(hutch) : undefined;
       setPiggies([
-        { x: stage.xs[0], y: stage.y, scale: stage.scale, visible: true },
-        { x: stage.xs[1], y: stage.y, scale: stage.scale, visible: true },
+        { x: stage.xs[0], y: stage.y, scale: stage.scale, visible: true, column, placeId: 'hutch' },
+        { x: stage.xs[1], y: stage.y, scale: stage.scale, visible: true, column, placeId: 'hutch' },
       ]);
     }
   }, [area, size]);
@@ -95,6 +120,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
     const elements = PLACES.map(({ id }) => document.getElementById(id)).filter(
       (element): element is HTMLElement => Boolean(element),
     );
+    const allColumns = elements.map(contentBounds);
     const observer = new IntersectionObserver((entries) => {
       const entry = entries
         .filter((item) => item.isIntersecting)
@@ -111,8 +137,27 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
             y: hutchStage.y,
             scale: hutchStage.scale,
             visible: hutchStage.scale > 0,
+            column: contentBounds(section),
+            placeId: 'hutch',
           };
-          setPiggies((current) => assignPiggieTarget(current, piggieIndex, target));
+          setPiggies((current) => {
+            if (current[piggieIndex].placeId === 'hutch' && current[piggieIndex].visible) return current;
+            const origin = current[piggieIndex];
+            const route = origin.visible && origin.column
+              ? planSafeTrajectory(
+                  pagePoint(origin, size),
+                  pagePoint(target, size),
+                  size,
+                  origin.column,
+                  target.column,
+                  allColumns,
+                )
+              : null;
+            return assignPiggieTarget(current, piggieIndex, {
+              ...target,
+              trajectory: trajectoryInWorld(route, size),
+            });
+          });
         }
         return;
       }
@@ -123,12 +168,31 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
         size,
         { ...content, top: content.top - window.scrollY, bottom: content.bottom - window.scrollY, left: content.left - window.scrollX, right: content.right - window.scrollX },
       );
+      const destination: PiggieTarget = target.visible
+        ? {
+            ...viewportTarget(target, size, window.scrollY),
+            column: content,
+            placeId: section.id,
+          }
+        : HIDDEN;
       setPiggies((current) =>
-        assignPiggieTarget(
-          current,
-          piggieIndex,
-          target.visible ? viewportTarget(target, size, window.scrollY) : HIDDEN,
-        ),
+        current[piggieIndex].placeId === section.id && current[piggieIndex].visible
+          ? current
+          : assignPiggieTarget(current, piggieIndex, (() => {
+              const origin = current[piggieIndex];
+              if (!destination.visible || !origin.visible || !origin.column) return destination;
+              const route = planSafeTrajectory(
+                pagePoint(origin, size),
+                pagePoint(destination, size),
+                size,
+                origin.column,
+                content,
+                allColumns,
+              );
+              return route
+                ? { ...destination, trajectory: trajectoryInWorld(route, size) }
+                : HIDDEN;
+            })()),
       );
     }, { threshold: [0.25, 0.5, 0.75] });
     elements.forEach((element) => observer.observe(element));
@@ -159,6 +223,7 @@ function Stage({ animate, night }: { animate: boolean; night: boolean }) {
           seed={index * 2.1}
           animate={animate}
           night={night}
+          trajectory={piggies[index].trajectory}
         /> : null
       ))}
     </>
