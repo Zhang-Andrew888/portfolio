@@ -93,6 +93,37 @@ img {
   transform: translateY(0);
 }
 
+/*
+ * Plain Mode ("Skip the hay") turns down illustrations and motion only.
+ * Mark anything purely decorative (Habitat illustrations, doodles, the Herd layer) with the
+ * .habitat-decor class and aria-hidden="true"; Plain Mode then hides it.
+ * Never put content, Projects, Interests, Place names, Plain Labels or the Resume link in
+ * .habitat-decor.
+ * Motion is switched off by Plain Mode and by prefers-reduced-motion, and scripts should ask
+ * shouldRunMotion() in src/scripts/motion.ts.
+ */
+[data-plain='true'] .habitat-decor {
+  display: none !important;
+}
+
+[data-plain='true'] *,
+[data-plain='true'] *::before,
+[data-plain='true'] *::after {
+  scroll-behavior: auto !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 @media (min-width: 48rem) {
   main {
     padding-inline: var(--space-7);

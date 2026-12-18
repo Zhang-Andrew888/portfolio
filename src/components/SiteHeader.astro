@@ -1,26 +1,117 @@
 ---
-import { MOOD_STORAGE_KEY, MOOD_TOGGLE_LABEL } from '../data/site';
+import {
+  MOOD_STORAGE_KEY,
+  MOOD_TOGGLE_LABEL,
+  NAV_LABEL,
+  NAV_MENU_LABEL,
+  PLAIN_STORAGE_KEY,
+  PLAIN_TOGGLE_LABEL,
+  RESUME_HREF,
+  RESUME_LABEL,
+} from '../data/site';
+import { PLACES } from '../data/places';
+
+const navLinks = PLACES.flatMap((place) =>
+  place.plainLabel ? [{ href: `#${place.id}`, label: place.plainLabel }] : [],
+);
 ---
 
-<header class="site-header">
-  <button type="button" class="mood-toggle" aria-pressed="false" data-mood-toggle>
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+<header class="site-header" data-site-header>
+  <nav class="site-nav" aria-label={NAV_LABEL}>
+    <button
+      type="button"
+      class="header-control nav-toggle"
+      aria-expanded="false"
+      aria-controls="site-nav-list"
+      data-nav-toggle
+      hidden
     >
-      <path class="mood-icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-    </svg>
-    <span>{MOOD_TOGGLE_LABEL}</span>
-  </button>
+      {NAV_MENU_LABEL}
+    </button>
+    <ul class="nav-list" id="site-nav-list" data-nav-list>
+      {
+        navLinks.map((link) => (
+          <li>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="header-actions">
+    <a class="header-control" href={RESUME_HREF} type="application/pdf">{RESUME_LABEL}</a>
+    <button type="button" class="header-control" aria-pressed="false" data-plain-toggle>
+      {PLAIN_TOGGLE_LABEL}
+    </button>
+    <button type="button" class="header-control" aria-pressed="false" data-mood-toggle>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path class="mood-icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+      </svg>
+      <span>{MOOD_TOGGLE_LABEL}</span>
+    </button>
+  </div>
 </header>
+
+<script is:inline define:vars={{ storageKey: PLAIN_STORAGE_KEY }}>
+  (function () {
+    const root = document.documentElement;
+    const toggle = document.querySelector('[data-plain-toggle]');
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(root.dataset.plain === 'true'));
+    toggle.addEventListener('click', function () {
+      const on = root.dataset.plain !== 'true';
+      if (on) root.dataset.plain = 'true';
+      else delete root.dataset.plain;
+      toggle.setAttribute('aria-pressed', String(on));
+      try {
+        localStorage.setItem(storageKey, String(on));
+      } catch {
+        /* storage unavailable: the choice lasts for this page view only */
+      }
+    });
+  })();
+</script>
+
+<script is:inline>
+  (function () {
+    const toggle = document.querySelector('[data-nav-toggle]');
+    const list = document.querySelector('[data-nav-list]');
+    const header = document.querySelector('[data-site-header]');
+    if (!toggle || !list || !header) return;
+    // Without this script the list stays open and the button stays hidden.
+    toggle.hidden = false;
+    list.hidden = true;
+    function setOpen(open) {
+      list.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    toggle.addEventListener('click', function () {
+      setOpen(list.hidden);
+    });
+    list.addEventListener('click', function (event) {
+      if (event.target instanceof HTMLAnchorElement) setOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || list.hidden) return;
+      setOpen(false);
+      toggle.focus();
+    });
+    document.addEventListener('click', function (event) {
+      if (!list.hidden && !header.contains(event.target)) setOpen(false);
+    });
+  })();
+</script>
 
 <script is:inline define:vars={{ storageKey: MOOD_STORAGE_KEY }}>
   (function () {
@@ -58,14 +149,26 @@ import { MOOD_STORAGE_KEY, MOOD_TOGGLE_LABEL } from '../data/site';
 
 <style>
   .site-header {
+    position: relative;
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
   }
 
-  .mood-toggle {
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .header-control {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
     min-height: 2.75rem;
     padding: var(--space-2) var(--space-4);
@@ -74,19 +177,78 @@ import { MOOD_STORAGE_KEY, MOOD_TOGGLE_LABEL } from '../data/site';
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
+    text-decoration: none;
     box-shadow: var(--shadow-1);
     cursor: pointer;
   }
 
-  .mood-toggle[aria-pressed='true'] {
+  .header-control[aria-pressed='true'] {
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: var(--color-on-accent);
   }
 
+  .nav-toggle[hidden] {
+    display: none;
+  }
+
+  /* Small screens: the list is a dropdown under the header, opened by the Menu button. */
+  .nav-list {
+    position: absolute;
+    inset-inline: var(--space-4);
+    inset-block-start: 100%;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-2);
+    list-style: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-2);
+  }
+
+  .nav-list[hidden] {
+    display: none;
+  }
+
+  .nav-list a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-1);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .nav-list a:hover {
+    background: var(--color-background);
+    color: var(--color-accent);
+  }
+
   @media (min-width: 48rem) {
     .site-header {
       padding-inline: var(--space-7);
+    }
+
+    .nav-toggle,
+    .nav-toggle[hidden] {
+      display: none;
+    }
+
+    .nav-list,
+    .nav-list[hidden] {
+      position: static;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
     }
   }
 </style>
