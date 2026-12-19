@@ -44,7 +44,9 @@ Dependencies describe ownership: the camera route belongs to guided-route, conte
 
 ## Module Specifications
 
-- [habitat-stage — V1](SPEC-habitat-stage.md): spec, [technical plan](../tasks/plan.md), and [task breakdown](../tasks/todo.md) approved on December 18, 2026. Implementation will occur in a separate chat session; the built blockout is not yet reviewed.
+- [habitat-stage — V1](SPEC-habitat-stage.md): spec, [technical plan](../tasks/plan.md), and [task breakdown](../tasks/todo.md) approved on December 18, 2026.
+  The V1 blockout is built and verified for review, with evidence and open findings in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
+  Andrew's blockout review and approval are pending, and guided-route work has not started.
 - guided-route, content-reveals, living-herd: not yet specified.
 
 ## Resume Point for This Conversation

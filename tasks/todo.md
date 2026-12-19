@@ -131,16 +131,30 @@ All paths below are relative to the repository root. No task changes JSON values
 
 ## T12: Verify the blockout for human review
 
-- [ ] Task complete
+- [x] Task complete
 - **Acceptance:** Complete the spec's browser matrix and record measured observations, failures/fixes, and remaining provisional measurements. Preserve all content/metadata and document any intentional replacement of old scene assertions. Present the built blockout for Andrew's review; leave his approval unchecked until received, and do not proceed to detailed assets.
 - **Verify:** `npm run test`; `npm run lint`; `npm run build`; `git diff --check`. Check both moods at all required portrait sizes and phone landscape, keyboard focus, blocked storage, JavaScript disabled, renderer initialization failure/context loss, resize/orientation, and live reduced motion. Fix discoveries in focused follow-up tasks rather than expanding this verification task into a large patch.
 - **Dependencies:** T03, T05, T06, T07, T08, T11.
 - **Files:** `docs/reviews/habitat-stage-blockout.md` (new), `spec/SPEC-habitat-stage.md` for verified status, `spec/capability-map.md` for module status, and this task list for verification evidence. No test-only changes unless a newly discovered concern justifies them.
 - **Scope:** Medium, four documentation files after checks.
 
+### T12 verification evidence
+
+Recorded on December 18, 2026.
+Full detail, measurements, and the list of unchecked items are in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
+
+- `npm run test` (27 files, 350 tests), `npm run lint` (0 errors, 0 warnings, 0 hints), `npm run build`, and `git diff --check` all passed.
+- Browser matrix on the production build: Night at 1440 × 900, 1280 × 800, 390 × 844, 375 × 667 and phone landscape; Day at 1440 × 900 and 375 × 667 with screenshots, and the remaining Day sizes by state only.
+  Every size reached `ready` with one canvas, the same canvas element across all resizes and a mood change, and no horizontal scroll.
+- Corner control, saved choice, system following, manual precedence, storage failing after load, and keyboard order passed.
+- Context loss, unsupported rendering, and scene loading failure each reached the declared fallback with the HTML intact.
+- Not checked: live reduced motion, blocked storage at page load, a real JavaScript-off browser, touch and safe-area behavior, other browsers, and performance.
+- Open findings for focused follow-up tasks: the fallback keeps a blank stage box; without JavaScript the Night button is visible but inert; the phone-landscape corner button overlaps the cage corner; phones leave empty stage space.
+- Andrew's review items and approvals remain unchecked below.
+
 ### Checkpoint E: Blockout review
 
-- [ ] Automated and browser verification evidence is recorded; unresolved limitations are explicit.
+- [x] Automated and browser verification evidence is recorded; unresolved limitations are explicit.
 - [ ] Andrew has reviewed cage proportions, spacing, proxy scale, and desktop/phone overview composition.
 - [ ] Requested blockout changes are resolved or explicitly deferred by Andrew.
 - [ ] Stage blockout approval is recorded separately from specification, plan, and task approvals. Route pacing and detailed assets remain deferred.
