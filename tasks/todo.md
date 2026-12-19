@@ -144,12 +144,13 @@ Recorded on December 18, 2026.
 Full detail, measurements, and the list of unchecked items are in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
 
 - `npm run test` (27 files, 350 tests), `npm run lint` (0 errors, 0 warnings, 0 hints), `npm run build`, and `git diff --check` all passed.
-- Browser matrix on the production build: Night at 1440 × 900, 1280 × 800, 390 × 844, 375 × 667 and phone landscape; Day at 1440 × 900 and 375 × 667 with screenshots, and the remaining Day sizes by state only.
+- Browser matrix on the production build: Night and Day at 1440 × 900, 1280 × 800, 390 × 844, 375 × 667 and 667 × 375, plus Day at 844 × 390, all with screenshots inspected; Night at 844 × 390 by state only.
   Every size reached `ready` with one canvas, the same canvas element across all resizes and a mood change, and no horizontal scroll.
-- Corner control, saved choice, system following, manual precedence, storage failing after load, and keyboard order passed.
+- Corner control, saved choice, system following, manual precedence, invalid saved value, storage failing both after load and before load, and keyboard order passed.
+- Live reduced motion flipped the published preference with the same canvas and the cage still visible; a real JavaScript-off context showed all content and a hidden stage.
 - Context loss, unsupported rendering, and scene loading failure each reached the declared fallback with the HTML intact.
-- Not checked: live reduced motion, blocked storage at page load, a real JavaScript-off browser, touch and safe-area behavior, other browsers, and performance.
-- Open findings for focused follow-up tasks: the fallback keeps a blank stage box; without JavaScript the Night button is visible but inert; the phone-landscape corner button overlaps the cage corner; phones leave empty stage space.
+- Not checked: touch and safe-area behavior, other browsers, performance, and Night at 844 × 390 by screenshot.
+- Open findings for focused follow-up tasks: the fallback keeps a blank stage box; without JavaScript the Night button and "Skip the hay" are visible but inert; the phone-landscape corner button overlaps the cage corner; phones leave empty stage space.
 - Andrew's review items and approvals remain unchecked below.
 
 ### Checkpoint E: Blockout review

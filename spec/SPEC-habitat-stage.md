@@ -2,7 +2,7 @@
 
 Status: Specification, technical plan, and task breakdown approved by the user on December 18, 2026.
 The V1 blockout is built and its automated and browser verification is recorded in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
-Some browser checks are not yet done and two follow-up findings are open, as listed there.
+A few browser checks are not done and follow-up findings are open, as listed there.
 Andrew's review and blockout approval are pending; no blockout approval is implied.
 
 - Module id: `habitat-stage`

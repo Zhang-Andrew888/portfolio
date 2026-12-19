@@ -47,11 +47,11 @@ These replacements happened in earlier layers and are recorded here so a reviewe
 
 ## Browser verification
 
-Method: `npm run preview` of the production build, driven in the T3 Code preview browser (Chromium-based) at a device pixel ratio of 2.
-Only Chromium on one machine was used.
-WebGL rendered on this machine's GPU.
-No other browser, device, or GPU was tried.
-The preview tool cannot emulate `prefers-reduced-motion`, so that row is marked not checked.
+Method: `npm run preview` of the production build, driven by two Chromium-based tools on one machine.
+The T3 Code preview browser (device pixel ratio 2) was used for the first pass: Night screenshots, resizing, the corner control, keyboard order, and the forced failures.
+Playwright 1.61.1 with the locally installed Chromium 1243 was used for the second pass: live and at-load reduced motion, a real JavaScript-off context, storage that throws before the page loads, invalid saved values, and Day screenshots at every size.
+The Playwright runs used software (SwiftShader) WebGL, so they show that the scene renders and that state is correct, not GPU performance.
+No other browser or device was tried.
 
 ### Matrix
 
@@ -62,14 +62,16 @@ The measurements are CSS pixels.
 | Viewport | Stage region (w × h) | Night | Day | Notes |
 |---|---|---|---|---|
 | 1440 × 900 | 1344 × 540 | Screenshot reviewed | Screenshot reviewed | All four landmarks, both proxies, and the central floor sit well inside the region. |
-| 1280 × 800 | 1184 × 480 | Screenshot reviewed | State checked only | Same composition as 1440. |
-| 390 × 844 | 358 × 506 | Screenshot reviewed | State checked only | Cage fills about 86% of the region width and about 42% of its height. |
+| 1280 × 800 | 1184 × 480 | Screenshot reviewed | Screenshot reviewed | Same composition as 1440. In Day the four landmarks stay distinguishable: the hideaway and portrait wall are the darkest browns, the fleece mat is green, the loft pictures are pale cards, and the central floor is a lighter tan than the area floors. The pale proxy has lower contrast against the bedding than the brown proxy, but its outline reads. |
+| 390 × 844 | 358 × 506 | Screenshot reviewed | Screenshot reviewed | Cage fills about 86% of the region width and about 42% of its height. Day framing matches Night, with the cage centered and clear of the region edges. The Hutch's heading, Place name and introduction are dark on a light tint and readable below the stage. |
 | 375 × 667 | 343 × 400 | Screenshot reviewed | Screenshot reviewed | Nearest cage edge is about 20 CSS px from the region edge on the left and about 27 on the right. Cage fills about 86% of the width and about 50% of the height. |
-| 667 × 375 (phone landscape) | 635 × 288 | Screenshot reviewed | State checked only | Cage fills about 74% of the width and about 86% of the height. The corner button overlaps the cage's front-right corner (see finding 3). |
-| 844 × 390 (phone landscape) | 748 × 288 | State checked only | State checked only | Ready, one canvas, no horizontal scroll. |
+| 667 × 375 (phone landscape) | 635 × 288 | Screenshot reviewed | Screenshot reviewed | Cage fills about 74% of the width and about 86% of the height. The corner button overlaps the cage's front-right corner in both moods (see finding 3). Day text and controls are readable. |
+| 844 × 390 (phone landscape) | 748 × 288 | State checked only | Screenshot reviewed | Cage is centered with clear margin on all sides, and the full desktop-style header fits. The corner button sits at the region's lower-right edge and does not cover the cage. Night was checked by state only at this size. |
 
 Cage proportions above are estimated from screenshots, not measured from projected scene bounds.
 "State checked only" means the page reported `ready`, one canvas, and no horizontal scroll, and the screenshot was not inspected.
+The Day screenshots at 1280 × 800, 390 × 844, 667 × 375 and 844 × 390 were taken with Playwright and inspected.
+Their stage regions measured the same as the Night rows above, and none logged a page error.
 
 The phone composition is higher and wider relative to the cage than the desktop composition, as the spec requires.
 
@@ -85,31 +87,30 @@ The phone composition is higher and wider relative to the cage than the desktop 
 | System preference | With no saved value, switching the system color scheme to light and back to dark changed the page and stage mood each time, with no remount. |
 | Manual choice vs system | After a manual choice, a later system change did not override it. |
 | Blocked storage at runtime | After making `localStorage` throw, clicking the button still switched the page and stage mood for the session, with the same canvas. |
+| Blocked storage at page load | With `localStorage` and `sessionStorage` throwing before any page script ran, the page loaded with the stage `ready` and one canvas, and no page error or console error. It followed the system (Night), the button reported `aria-pressed="true"`, a click switched page and stage to Day on the same canvas, and a later system change to light kept Day. |
+| Invalid saved value | With `habitat-mood` set to `purple` before load, the page and stage followed the system: Night under a dark system and Day under a light one. |
+| Live reduced motion | On a loaded page at 1280 × 800, `emulateMedia({ reducedMotion: 'reduce' })` flipped `data-stage-reduced-motion` from `false` to `true`, and switching back flipped it to `false`. The stage stayed `ready`, the canvas stayed the same element (one canvas throughout), the mood did not change, and no page error was logged. The cage stayed fully visible in a screenshot taken while reduced motion was on. Loading with reduced motion already on gave `true`, `ready`, and the cage visible. No animation exists in V1 to remove, so what was observed is the preference publishing and the static cage staying. |
 | Keyboard | Tab order is skip link, five navigation links, Resume, "Skip the hay", then Night. Nothing inside the stage takes focus. The canvas is `aria-hidden` with `tabindex -1`. |
 | Context loss | `WEBGL_lose_context.loseContext()` moved the stage to `fallback` with reason `context-lost`, removed the canvas, showed the declared message, and left all HTML in place. It stayed in fallback with no retry or remount. |
 | Unsupported rendering | A copy of the build whose `HTMLCanvasElement.getContext` returned null reached `fallback` with reason `unsupported`. HTML intact. |
 | Scene loading failure | A copy of the build with the scene chunk deleted reached `fallback` with reason `initialization-failed`. HTML intact. |
-| JavaScript disabled | Not tested in a browser with scripting off. The built HTML was inspected instead: 0 canvases, one `h1`, The Hutch, The Nest and The Hay Loft present, the Mavuno placeholder present, and a `<noscript>` rule that hides the stage. A copy of the build with all scripts removed (scripting still on) showed 5 navigation links, 7 Project articles, and the Sections The Nest, The Hay Loft, The Food Bowl, The Playpen and Wheek at Me. |
+| JavaScript disabled | A Playwright context with `javaScriptEnabled: false` loaded the production page with the stage hidden (the `<noscript>` rule applied), 0 canvases, the `h1` "Andrew Zhang", 5 navigation links, 3 Resume links, 7 Project articles, and the Sections The Nest, The Hay Loft, The Food Bowl, The Playpen and Wheek at Me. The built HTML also contains 0 canvases and the Mavuno placeholder. The corner Night button and the header's "Skip the hay" button were both still visible (see finding 2). |
 | Console | Empty in the ready-state snapshots. The entries logged by the forced context loss and the forced failures were not inspected. |
 | Content and metadata | Title, description and Open Graph tags are unchanged. Resume links in the header and The Hutch are still present. No Food Bowl or Resume object appears inside the cage. |
 
 ### Not checked
 
-- **Live reduced motion.**
-  The stage published `data-stage-reduced-motion="false"` and nothing else was observed.
-  The preference controller and presentation hook have Vitest coverage, but a real browser toggle was not exercised, and neither was the static cage staying visible under it.
-- **Blocked storage at page load.**
-  Only storage failing after load was exercised in a browser.
-  Load-time failure and invalid saved values are covered only by `habitat-presentation.test.ts`.
-- **Real JavaScript-off browser behavior.**
-  See the JavaScript row above.
 - **Touch input, safe-area insets, and the mobile browser toolbar changing the visual viewport.**
-  Resizing was done with a freeform window size only.
+  Resizing was done with freeform window sizes only.
 - **Other browsers, other GPUs, and performance.**
   No frame-rate, download, or loading-time measurement was made.
   Performance budgets remain deferred, as the spec says.
-- **Day screenshots at 1280 × 800, 390 × 844 and both landscape sizes.**
-  Only state was checked there.
+- **Night at 844 × 390.**
+  Checked by state only.
+- **Console output during the forced failures.**
+  The entries logged by the context loss and the forced failures were not inspected.
+- **Reduced motion with animation.**
+  V1 has no ambient animation, so only the published preference and the visible static cage could be observed.
 
 ## Findings
 
@@ -121,8 +122,8 @@ Each is a candidate for a focused follow-up task.
    The HTML is usable, but a blank frame pushes The Hutch down.
    Suggested follow-up: collapse the region to the message height in fallback.
 2. **Without JavaScript, the corner Night button is visible but does nothing.**
-   The script-stripped copy still rendered the button.
-   The header's "Skip the hay" button has the same property in the built markup, and the stage's own `<noscript>` rule does not cover either button.
+   Confirmed in a real JavaScript-off browser context: the Night button and the header's "Skip the hay" button were both visible.
+   The stage's own `<noscript>` rule hides the stage but does not cover either button.
    Suggested follow-up: hide both until their scripts run, or confirm the old header behavior is accepted until final integration.
 3. **Phone landscape overlap.**
    At 667 × 375 the fixed corner button covers the cage's front-right corner.
