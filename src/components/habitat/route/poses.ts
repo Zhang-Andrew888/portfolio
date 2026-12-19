@@ -248,6 +248,25 @@ function steadyOrbit(layout: HabitatLayout, size: StageViewport, stop: RouteStop
 
 const NO_INSETS: RouteInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+type ScreenRect = Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>;
+
+/** Reserve the nearest occupied edge; the fitter adds its normal safe margin beyond it. */
+export function routeControlInsets(stage: ScreenRect, controls: readonly ScreenRect[]): RouteInsets {
+  const insets = { ...NO_INSETS };
+  for (const control of controls) {
+    if (control.right <= stage.left || control.left >= stage.right || control.bottom <= stage.top || control.top >= stage.bottom) continue;
+    const edges = {
+      top: control.bottom - stage.top,
+      right: stage.right - control.left,
+      bottom: stage.bottom - control.top,
+      left: control.right - stage.left,
+    };
+    const edge = (Object.keys(edges) as (keyof RouteInsets)[]).reduce((a, b) => edges[a] <= edges[b] ? a : b);
+    insets[edge] = Math.max(insets[edge], edges[edge]);
+  }
+  return insets;
+}
+
 /** The camera pose that holds at `stop` for a stage of this size, or null when the size or insets leave no usable frame. */
 export function steadyRoutePose(
   layout: HabitatLayout,

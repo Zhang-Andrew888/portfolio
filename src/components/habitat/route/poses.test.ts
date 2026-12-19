@@ -5,12 +5,13 @@ import { FOV, overviewPose } from '../framing';
 import { getHabitatLayout } from '../layout';
 import type { RouteInsets, RoutePose, RouteStopId } from './contracts';
 import { ROUTE_DEFINITION, ROUTE_STOP_ORDER } from './definition';
-import { routeAreaExtents, routeClearanceHeight, sampleRoutePose, steadyRoutePose } from './poses';
+import { routeAreaExtents, routeClearanceHeight, routeControlInsets, sampleRoutePose, steadyRoutePose } from './poses';
 
 const layout = getHabitatLayout();
 
 // The stage region at the matrix sizes: a desktop, a tablet-ish window, both phones and phone landscape.
 const SIZES: StageViewport[] = [
+  { width: 1440, height: 900 },
   { width: 1440, height: 540 },
   { width: 1280, height: 800 },
   { width: 1280, height: 480 },
@@ -48,6 +49,21 @@ function project(pose: RoutePose, size: StageViewport, point: WorldPoint): Vecto
 
 const pose = (size: StageViewport, progress: number, insets?: RouteInsets) =>
   sampleRoutePose(layout, size, progress, insets)!;
+
+describe('measured control clearance', () => {
+  it('reserves the occupied bottom edge in stage coordinates, including safe offsets', () => {
+    expect(routeControlInsets(
+      { left: 0, top: 0, right: 375, bottom: 667 },
+      [{ left: 235, top: 591, right: 350, bottom: 635 }],
+    )).toEqual({ top: 0, right: 0, bottom: 76, left: 0 });
+  });
+  it('ignores controls outside the stage', () => {
+    expect(routeControlInsets(
+      { left: 0, top: 200, right: 375, bottom: 600 },
+      [{ left: 235, top: 620, right: 350, bottom: 664 }],
+    )).toEqual(NO_INSETS);
+  });
+});
 
 describe('steady views', () => {
   it('starts on the same overview the stage shows', () => {
@@ -116,8 +132,9 @@ describe('steady views', () => {
     for (const size of SIZES) {
       for (const [stop, area] of Object.entries(STOP_AREAS)) {
         const steady = steadyRoutePose(layout, size, stop as RouteStopId, insets)!;
-        for (const object of layout.objects.filter((candidate) => candidate.area === area)) {
-          const { x, y } = project(steady, size, object.rest.position);
+        for (const point of routeAreaExtents(layout, area)) {
+          const object = { id: `${stop} envelope` };
+          const { x, y } = project(steady, size, point);
           const [left, right] = [-1 + (2 * insets.left) / size.width, 1 - (2 * insets.right) / size.width];
           const [bottom, top] = [-1 + (2 * insets.bottom) / size.height, 1 - (2 * insets.top) / size.height];
           expect(x, `${object.id} left`).toBeGreaterThan(left);

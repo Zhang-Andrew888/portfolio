@@ -19,6 +19,7 @@ export interface RouteTriggerConfig {
   readonly start: 'top top';
   readonly end: () => string;
   readonly onUpdate: () => void;
+  readonly onRefreshInit: () => void;
   readonly onRefresh: () => void;
 }
 
@@ -49,6 +50,39 @@ export function createBrowserScrollAdapter({
   let disposed = false;
   let suspended = false;
   let lastDistance = 0;
+  let measuredWidth = 0;
+  let measuredHeight = 0;
+  let restoring = false;
+  let readingAnchor: { element: Element; top: number } | null = null;
+  let saved: { y: number; start: number; end: number; progress: number } | null = null;
+  const browser = environment ?? { window, document };
+
+  function beforeRefresh() {
+    if (!trigger || suspended || disposed || saved) return;
+    saved = {
+      y: browser.window.scrollY, start: trigger.start, end: trigger.end,
+      progress: controller.controls.getSnapshot().progress,
+    };
+    restoring = true;
+  }
+
+  function afterRefresh() {
+    const previous = saved;
+    saved = null;
+    if (previous && trigger && trigger.end > trigger.start && !suspended && !disposed) {
+      // Inside the tour preserve the logical point. Below it preserve the HTML offset from the pin's end.
+      const anchor = previous.y > previous.end && readingAnchor?.element.isConnected ? readingAnchor : null;
+      const y = anchor ? browser.window.scrollY + anchor.element.getBoundingClientRect().top - anchor.top
+        : previous.y < previous.start ? previous.y
+        : previous.y > previous.end ? previous.y + trigger.end - previous.end
+        : trigger.start + previous.progress * (trigger.end - trigger.start);
+      if (Number.isFinite(y) && Math.abs(browser.window.scrollY - y) > 0.0001) {
+        browser.window.scrollTo(browser.window.scrollX, y);
+      }
+    }
+    restoring = false;
+    synchronize();
+  }
 
   function boundsProgress(y: number, current: RouteTriggerPort): number | null {
     const span = current.end - current.start;
@@ -57,11 +91,18 @@ export function createBrowserScrollAdapter({
   }
 
   function synchronize() {
-    if (!disposed && !suspended && trigger) {
+    if (!disposed && !suspended && !restoring && trigger) {
       // GSAP has no finally around its refresh callbacks; never let a bad measurement interrupt its refresh.
       try {
         const progress = boundsProgress((environment?.window ?? window).scrollY, trigger);
         if (progress !== null) controller.setProgress(progress);
+        if (browser.window.scrollY > trigger.end) {
+          // Remember the visible HTML before a later layout change; measuring only during refresh is too late.
+          const element = browser.document.elementFromPoint?.(browser.window.innerWidth / 2, 1);
+          readingAnchor = element ? { element, top: element.getBoundingClientRect().top } : null;
+        } else {
+          readingAnchor = null;
+        }
       } catch {
         // Keep the last logical point until the browser has valid bounds again.
       }
@@ -71,8 +112,18 @@ export function createBrowserScrollAdapter({
   function distance() {
     // GSAP calls this during refresh; retain the last valid measurement instead of throwing inside GSAP.
     try {
-      const value = getDistance();
-      if (Number.isFinite(value) && value > 0) lastDistance = value;
+      const { innerWidth: width, innerHeight: height } = browser.window;
+      const phone = browser.window.matchMedia?.('(pointer: coarse)').matches;
+      // On touch browsers height alone changes with the toolbar. R3F reframes independently;
+      // retain the tour span until width/orientation changes. GSAP batches native resize refreshes.
+      if (!phone || width !== measuredWidth || measuredHeight === 0) {
+        const value = getDistance();
+        if (Number.isFinite(value) && value > 0) {
+          lastDistance = value;
+          measuredWidth = width;
+          measuredHeight = height;
+        }
+      }
     } catch {
       // The validated activation distance remains usable.
     }
@@ -83,13 +134,14 @@ export function createBrowserScrollAdapter({
     activate(): Promise<void> {
       if (disposed || trigger) return Promise.resolve();
       if (activation) return activation;
-      const browser = environment ?? { window, document };
       activation = (async () => {
         const initialDistance = getDistance();
         if (!Number.isFinite(initialDistance) || initialDistance <= 0) {
           throw new RangeError('Habitat tour distance must be positive.');
         }
         lastDistance = initialDistance;
+        measuredWidth = browser.window.innerWidth;
+        measuredHeight = browser.window.innerHeight;
         const created = await createTrigger({
           trigger: stage,
           pin: stage,
@@ -97,7 +149,8 @@ export function createBrowserScrollAdapter({
           start: 'top top',
           end: distance,
           onUpdate: synchronize,
-          onRefresh: synchronize,
+          onRefreshInit: beforeRefresh,
+          onRefresh: afterRefresh,
         });
         if (disposed) {
           created.kill(true);

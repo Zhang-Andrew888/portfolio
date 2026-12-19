@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
 import { createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
-function visit(getDistance: () => number = () => 900) {
+function visit(getDistance: () => number = () => 900, phone = false) {
   const controller = createRouteController();
   controller.setMode('guided');
   let y = 240;
@@ -13,9 +13,14 @@ function visit(getDistance: () => number = () => 900) {
   let spacerCount = 0;
   let listenerCount = 0;
   let enabled = false;
+  let anchorY = 1500;
+  let readingAnchor = false;
   const calls: string[] = [];
   let config: RouteTriggerConfig | undefined;
   const windowPort = {
+    innerWidth: 390,
+    innerHeight: 844,
+    matchMedia: () => ({ matches: phone }),
     get scrollY() { return y; },
     get scrollX() { return 0; },
     scrollTo: vi.fn((_x: number, nextY: number) => {
@@ -29,6 +34,7 @@ function visit(getDistance: () => number = () => 900) {
     refresh() {
       calls.push('refresh');
       if (!enabled) return;
+      config?.onRefreshInit();
       config?.end();
       start = nextStart;
       end = nextEnd;
@@ -67,7 +73,12 @@ function visit(getDistance: () => number = () => 900) {
     stage,
     controller,
     getDistance,
-    environment: { window: windowPort as unknown as Window, document: {} as Document },
+    environment: { window: windowPort as unknown as Window, document: {
+      elementFromPoint: () => readingAnchor ? {
+        isConnected: true,
+        getBoundingClientRect: () => ({ top: anchorY - y }),
+      } : null,
+    } as unknown as Document },
     documentPort,
     createTrigger: (settings) => {
       config = settings;
@@ -86,6 +97,7 @@ function visit(getDistance: () => number = () => 900) {
     scrollTo(nextY: number) { y = nextY; trigger.update(); },
     changeBounds(newStart: number, newEnd: number) { nextStart = newStart; nextEnd = newEnd; },
     globalRevert() { spacerCount = 0; },
+    anchorAt(nextY: number) { readingAnchor = true; anchorY = nextY; },
   };
 }
 
@@ -109,13 +121,46 @@ describe('Habitat native-scroll adapter', () => {
     habitat.adapter.dispose();
   });
 
-  it('refreshes only its own bounds and recomputes from the actual document position', async () => {
+  it('preserves the logical point when refreshing tour bounds', async () => {
     const habitat = visit();
     await habitat.adapter.activate();
     habitat.changeBounds(100, 2100);
     habitat.adapter.refresh();
-    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.07);
-    expect(habitat.calls).toEqual(['refresh']);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.04);
+    expect(habitat.position).toBe(180);
+    habitat.adapter.dispose();
+  });
+
+  it.each([0.14, 0.52])('preserves progress %s across a real resize', async (progress) => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(200 + progress * 1000);
+    habitat.changeBounds(300, 2300);
+    habitat.trigger.refresh();
+    expect(habitat.position).toBeCloseTo(300 + progress * 2000);
+    expect(habitat.controller.controls.getSnapshot().progress).toBeCloseTo(progress);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps the HTML reading offset after the tour instead of pulling the Visitor back', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(1500);
+    habitat.changeBounds(300, 2300);
+    habitat.adapter.refresh();
+    expect(habitat.position).toBe(2600);
+    habitat.adapter.dispose();
+  });
+
+  it('preserves the visible HTML anchor when resizing also changes content height', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.anchorAt(1530);
+    habitat.scrollTo(1500);
+    habitat.changeBounds(300, 2300);
+    habitat.anchorAt(3040);
+    habitat.adapter.refresh();
+    expect(habitat.position).toBe(3010);
     habitat.adapter.dispose();
   });
 
@@ -183,6 +228,41 @@ describe('Habitat native-scroll adapter', () => {
     expect(habitat.settings.end()).toBe('+=900');
     habitat.scrollTo(700);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.5);
+    habitat.adapter.dispose();
+  });
+
+  it('reframes phone toolbar changes without changing the tour span, then measures orientation', async () => {
+    const distance = vi.fn(() => habitat.windowPort.innerHeight * 5);
+    const habitat = visit(distance, true);
+    await habitat.adapter.activate();
+    expect(habitat.settings.end()).toBe('+=4220');
+    habitat.scrollTo(720);
+    for (const height of [780, 810, 844]) {
+      habitat.windowPort.innerHeight = height;
+      habitat.trigger.refresh();
+      expect(habitat.settings.end()).toBe('+=4220');
+      expect(habitat.position).toBe(720);
+      expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    }
+    expect(distance).toHaveBeenCalledOnce();
+    const release = habitat.controller.controls.hold();
+    habitat.windowPort.innerWidth = 844;
+    habitat.windowPort.innerHeight = 390;
+    habitat.changeBounds(300, 2250);
+    release();
+    expect(habitat.settings.end()).toBe('+=1950');
+    expect(habitat.position).toBe(1314);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.adapter.dispose();
+  });
+
+  it('leaves HTML above the tour at its document position', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(80);
+    habitat.changeBounds(300, 2300);
+    habitat.adapter.refresh();
+    expect(habitat.position).toBe(80);
     habitat.adapter.dispose();
   });
 

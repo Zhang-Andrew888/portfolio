@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import type { HabitatLayout, OverviewPose, StageViewport } from '../contracts';
 import { useStageFraming } from '../OverviewCamera';
 import type { RouteCameraPort, RouteController } from './contracts';
-import { sampleRoutePose } from './poses';
+import { routeControlInsets, sampleRoutePose } from './poses';
 
 interface CameraBridgeOptions {
   layout: HabitatLayout;
@@ -20,7 +20,11 @@ export function createGuidedRouteCameraPort({
   return {
     apply(progress) {
       const size = viewport();
-      const pose = size && sampleRoutePose(layout, size, progress);
+      const stage = typeof document === 'undefined' ? null : document.querySelector('.habitat-stage-canvas');
+      const insets = stage ? routeControlInsets(stage.getBoundingClientRect(),
+        Array.from(document.querySelectorAll('[data-mood-toggle], .habitat-tour-guide a, .habitat-tour-guide p'))
+          .map((control) => control.getBoundingClientRect())) : undefined;
+      const pose = size && sampleRoutePose(layout, size, progress, insets);
       if (!pose) throw new Error('The Habitat camera has no usable viewport.');
       release ??= claimCamera();
       applyPose(pose);
