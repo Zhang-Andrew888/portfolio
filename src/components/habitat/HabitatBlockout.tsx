@@ -1,7 +1,10 @@
+import ActivityBlockout from './ActivityBlockout';
+import ContactBlockout from './ContactBlockout';
 import type { Footprint, HabitatLayout } from './contracts';
 import { BEDDING, CORRIDOR_FLOOR, WOOD } from './HabitatStageContext';
 import HomeBlockout from './HomeBlockout';
 import ProjectLoftBlockout from './ProjectLoftBlockout';
+import ScalePiggies from './ScalePiggies';
 
 function Slab({ bounds, y, height, color }: { bounds: Footprint; y: number; height: number; color: string }) {
   return (
@@ -44,6 +47,9 @@ export default function HabitatBlockout({ layout }: { layout: HabitatLayout }) {
       <Cage layout={layout} />
       <HomeBlockout />
       <ProjectLoftBlockout />
+      <ActivityBlockout />
+      <ContactBlockout />
+      <ScalePiggies />
     </group>
   );
 }
