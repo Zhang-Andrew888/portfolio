@@ -78,9 +78,13 @@ export function createBrowserScrollAdapter({
     const end = trigger.end;
     const span = end - trigger.start;
     const anchor = y > end && readingAnchor?.element.isConnected ? readingAnchor : null;
+    const focused = browser.document.activeElement as HTMLElement | null;
+    const restoreFocus = focused && stage.contains(focused) && typeof focused.focus === 'function';
     suspended = true;
     trigger.kill(true);
     trigger = null;
+    // Reverting a pin reparents the stage and can blur its focused link.
+    if (restoreFocus && browser.document.activeElement !== focused) focused.focus({ preventScroll: true });
     onDeactivate?.();
     const nextY = anchor ? browser.window.scrollY + anchor.element.getBoundingClientRect().top - anchor.top
       : y > end ? y - span : Math.min(y, end - span);

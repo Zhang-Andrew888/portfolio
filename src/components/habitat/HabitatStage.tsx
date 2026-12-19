@@ -112,7 +112,7 @@ export default function HabitatStage() {
         controller,
         onDeactivate() {
           element.removeAttribute('data-tour-active');
-          if (!element.querySelector('.habitat-tour-guide')?.contains(document.activeElement)) setTourReady(false);
+          setTourReady(!!element.querySelector('.habitat-tour-guide')?.contains(document.activeElement));
         },
         getDistance: () => window.innerHeight * (window.innerWidth < 768 ? 5 : 6),
         createTrigger(config) {
@@ -186,7 +186,10 @@ export default function HabitatStage() {
           </p>
         )}
         {tourReady && status.kind === 'ready' && (
-          <div className="habitat-tour-guide">
+          <div className="habitat-tour-guide" onBlur={(event) => {
+            if (controller.controls.getSnapshot().mode !== 'guided' &&
+              !event.currentTarget.contains(event.relatedTarget)) setTourReady(false);
+          }}>
             <a href="#portfolio-content" onClick={(event) => {
               event.preventDefault();
               window.location.hash = 'portfolio-content';

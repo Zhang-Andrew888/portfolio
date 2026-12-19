@@ -20,6 +20,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
   const resizeListeners = new Set<() => void>();
   const calls: string[] = [];
   let config: RouteTriggerConfig | undefined;
+  let onKill = () => {};
   const windowPort = {
     addEventListener: (event: string, listener: () => void) => (event === 'resize' ? resizeListeners : scrollListeners).add(listener),
     removeEventListener: (event: string, listener: () => void) => (event === 'resize' ? resizeListeners : scrollListeners).delete(listener),
@@ -68,6 +69,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
       enabled = false;
       listenerCount = 0;
       spacerCount = 0;
+      onKill();
     },
   };
   const documentPort = {
@@ -81,9 +83,10 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
   };
   const body = {} as HTMLElement;
   const focus = { activeElement: body, body };
+  const skipLink = { focus: () => { focus.activeElement = skipLink; } } as unknown as HTMLElement;
   const stage = {
     getBoundingClientRect: () => ({ top: 200 - y, bottom: 700 - y }),
-    contains: (element: Element) => element === stage,
+    contains: (element: Element) => element === stage || element === skipLink,
   } as unknown as HTMLElement;
   const adapter = createBrowserScrollAdapter({
     stage,
@@ -112,7 +115,8 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
     },
   });
   return {
-    adapter, controller, stage, trigger, documentPort, calls, windowPort, focus,
+    adapter, controller, stage, trigger, documentPort, calls, windowPort, focus, skipLink,
+    onKill(action: () => void) { onKill = action; },
     get settings() { return config!; },
     get position() { return y; },
     get spacerCount() { return spacerCount; },
@@ -136,6 +140,17 @@ describe('Habitat native-scroll adapter', () => {
     expect(habitat.spacerCount).toBe(0);
     habitat.scrollTo(1000);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.adapter.dispose();
+  });
+
+  it('retains skip-link focus when removing the pin moves its DOM subtree', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.focus.activeElement = habitat.skipLink;
+    habitat.onKill(() => { habitat.focus.activeElement = habitat.focus.body; });
+    habitat.controller.setMode('reduced-motion');
+    expect(habitat.focus.activeElement).toBe(habitat.skipLink);
+    expect(habitat.spacerCount).toBe(0);
     habitat.adapter.dispose();
   });
 
