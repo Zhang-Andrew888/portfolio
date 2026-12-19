@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { readPageLighting } from '../herd/lighting';
 import { watchContextLoss } from './contracts';
+import { FOV } from './framing';
 import HabitatBlockout from './HabitatBlockout';
 import { HabitatStageContext } from './HabitatStageContext';
 import { getHabitatLayout } from './layout';
+import OverviewCamera from './OverviewCamera';
 
 // Scene children compose beneath the stage through these, never through the scene's meshes.
 export { HabitatObject, useHabitatStage } from './HabitatStageContext';
+export { useStageFraming } from './OverviewCamera';
 
 /**
  * Reports the renderer's real state to the stage: `onReady` on the first frame the initialized
@@ -64,19 +67,21 @@ export default function HabitatScene({ onReady, onContextLost }: SceneCallbacks)
     <Canvas
       frameloop="demand"
       dpr={[1, 2]}
-      camera={{ position: [0, 13, 12], fov: 40 }}
+      camera={{ position: [0, 13, 12], fov: FOV }}
       onCreated={({ camera }) => {
         camera.lookAt(...layout.overview.target);
       }}
       // The stage never takes pointer input, so page scrolling is never intercepted.
       style={{ pointerEvents: 'none' }}
     >
-      <SceneSignals onReady={onReady} onContextLost={onContextLost} />
-      <hemisphereLight args={[lighting.sky, lighting.ground, lighting.ambientIntensity]} />
-      <directionalLight color={lighting.key} intensity={lighting.keyIntensity} position={[2, 4, 3]} />
-      <HabitatStageContext.Provider value={{ layout }}>
-        <HabitatBlockout layout={layout} />
-      </HabitatStageContext.Provider>
+      <OverviewCamera layout={layout}>
+        <SceneSignals onReady={onReady} onContextLost={onContextLost} />
+        <hemisphereLight args={[lighting.sky, lighting.ground, lighting.ambientIntensity]} />
+        <directionalLight color={lighting.key} intensity={lighting.keyIntensity} position={[2, 4, 3]} />
+        <HabitatStageContext.Provider value={{ layout }}>
+          <HabitatBlockout layout={layout} />
+        </HabitatStageContext.Provider>
+      </OverviewCamera>
     </Canvas>
   );
 }
