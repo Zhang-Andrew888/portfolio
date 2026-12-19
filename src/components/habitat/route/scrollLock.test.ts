@@ -161,3 +161,30 @@ describe('document lock for the Habitat route', () => {
     expect([visit.root.getAttribute('style'), visit.body.getAttribute('style')]).toEqual(before);
   });
 });
+
+it('discards repeated programmatic and inertia scroll attempts across public overlapping holds', () => {
+  const visit = browser();
+  const controller = createRouteController();
+  controller.attachDocument(createBrowserDocumentPort(visit.environment));
+  controller.setMode('guided');
+  controller.setProgress(0.173);
+  const savedPosition = visit.position;
+  const savedProgress = controller.controls.getSnapshot().progress;
+  const first = controller.controls.hold();
+  const second = controller.controls.hold();
+  for (const delta of [120, 85, 40, 15, 2]) {
+    visit.windowPort.scrollTo(37, 418 + delta);
+    controller.setProgress(0.9);
+    expect(visit.position).toEqual(savedPosition);
+  }
+  first();
+  first();
+  expect(controller.controls.getSnapshot().isHeld).toBe(true);
+  second();
+  expect(controller.controls.getSnapshot().isHeld).toBe(false);
+  expect(Math.abs(visit.position[1] - savedPosition[1])).toBeLessThanOrEqual(1);
+  expect(Math.abs(controller.controls.getSnapshot().progress - savedProgress)).toBeLessThanOrEqual(0.0001);
+  expect(visit.listenerCount).toBe(0);
+  controller.dispose();
+  second();
+});

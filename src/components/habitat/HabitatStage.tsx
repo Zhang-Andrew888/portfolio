@@ -8,6 +8,7 @@ import {
 } from './contracts';
 import { useHabitatPresentation } from './useHabitatPresentation';
 import { createRouteController } from './route/controller';
+import { RouteProvider } from './route/RouteContext';
 import { createBrowserScrollAdapter } from './route/scroll';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
@@ -124,46 +125,48 @@ export default function HabitatStage() {
   }, [cameraReady, controller, presentation.reducedMotion, routeFailed, status.kind]);
 
   return (
-    <div
-      ref={stage}
-      className="habitat-stage"
-      role="region"
-      aria-label="Guinea pig habitat, a 3D view"
-      data-stage-status={status.kind}
-      data-stage-reason={status.kind === 'fallback' ? status.reason : undefined}
-      data-stage-mood={presentation.mood}
-      data-stage-reduced-motion={presentation.reducedMotion}
-    >
-      {mounted && status.kind !== 'fallback' && (
-        <div className="habitat-stage-canvas" aria-hidden="true">
-          <SceneBoundary onError={onError}>
-            <Suspense fallback={null}>
-              <HabitatScene
-                onReady={onReady}
-                onContextLost={onContextLost}
-                onCameraReady={onCameraReady}
-                controller={controller}
-                presentation={presentation}
-              />
-            </Suspense>
-          </SceneBoundary>
-        </div>
-      )}
-      {mounted && status.kind !== 'ready' && (
-        <p className="habitat-stage-status" role="status">
-          {status.kind === 'loading' ? 'Loading the habitat.' : FALLBACK_MESSAGES[status.reason]}
-        </p>
-      )}
-      {tourReady && status.kind === 'ready' && (
-        <div className="habitat-tour-guide">
-          <a href="#portfolio-content" onClick={(event) => {
-            event.preventDefault();
-            window.location.hash = 'portfolio-content';
-            document.getElementById('portfolio-content')?.focus();
-          }}>Skip habitat tour</a>
-          <p>Scroll to explore the Habitat.</p>
-        </div>
-      )}
-    </div>
+    <RouteProvider controls={controller.controls}>
+      <div
+        ref={stage}
+        className="habitat-stage"
+        role="region"
+        aria-label="Guinea pig habitat, a 3D view"
+        data-stage-status={status.kind}
+        data-stage-reason={status.kind === 'fallback' ? status.reason : undefined}
+        data-stage-mood={presentation.mood}
+        data-stage-reduced-motion={presentation.reducedMotion}
+      >
+        {mounted && status.kind !== 'fallback' && (
+          <div className="habitat-stage-canvas" aria-hidden="true">
+            <SceneBoundary onError={onError}>
+              <Suspense fallback={null}>
+                <HabitatScene
+                  onReady={onReady}
+                  onContextLost={onContextLost}
+                  onCameraReady={onCameraReady}
+                  controller={controller}
+                  presentation={presentation}
+                />
+              </Suspense>
+            </SceneBoundary>
+          </div>
+        )}
+        {mounted && status.kind !== 'ready' && (
+          <p className="habitat-stage-status" role="status">
+            {status.kind === 'loading' ? 'Loading the habitat.' : FALLBACK_MESSAGES[status.reason]}
+          </p>
+        )}
+        {tourReady && status.kind === 'ready' && (
+          <div className="habitat-tour-guide">
+            <a href="#portfolio-content" onClick={(event) => {
+              event.preventDefault();
+              window.location.hash = 'portfolio-content';
+              document.getElementById('portfolio-content')?.focus();
+            }}>Skip habitat tour</a>
+            <p>Scroll to explore the Habitat.</p>
+          </div>
+        )}
+      </div>
+    </RouteProvider>
   );
 }

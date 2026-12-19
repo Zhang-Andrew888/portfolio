@@ -724,3 +724,61 @@ describe('disposal', () => {
     expect(controls.getSnapshot().isHeld).toBe(false);
   });
 });
+
+// Separate roots model the DOM/scene renderer boundary; neither may receive host mutation methods.
+it('shares stable public controls across DOM and scene providers, with harmless late cleanup', async () => {
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { RouteProvider, useRouteControls } = await import('./RouteContext');
+  const controller = createRouteController();
+  const seen: import('./contracts').RouteControls[] = [];
+  function Consumer() {
+    seen.push(useRouteControls());
+    return null;
+  }
+  const render = () => renderToString(createElement(RouteProvider, { controls: controller.controls }, createElement(Consumer)));
+  render();
+  render();
+  expect(seen).toEqual([controller.controls, controller.controls]);
+  expect(seen[0]).toBe(seen[1]);
+  expect(Object.keys(seen[0]).sort()).toEqual(['getSnapshot', 'hold', 'subscribe']);
+  const dom = seen[0];
+  const scene = seen[1];
+  const changed = vi.fn();
+  const unsubscribe = dom.subscribe(changed);
+  const inactiveRelease = scene.hold();
+  inactiveRelease();
+  inactiveRelease();
+  expect(changed).not.toHaveBeenCalled();
+  controller.setMode('guided');
+  controller.setProgress(0.173);
+  const saved = dom.getSnapshot();
+  const releaseDOM = dom.hold();
+  const releaseScene = scene.hold();
+  controller.setProgress(0.9);
+  releaseDOM();
+  releaseDOM();
+  expect(scene.getSnapshot().isHeld).toBe(true);
+  releaseScene();
+  expect(dom.getSnapshot().isHeld).toBe(false);
+  expect(Math.abs(dom.getSnapshot().progress - saved.progress)).toBeLessThanOrEqual(0.0001);
+  const lateRelease = scene.hold();
+  controller.dispose();
+  const calls = changed.mock.calls.length;
+  lateRelease();
+  lateRelease();
+  unsubscribe();
+  unsubscribe();
+  dom.hold()();
+  dom.subscribe(changed)();
+  expect(changed).toHaveBeenCalledTimes(calls);
+  expect(dom.getSnapshot().mode).toBe('inactive');
+});
+
+it('requires an explicit route provider for a consumer', async () => {
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { useRouteControls } = await import('./RouteContext');
+  function Consumer() { useRouteControls(); return null; }
+  expect(() => renderToString(createElement(Consumer))).toThrow('Habitat Stage');
+});
