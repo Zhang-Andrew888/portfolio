@@ -12,7 +12,10 @@ import {
   validateHabitatLayout,
   type HabitatContent,
 } from './layout';
+import { matFootprint } from './ActivityBlockout';
+import { mailboxDoorSpace } from './ContactBlockout';
 import { loftSpan, PICTURE_SIZE } from './ProjectLoftBlockout';
+import { PROXIES, proxyFootprint } from './ScalePiggies';
 
 const content = contentFromData();
 const layout = createHabitatLayout(content);
@@ -141,6 +144,92 @@ describe('the Hay Loft blockout bindings', () => {
     expect(layout.objects.filter((object) => object.area === 'projects' && object.footprint)).toEqual([]);
     const wallZ = pictures[0].rest.position[2];
     expect(layout.areas.projects.bounds.maxZ - wallZ).toBeGreaterThan(2);
+  });
+});
+
+describe('the Playpen blockout bindings', () => {
+  const tokens = layout.objects.filter((object) => object.id.startsWith('interest:'));
+
+  it('holds one token per Interest, in Interest order', () => {
+    expect(tokens.map((object) => object.label)).toEqual(interestsData.map((interest) => interest.name));
+  });
+
+  it('lays a fleece mat under every token, inside the Playpen and off the corridor', () => {
+    const mat = matFootprint(tokens);
+    for (const token of tokens) {
+      const footprint = token.footprint;
+      if (!footprint) throw new Error('expected a footprint');
+      expect(footprint.minX).toBeGreaterThanOrEqual(mat.minX);
+      expect(footprint.maxX).toBeLessThanOrEqual(mat.maxX);
+      expect(footprint.minZ).toBeGreaterThanOrEqual(mat.minZ);
+      expect(footprint.maxZ).toBeLessThanOrEqual(mat.maxZ);
+    }
+    const bounds = layout.areas.interests.bounds;
+    expect(mat.minX).toBeGreaterThanOrEqual(bounds.minX);
+    expect(mat.maxX).toBeLessThanOrEqual(bounds.maxX);
+    expect(mat.minZ).toBeGreaterThanOrEqual(bounds.minZ);
+    expect(mat.maxZ).toBeLessThanOrEqual(bounds.maxZ);
+    for (const strip of layout.corridor) expect(overlap(mat, strip)).toBe(false);
+  });
+});
+
+describe('the Wheek at Me blockout bindings', () => {
+  const mailbox = getHabitatObject(layout, 'contact:mailbox');
+  const envelopes = contactData.links.map((link) => getHabitatObject(layout, `contact:${link.id}`));
+
+  it('attaches the mailbox to the right cage wall', () => {
+    const footprint = mailbox.footprint;
+    if (!footprint) throw new Error('expected a footprint');
+    expect(footprint.maxX).toBe(layout.cage.width / 2);
+  });
+
+  it('holds an envelope for each contact link, on the mailbox front and apart from each other', () => {
+    expect(envelopes).toHaveLength(3);
+    const zs = envelopes.map((object) => object.rest.position[2]);
+    expect(new Set(zs).size).toBe(3);
+    for (const object of envelopes) {
+      expect(object.rest.rotationY).toBe(mailbox.rest.rotationY);
+      expect(object.rest.position[0]).toBe(mailbox.rest.position[0]);
+    }
+  });
+
+  it('keeps room in front of the mailbox for its door to open, off the corridor and every other footprint', () => {
+    const space = mailboxDoorSpace(mailbox.footprint as Footprint);
+    expect(space.maxX).toBe((mailbox.footprint as Footprint).minX);
+    expect(space.maxX - space.minX).toBeGreaterThan(0.5);
+    for (const strip of layout.corridor) expect(overlap(space, strip)).toBe(false);
+    for (const object of layout.objects) {
+      if (object !== mailbox && object.footprint) expect(overlap(space, object.footprint)).toBe(false);
+    }
+  });
+});
+
+describe('the scale proxies', () => {
+  const doorSpace = mailboxDoorSpace(getHabitatObject(layout, 'contact:mailbox').footprint as Footprint);
+
+  it('shows exactly two guinea pigs', () => {
+    expect(PROXIES).toHaveLength(2);
+  });
+
+  it('stands them on the floor inside the cage, clear of the corridor, every object and the mailbox door', () => {
+    const [halfW, halfD] = [layout.cage.width / 2, layout.cage.depth / 2];
+    for (const proxy of PROXIES) {
+      const footprint = proxyFootprint(proxy);
+      expect(footprint.minX).toBeGreaterThan(-halfW);
+      expect(footprint.maxX).toBeLessThan(halfW);
+      expect(footprint.minZ).toBeGreaterThan(-halfD);
+      expect(footprint.maxZ).toBeLessThan(halfD);
+      for (const strip of layout.corridor) expect(overlap(footprint, strip)).toBe(false);
+      expect(overlap(footprint, doorSpace)).toBe(false);
+      for (const object of layout.objects) {
+        if (object.footprint) expect(overlap(footprint, object.footprint)).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the two apart', () => {
+    const [a, b] = PROXIES.map(proxyFootprint);
+    expect(overlap(a, b)).toBe(false);
   });
 });
 
