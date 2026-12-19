@@ -53,17 +53,31 @@ export function createBrowserScrollAdapter({
   let measuredWidth = 0;
   let measuredHeight = 0;
   let restoring = false;
+  let lastScrollY = 0;
   let readingAnchor: { element: Element; top: number } | null = null;
   let saved: { y: number; start: number; end: number; progress: number } | null = null;
   const browser = environment ?? { window, document };
 
-  function beforeRefresh() {
+  function saveRefresh(y: number) {
     if (!trigger || suspended || disposed || saved) return;
     saved = {
-      y: browser.window.scrollY, start: trigger.start, end: trigger.end,
+      y, start: trigger.start, end: trigger.end,
       progress: controller.controls.getSnapshot().progress,
     };
     restoring = true;
+  }
+
+  function beforeRefresh() {
+    // GSAP may revert its pin for orientation before refreshInit, temporarily shifting scrollY.
+    saveRefresh(lastScrollY);
+  }
+
+  function onResize() {
+    if (disposed || suspended || !trigger) return;
+    if (browser.window.matchMedia?.('(pointer: coarse)').matches && browser.window.innerWidth === measuredWidth) return;
+    // Browser scroll anchoring may already have shifted scrollY after layout. Use the last scroll observation.
+    saveRefresh(lastScrollY);
+    trigger.refresh();
   }
 
   function afterRefresh() {
@@ -82,6 +96,7 @@ export function createBrowserScrollAdapter({
     }
     restoring = false;
     synchronize();
+    captureReadingAnchor();
   }
 
   function boundsProgress(y: number, current: RouteTriggerPort): number | null {
@@ -96,16 +111,20 @@ export function createBrowserScrollAdapter({
       try {
         const progress = boundsProgress((environment?.window ?? window).scrollY, trigger);
         if (progress !== null) controller.setProgress(progress);
-        if (browser.window.scrollY > trigger.end) {
-          // Remember the visible HTML before a later layout change; measuring only during refresh is too late.
-          const element = browser.document.elementFromPoint?.(browser.window.innerWidth / 2, 1);
-          readingAnchor = element ? { element, top: element.getBoundingClientRect().top } : null;
-        } else {
-          readingAnchor = null;
-        }
       } catch {
         // Keep the last logical point until the browser has valid bounds again.
       }
+    }
+  }
+
+  function captureReadingAnchor() {
+    if (disposed || suspended || restoring || !trigger) return;
+    lastScrollY = browser.window.scrollY;
+    if (browser.window.scrollY > trigger.end) {
+      const element = browser.document.elementFromPoint?.(browser.window.innerWidth / 2, 1);
+      readingAnchor = element ? { element, top: element.getBoundingClientRect().top } : null;
+    } else {
+      readingAnchor = null;
     }
   }
 
@@ -194,6 +213,9 @@ export function createBrowserScrollAdapter({
               };
             },
           });
+          browser.window.addEventListener('scroll', captureReadingAnchor, { passive: true });
+          browser.window.addEventListener('resize', onResize, { passive: true });
+          captureReadingAnchor();
           synchronize();
         } catch (error) {
           detachDocument?.();
@@ -216,6 +238,8 @@ export function createBrowserScrollAdapter({
     dispose() {
       if (disposed) return;
       disposed = true;
+      browser.window.removeEventListener('scroll', captureReadingAnchor);
+      browser.window.removeEventListener('resize', onResize);
       detachDocument?.();
       detachDocument = null;
       trigger?.kill(true);

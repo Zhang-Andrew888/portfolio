@@ -15,9 +15,14 @@ function visit(getDistance: () => number = () => 900, phone = false) {
   let enabled = false;
   let anchorY = 1500;
   let readingAnchor = false;
+  let lastProgress = 0;
+  const scrollListeners = new Set<() => void>();
+  const resizeListeners = new Set<() => void>();
   const calls: string[] = [];
   let config: RouteTriggerConfig | undefined;
   const windowPort = {
+    addEventListener: (event: string, listener: () => void) => (event === 'resize' ? resizeListeners : scrollListeners).add(listener),
+    removeEventListener: (event: string, listener: () => void) => (event === 'resize' ? resizeListeners : scrollListeners).delete(listener),
     innerWidth: 390,
     innerHeight: 844,
     matchMedia: () => ({ matches: phone }),
@@ -41,7 +46,13 @@ function visit(getDistance: () => number = () => 900, phone = false) {
       spacerCount = 1;
       config?.onRefresh();
     },
-    update() { if (enabled) config?.onUpdate(); },
+    update() {
+      const progress = Math.max(0, Math.min(1, (y - start) / (end - start)));
+      if (enabled && progress !== lastProgress) {
+        lastProgress = progress;
+        config?.onUpdate();
+      }
+    },
     disable(revert) {
       calls.push(`disable:${revert}`);
       enabled = false;
@@ -94,9 +105,12 @@ function visit(getDistance: () => number = () => 900, phone = false) {
     get position() { return y; },
     get spacerCount() { return spacerCount; },
     get listenerCount() { return listenerCount; },
-    scrollTo(nextY: number) { y = nextY; trigger.update(); },
+    get scrollListenerCount() { return scrollListeners.size; },
+    scrollTo(nextY: number) { y = nextY; trigger.update(); for (const listener of scrollListeners) listener(); },
     changeBounds(newStart: number, newEnd: number) { nextStart = newStart; nextEnd = newEnd; },
     globalRevert() { spacerCount = 0; },
+    refreshAt(nextY: number) { y = nextY; trigger.refresh(); },
+    resizeAt(nextY: number) { y = nextY; for (const listener of resizeListeners) listener(); },
     anchorAt(nextY: number) { readingAnchor = true; anchorY = nextY; },
   };
 }
@@ -161,6 +175,45 @@ describe('Habitat native-scroll adapter', () => {
     habitat.anchorAt(3040);
     habitat.adapter.refresh();
     expect(habitat.position).toBe(3010);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps a deeper HTML reading position after progress has stopped changing', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.anchorAt(1530);
+    habitat.scrollTo(1500);
+    habitat.scrollTo(4500);
+    habitat.anchorAt(2630);
+    habitat.changeBounds(300, 2300);
+    habitat.adapter.refresh();
+    expect(habitat.position).toBe(5600);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(1);
+    habitat.adapter.dispose();
+    expect(habitat.scrollListenerCount).toBe(0);
+  });
+
+  it('retains the deeper HTML anchor when browser resize anchoring crosses the old tour bounds', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.anchorAt(1530);
+    habitat.scrollTo(4500);
+    habitat.anchorAt(2630);
+    habitat.changeBounds(300, 2300);
+    habitat.resizeAt(1000);
+    expect(habitat.position).toBe(5600);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps the HTML anchor when GSAP reverts the pin before an orientation refresh begins', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.anchorAt(1530);
+    habitat.scrollTo(4500);
+    habitat.anchorAt(2630);
+    habitat.changeBounds(300, 2300);
+    habitat.refreshAt(1000);
+    expect(habitat.position).toBe(5600);
     habitat.adapter.dispose();
   });
 

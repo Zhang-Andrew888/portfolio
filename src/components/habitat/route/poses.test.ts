@@ -4,6 +4,7 @@ import type { HabitatAreaId, StageViewport, WorldPoint } from '../contracts';
 import { FOV, overviewPose } from '../framing';
 import { getHabitatLayout } from '../layout';
 import type { RouteInsets, RoutePose, RouteStopId } from './contracts';
+import { createGuidedRouteCameraPort } from './GuidedRouteCamera';
 import { ROUTE_DEFINITION, ROUTE_STOP_ORDER } from './definition';
 import { routeAreaExtents, routeClearanceHeight, routeControlInsets, sampleRoutePose, steadyRoutePose } from './poses';
 
@@ -49,6 +50,30 @@ function project(pose: RoutePose, size: StageViewport, point: WorldPoint): Vecto
 
 const pose = (size: StageViewport, progress: number, insets?: RouteInsets) =>
   sampleRoutePose(layout, size, progress, insets)!;
+
+describe('measured camera insets', () => {
+  it('uses injected clearance and reframes the same logical point when controls change', () => {
+    let insets = NO_INSETS;
+    let changed = () => {};
+    const applyPose = vi.fn();
+    const unsubscribe = vi.fn();
+    const port = createGuidedRouteCameraPort({
+      layout, viewport: () => SIZES[7], claimCamera: () => () => {}, applyPose,
+      insets: () => insets,
+      subscribeInsets(listener) { changed = listener; return unsubscribe; },
+    });
+    port.apply(0);
+    expect(applyPose).toHaveBeenLastCalledWith(sampleRoutePose(layout, SIZES[7], 0, insets));
+    insets = { top: 64, right: 0, bottom: 76, left: 0 };
+    changed();
+    expect(applyPose).toHaveBeenCalledTimes(2);
+    expect(applyPose).toHaveBeenLastCalledWith(sampleRoutePose(layout, SIZES[7], 0, insets));
+    port.dispose();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    changed();
+    expect(applyPose).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('measured control clearance', () => {
   it('reserves the occupied bottom edge in stage coordinates, including safe offsets', () => {
