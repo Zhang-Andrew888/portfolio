@@ -3,6 +3,29 @@
 A personal portfolio site that shows recruiters and fellow developers who Andrew is, what Andrew has built, and what Andrew loves outside of code.
 The site is themed around guinea pigs, Andrew's spirit animal.
 
+## Precedence during the redesign
+
+The site is being redesigned as one 3D guinea pig cage, the Habitat Stage.
+Where this file disagrees with the approved intent or specs, the approved documents win:
+
+1. [Portfolio redesign intent](docs/intent/portfolio-redesign.md), confirmed December 18, 2026.
+2. [Habitat Stage V1 spec](spec/SPEC-habitat-stage.md) and its task list in `tasks/todo.md`, for the stage's scope, behavior and acceptance.
+3. This file, for everything the two documents above do not change.
+
+Confirmed redesign vocabulary: **Habitat**, the open rectangular cage with Home (front left), The Hay Loft (back left), The Playpen (back right) and Wheek at Me (front right), a clear central floor, both **Day** and **Night**, the **Herd** and each **Piggie**, and every term not listed under "Old presentation" below.
+The audience is chiefly Andrew himself; other Visitors discover the work and personality inside the Habitat.
+
+Old presentation being migrated, still described below until its replacing task lands:
+
+- Six Places with a Plain Label under each, replaced by four areas (The Hutch and The Nest become Home; The Food Bowl is no longer a visible Place).
+- Plain Mode and its handling of the decorative Herd layer; its future role is decided in `content-reveals`.
+- The Resume link and the top navigation, which are not part of the cage and are removed at final redesign integration.
+- Night as a provisional mood; the redesign ships both Day and Night.
+- The decorative Herd island positioned from HTML section rectangles, replaced by the shared Habitat Stage renderer.
+
+Intermediate HTML exception: until `content-reveals` delivers final accessible content access, the existing HTML Places, header, Resume link and JSON content stay in the page unchanged and usable, including without JavaScript or WebGL.
+The closed sets of Projects and Interests and the existing JSON values are not changed by the redesign.
+
 ## Language
 
 **Visitor**:
