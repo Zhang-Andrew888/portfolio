@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
 import { createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
-function visit(getDistance: () => number = () => 900, phone = false) {
+function visit(getDistance: () => number = () => 900, phone = false, flowChange = 0) {
   const controller = createRouteController();
   controller.setMode('guided');
   let y = 240;
@@ -85,12 +85,16 @@ function visit(getDistance: () => number = () => 900, phone = false) {
     controller,
     getDistance,
     environment: { window: windowPort as unknown as Window, document: {
-      elementFromPoint: () => readingAnchor ? {
+      elementFromPoint: (_x: number, sampleY: number) => sampleY === 1 ? {
+        isConnected: true,
+        getBoundingClientRect: () => ({ top: 0 }),
+      } : readingAnchor ? {
         isConnected: true,
         getBoundingClientRect: () => ({ top: anchorY - y }),
       } : null,
     } as unknown as Document },
     documentPort,
+    onDeactivate: () => { anchorY -= flowChange; },
     createTrigger: (settings) => {
       config = settings;
       enabled = true;
@@ -116,6 +120,60 @@ function visit(getDistance: () => number = () => 900, phone = false) {
 }
 
 describe('Habitat native-scroll adapter', () => {
+  it('removes tour spacing on live reduction and freezes the current view', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    habitat.controller.setMode('reduced-motion');
+    expect(habitat.spacerCount).toBe(0);
+    habitat.scrollTo(1000);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.adapter.dispose();
+  });
+
+  it('retains the pin through nested holds until the final reduced-motion release', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    const first = habitat.controller.controls.hold();
+    const last = habitat.controller.controls.hold();
+    habitat.controller.setMode('reduced-motion');
+    first();
+    expect(habitat.spacerCount).toBe(1);
+    last();
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ progress: 0.52, isHeld: false });
+    habitat.adapter.dispose();
+  });
+
+  it('preserves the visible HTML offset when reduction removes pin and stage height', async () => {
+    const habitat = visit(() => 900, false, 1300);
+    await habitat.adapter.activate();
+    habitat.anchorAt(4530);
+    habitat.scrollTo(4500);
+    habitat.controller.setMode('reduced-motion');
+    expect(habitat.position).toBe(3200);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(1);
+    expect(habitat.spacerCount).toBe(0);
+    habitat.controller.controls.hold()();
+    expect(habitat.position).toBe(3200);
+    habitat.adapter.dispose();
+  });
+
+  it('re-arms at the retained static view without autoplay', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    habitat.controller.setMode('reduced-motion');
+    await habitat.adapter.activate();
+    habitat.controller.setMode('guided');
+    expect(habitat.position).toBe(720);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.trigger.update();
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.adapter.dispose();
+  });
+
   it('creates one stage pin and maps document position to clamped, reversible progress', async () => {
     const habitat = visit();
     await habitat.adapter.activate();

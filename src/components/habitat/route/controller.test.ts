@@ -593,6 +593,15 @@ describe('pending mode changes', () => {
     expect(applied).toEqual([]);
   });
 
+  it('does not restart guided document travel when reduction arrives during a hold', () => {
+    const { controller, controls, events } = setup();
+    const release = controls.hold();
+    controller.setMode('reduced-motion');
+    events.length = 0;
+    release();
+    expect(events).toEqual(['restore']);
+  });
+
   it('applies the latest pending mode, and drops one that was reverted', () => {
     const { controller, controls, applied } = setup();
     const release = controls.hold();

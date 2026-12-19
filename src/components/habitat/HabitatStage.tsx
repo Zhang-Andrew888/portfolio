@@ -10,6 +10,7 @@ import { useHabitatPresentation } from './useHabitatPresentation';
 import { createRouteController } from './route/controller';
 import { RouteProvider } from './route/RouteContext';
 import { createBrowserScrollAdapter } from './route/scroll';
+import { createBrowserDocumentPort } from './route/scrollLock';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
 const HabitatScene = lazy(() => import('./HabitatScene'));
@@ -74,24 +75,41 @@ export default function HabitatStage() {
     [],
   );
 
+  const reducedMotion = useRef(presentation.reducedMotion);
+  reducedMotion.current = presentation.reducedMotion;
+  useEffect(() => {
+    if (presentation.reducedMotion) controller.setMode('reduced-motion');
+    else if (controller.controls.getSnapshot().isHeld && controller.controls.getSnapshot().mode === 'guided') {
+      controller.setMode('guided');
+    }
+    window.dispatchEvent(new Event('scroll'));
+  }, [controller, presentation.reducedMotion]);
+
   useEffect(() => {
     const element = stage.current;
-    if (!element || status.kind !== 'ready' || !cameraReady || presentation.reducedMotion || routeFailed) {
-      if (presentation.reducedMotion && status.kind === 'ready') controller.setMode('reduced-motion');
+    if (!element || status.kind !== 'ready' || !cameraReady || routeFailed) {
       return;
     }
 
+    const detachStaticDocument = controller.attachDocument(createBrowserDocumentPort({ window, document }));
     let disposed = false;
     let adapter: ReturnType<typeof createBrowserScrollAdapter> | null = null;
+    let starting = false;
     const start = async () => {
+      starting = true;
       // Import before changing the finite stage's height: loading must never create an empty tour.
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
-      if (disposed) return;
+      if (disposed || reducedMotion.current) { starting = false; return; }
       gsap.registerPlugin(ScrollTrigger);
-      controller.setMode('guided');
+      adapter?.dispose();
+      if (controller.controls.getSnapshot().mode === 'inactive') controller.setMode('guided');
       adapter = createBrowserScrollAdapter({
         stage: element,
         controller,
+        onDeactivate() {
+          element.removeAttribute('data-tour-active');
+          if (!element.querySelector('.habitat-tour-guide')?.contains(document.activeElement)) setTourReady(false);
+        },
         getDistance: () => window.innerHeight * (window.innerWidth < 768 ? 5 : 6),
         createTrigger(config) {
           element.dataset.tourActive = 'true';
@@ -99,11 +117,16 @@ export default function HabitatStage() {
         },
       });
       await adapter.activate();
-      if (!disposed) setTourReady(true);
+      starting = false;
+      if (!disposed && !reducedMotion.current) {
+        controller.setMode('guided');
+        setTourReady(true);
+      } else controller.setMode('reduced-motion');
     };
     const maybeStart = () => {
-      if (adapter || element.getBoundingClientRect().bottom < 0) return;
-      window.removeEventListener('scroll', maybeStart);
+      if (starting || reducedMotion.current || controller.controls.getSnapshot().isHeld ||
+        controller.controls.getSnapshot().mode === 'guided' || element.getBoundingClientRect().bottom <= 0 ||
+        document.getElementById('portfolio-content')?.contains(document.activeElement)) return;
       void start().catch(() => {
         if (disposed) return;
         adapter?.dispose();
@@ -119,10 +142,11 @@ export default function HabitatStage() {
       window.removeEventListener('scroll', maybeStart);
       setTourReady(false);
       adapter?.dispose();
+      detachStaticDocument();
       element.removeAttribute('data-tour-active');
       controller.setMode('inactive');
     };
-  }, [cameraReady, controller, presentation.reducedMotion, routeFailed, status.kind]);
+  }, [cameraReady, controller, routeFailed, status.kind]);
 
   return (
     <RouteProvider controls={controller.controls}>
