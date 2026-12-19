@@ -67,3 +67,43 @@ export interface RouteInsets {
 
 /** Where the camera sits and what it looks at. Up is always world +Y, so a pose can never roll. */
 export type RoutePose = OverviewPose;
+
+/** What the controller needs of the scene: apply the camera view for a logical progress. Never called once the controller is disposed or detached. */
+export interface RouteCameraPort {
+  apply(progress: number): void;
+}
+
+/** A document lock the controller holds on behalf of every outstanding hold. */
+export interface RouteDocumentLock {
+  /** Gives the document back: styles and the saved scroll position. Runs before the camera pose is reapplied. */
+  restore(): void;
+  /** Lets scroll-driven updates run again, without resetting progress. Runs after the pose is reapplied. Skipped on disposal. */
+  resume(): void;
+}
+
+/** What the controller needs of the document: freeze it and hand back a way to undo that. May throw, and then nothing is held. */
+export interface RouteDocumentPort {
+  lock(): RouteDocumentLock;
+}
+
+export interface RouteControllerOptions {
+  /** Called with contained scene/document adapter failures or a throwing listener. Adapter failures deactivate the route. */
+  readonly onFault?: (error: unknown) => void;
+}
+
+/**
+ * Owns the route's mode, logical progress, holds and ports. `controls` is the only part meant for panels and other consumers;
+ * the rest belongs to the host, scroll and camera adapters.
+ */
+export interface RouteController {
+  readonly controls: RouteControls;
+  /** Returns an idempotent detach. A guided route shows its current progress as soon as a camera attaches. */
+  attachCamera(port: RouteCameraPort): () => void;
+  attachDocument(port: RouteDocumentPort): () => void;
+  /** `inactive` applies at once and drops every hold. Switching between `guided` and `reduced-motion` waits for the final release. */
+  setMode(mode: RouteMode): void;
+  /** Ignored unless guided and not held. Throws for a non-finite value. */
+  setProgress(progress: number): void;
+  /** Drops every hold without touching the scene, invalidates outstanding releases and ignores everything after. Idempotent. */
+  dispose(): void;
+}
