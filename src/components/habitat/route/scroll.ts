@@ -56,7 +56,7 @@ export function createBrowserScrollAdapter({
 }: BrowserScrollOptions) {
   let trigger: RouteTriggerPort | null = null;
   let detachDocument: (() => void) | null = null;
-  let activation: Promise<void> | null = null;
+  let activation: Promise<boolean> | null = null;
   let disposed = false;
   let suspended = false;
   let lastDistance = 0;
@@ -196,11 +196,13 @@ export function createBrowserScrollAdapter({
   }
 
   return {
-    activate(): Promise<void> {
-      if (disposed || trigger || controller.controls.getSnapshot().isHeld) return Promise.resolve();
+    /** True only when a trigger is available; a deferred activation must not enter guided mode. */
+    activate(): Promise<boolean> {
+      if (disposed || controller.controls.getSnapshot().isHeld) return Promise.resolve(false);
+      if (trigger) return Promise.resolve(true);
       if (activation) return activation;
       if (controller.controls.getSnapshot().mode === 'reduced-motion' && !canActivateRoute(stage, browser.document)) {
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       activation = (async () => {
         const initialDistance = getDistance();
@@ -220,9 +222,10 @@ export function createBrowserScrollAdapter({
           onRefreshInit: beforeRefresh,
           onRefresh: afterRefresh,
         });
-        if (disposed) {
+        if (disposed || controller.controls.getSnapshot().isHeld) {
           created.kill(true);
-          return;
+          if (!disposed) onDeactivate?.();
+          return false;
         }
         trigger = created;
         try {
@@ -267,6 +270,7 @@ export function createBrowserScrollAdapter({
           browser.window.addEventListener('resize', onResize, { passive: true });
           captureReadingAnchor();
           synchronize();
+          return true;
         } catch (error) {
           detachDocument?.();
           detachDocument = null;

@@ -75,9 +75,11 @@ export default function HabitatStage() {
     [],
   );
 
+  const routeLive = useRef(false);
   const reducedMotion = useRef(presentation.reducedMotion);
   reducedMotion.current = presentation.reducedMotion;
   useEffect(() => {
+    if (!routeLive.current) return;
     if (presentation.reducedMotion) controller.setMode('reduced-motion');
     else if (controller.controls.getSnapshot().isHeld && controller.controls.getSnapshot().mode === 'guided') {
       controller.setMode('guided');
@@ -92,6 +94,8 @@ export default function HabitatStage() {
     }
 
     const detachStaticDocument = controller.attachDocument(createBrowserDocumentPort({ window, document }));
+    routeLive.current = true;
+    if (reducedMotion.current) controller.setMode('reduced-motion');
     let disposed = false;
     let adapter: ReturnType<typeof createBrowserScrollAdapter> | null = null;
     let starting = false;
@@ -99,7 +103,7 @@ export default function HabitatStage() {
       starting = true;
       // Import before changing the finite stage's height: loading must never create an empty tour.
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
-      if (disposed || reducedMotion.current || !canActivateRoute(element, document)) { starting = false; return; }
+      if (disposed || reducedMotion.current || controller.controls.getSnapshot().isHeld || !canActivateRoute(element, document)) { starting = false; return; }
       gsap.registerPlugin(ScrollTrigger);
       adapter?.dispose();
       if (controller.controls.getSnapshot().mode === 'inactive') controller.setMode('guided');
@@ -116,9 +120,10 @@ export default function HabitatStage() {
           return ScrollTrigger.create(config);
         },
       });
-      await adapter.activate();
+      const activated = await adapter.activate();
       starting = false;
-      if (!disposed && !reducedMotion.current) {
+      if (disposed) return;
+      if (activated && !reducedMotion.current) {
         controller.setMode('guided');
         setTourReady(true);
       } else controller.setMode('reduced-motion');
@@ -138,6 +143,7 @@ export default function HabitatStage() {
     maybeStart();
     return () => {
       disposed = true;
+      routeLive.current = false;
       window.removeEventListener('scroll', maybeStart);
       setTourReady(false);
       adapter?.dispose();

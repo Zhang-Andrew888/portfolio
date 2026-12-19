@@ -214,6 +214,58 @@ describe('Habitat native-scroll adapter', () => {
     habitat.adapter.dispose();
   });
 
+  it('reports deferred activation during a reduced-motion hold and retries after release', async () => {
+    const habitat = visit();
+    habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(200);
+    const release = habitat.controller.controls.hold();
+    const activate = async () => {
+      if (await habitat.adapter.activate()) habitat.controller.setMode('guided');
+    };
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    await activate();
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ mode: 'reduced-motion', isHeld: true });
+    expect(habitat.calls).not.toContain('restore');
+    release();
+    expect(habitat.controller.controls.getSnapshot().mode).toBe('reduced-motion');
+    await activate();
+    expect(habitat.spacerCount).toBe(1);
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ mode: 'guided', isHeld: false, progress: 0 });
+    habitat.scrollTo(700);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.5);
+    habitat.adapter.dispose();
+  });
+
+  it('retains a reduced-motion hold acquired while trigger creation is pending', async () => {
+    const habitat = visit();
+    habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(200);
+    let finish!: (trigger: RouteTriggerPort) => void;
+    const pending = new Promise<RouteTriggerPort>((resolve) => { finish = resolve; });
+    const adapter = createBrowserScrollAdapter({
+      stage: habitat.stage,
+      controller: habitat.controller,
+      getDistance: () => 900,
+      environment: { window: habitat.windowPort as unknown as Window, document: habitat.focus as unknown as Document },
+      documentPort: habitat.documentPort,
+      createTrigger: () => pending,
+    });
+    const activation = adapter.activate();
+    const release = habitat.controller.controls.hold();
+    finish(habitat.trigger);
+    await expect(activation).resolves.toBe(false);
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ mode: 'reduced-motion', isHeld: true });
+    expect(habitat.calls).not.toContain('restore');
+    release();
+    expect(habitat.calls.filter((call) => call === 'restore')).toHaveLength(1);
+    await expect(adapter.activate()).resolves.toBe(true);
+    habitat.controller.setMode('guided');
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ mode: 'guided', isHeld: false });
+    adapter.dispose();
+    habitat.adapter.dispose();
+  });
+
   it('re-arms after returning to the tour start without scrolling or autoplay', async () => {
     const habitat = visit();
     await habitat.adapter.activate();
