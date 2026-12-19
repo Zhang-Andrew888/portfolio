@@ -246,6 +246,62 @@ describe('holds', () => {
     expect(events).toEqual(['lock', 'restore', 'apply:0.5', 'resume']);
   });
 
+  it('keeps attempted progress blocked during document restoration', () => {
+    const { controller, controls, applied } = setup();
+    controller.setProgress(0.5);
+    const detach = controller.attachDocument({
+      lock: () => ({
+        restore: () => controller.setProgress(0.9),
+        resume() {},
+      }),
+    });
+    const release = controls.hold();
+    applied.length = 0;
+    release();
+    expect(controls.getSnapshot().progress).toBe(0.5);
+    expect(applied).toEqual([0.5]);
+    detach();
+  });
+
+  it('does not resume scroll updates when restoring the saved camera pose fails', () => {
+    const { controller, controls, events, onFault } = setup();
+    const boom = new Error('camera restore failed');
+    let cameraWrites = 0;
+    controller.attachCamera({ apply: () => {
+      cameraWrites += 1;
+      if (cameraWrites > 1) throw boom;
+    } });
+    controller.setProgress(0.5);
+    controller.attachDocument({
+      lock: () => ({ restore() {}, resume: () => events.push('resume') }),
+    });
+    const release = controls.hold();
+    release();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0.5, isHeld: false });
+    expect(events).not.toContain('resume');
+    expect(onFault).toHaveBeenCalledWith(boom);
+  });
+
+  it('does not resume scroll updates when a fault handler disposes during camera restoration', () => {
+    const events: string[] = [];
+    const boom = new Error('camera restore failed');
+    const controller = createRouteController({ onFault: () => controller.dispose() });
+    let cameraWrites = 0;
+    controller.attachCamera({ apply: () => {
+      cameraWrites += 1;
+      if (cameraWrites > 1) throw boom;
+    } });
+    controller.attachDocument({
+      lock: () => ({ restore() {}, resume: () => events.push('resume') }),
+    });
+    controller.setMode('guided');
+    controller.setProgress(0.5);
+    const release = controller.controls.hold();
+    release();
+    expect(controller.controls.getSnapshot()).toMatchObject({ mode: 'inactive', isHeld: false });
+    expect(events).not.toContain('resume');
+  });
+
   it('counts nested holds and resumes only on the final release', () => {
     const { controls, events, openLocks } = setup();
     const first = controls.hold();

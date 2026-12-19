@@ -31,6 +31,8 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   let document: RouteDocumentPort | null = null;
   let lock: RouteDocumentLock | null = null;
   let holdCount = 0;
+  let restoring = false;
+  let savedProgress: number | null = null;
   /** Bumped whenever holds are dropped wholesale, so releases handed out earlier can no longer count. */
   let holdEpoch = 0;
   /** A guided / reduced-motion change that arrived during a hold and waits for the final release. */
@@ -39,7 +41,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   let snapshot: RouteSnapshot = createSnapshot();
 
   function createSnapshot(): RouteSnapshot {
-    return Object.freeze({ mode, progress, stop: nearestStop(progress), isHeld: holdCount > 0 });
+    return Object.freeze({ mode, progress, stop: nearestStop(progress), isHeld: holdCount > 0 || restoring });
   }
 
   function contain(action: () => void) {
@@ -70,6 +72,8 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   function dropHolds() {
     holdEpoch += 1;
     holdCount = 0;
+    restoring = false;
+    savedProgress = null;
     pendingMode = null;
     const dropped = lock;
     lock = null;
@@ -98,13 +102,20 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   function finishHold() {
     const finished = lock;
     lock = null;
+    const point = savedProgress ?? progress;
+    const epoch = holdEpoch;
+    restoring = true;
     if (finished) contain(() => finished.restore());
     if (pendingMode) {
       mode = pendingMode;
       pendingMode = null;
     }
-    if (mode === 'guided') show(progress);
-    if (finished) contain(() => finished.resume());
+    progress = point;
+    const cameraRestored = mode !== 'guided' || show(point);
+    const stillCurrent = !disposed && epoch === holdEpoch;
+    if (finished && cameraRestored && stillCurrent) contain(() => finished.resume());
+    restoring = false;
+    savedProgress = null;
     publish();
   }
 
@@ -118,6 +129,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
         return noop;
       }
     }
+    if (holdCount === 0) savedProgress = progress;
     holdCount += 1;
     const epoch = holdEpoch;
     let released = false;
@@ -190,7 +202,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
 
     setProgress(next) {
       const value = normalizeProgress(next);
-      if (disposed || mode !== 'guided' || holdCount > 0 || value === progress) return;
+      if (disposed || mode !== 'guided' || holdCount > 0 || restoring || value === progress) return;
       progress = value;
       show(progress);
       publish();
