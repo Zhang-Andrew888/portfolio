@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { readPageLighting } from '../herd/lighting';
-import { watchContextLoss } from './contracts';
+import type { PresentationState } from '../../scripts/habitat-presentation';
+import { watchContextLoss, type HabitatLayout } from './contracts';
 import { FOV } from './framing';
 import HabitatBlockout from './HabitatBlockout';
 import { HabitatStageContext } from './HabitatStageContext';
 import { getHabitatLayout } from './layout';
-import OverviewCamera from './OverviewCamera';
+import OverviewCamera, { useStageFraming } from './OverviewCamera';
 
 // Scene children compose beneath the stage through these, never through the scene's meshes.
 export { HabitatObject, useHabitatStage } from './HabitatStageContext';
@@ -47,21 +48,41 @@ interface SceneCallbacks {
 }
 
 /**
- * The Habitat Stage's only canvas. It draws on demand, so a still scene costs nothing between
- * changes. Errors thrown while the renderer starts or draws reach the stage's error boundary.
+ * Publishes the layout and a presentation snapshot (mood, reduced motion, viewport) to scene children.
+ * The snapshot is replaced when one of them changes and is stable otherwise, so consumers redraw only for a reason.
  */
-export default function HabitatScene({ onReady, onContextLost }: SceneCallbacks) {
-  const layout = getHabitatLayout();
-  const [lighting, setLighting] = useState(readPageLighting);
+function StageProvider({
+  layout,
+  presentation,
+  children,
+}: {
+  layout: HabitatLayout;
+  presentation: PresentationState;
+  children: ReactNode;
+}) {
+  const framing = useStageFraming();
+  const viewport = useSyncExternalStore(framing.subscribe, framing.viewport);
+  const { mood, reducedMotion } = presentation;
+  const value = useMemo(
+    () => ({ layout, presentation: { mood, reducedMotion, viewport } }),
+    [layout, mood, reducedMotion, viewport],
+  );
+  return <HabitatStageContext.Provider value={value}>{children}</HabitatStageContext.Provider>;
+}
 
-  useEffect(() => {
-    const observer = new MutationObserver(() => setLighting(readPageLighting()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-mood'],
-    });
-    return () => observer.disconnect();
-  }, []);
+/**
+ * The Habitat Stage's only canvas. It draws on demand, so a still scene costs nothing between
+ * changes. A mood change updates the lights in place and redraws: the renderer, camera and objects
+ * are never recreated. Errors thrown while the renderer starts or draws reach the stage's error boundary.
+ */
+export default function HabitatScene({
+  onReady,
+  onContextLost,
+  presentation,
+}: SceneCallbacks & { presentation: PresentationState }) {
+  const layout = getHabitatLayout();
+  // The page's mood has already been applied to the lighting tokens by the time the stage hears of it.
+  const lighting = useMemo(readPageLighting, [presentation.mood]);
 
   return (
     <Canvas
@@ -76,11 +97,11 @@ export default function HabitatScene({ onReady, onContextLost }: SceneCallbacks)
     >
       <OverviewCamera layout={layout}>
         <SceneSignals onReady={onReady} onContextLost={onContextLost} />
-        <hemisphereLight args={[lighting.sky, lighting.ground, lighting.ambientIntensity]} />
+        <hemisphereLight color={lighting.sky} groundColor={lighting.ground} intensity={lighting.ambientIntensity} />
         <directionalLight color={lighting.key} intensity={lighting.keyIntensity} position={[2, 4, 3]} />
-        <HabitatStageContext.Provider value={{ layout }}>
+        <StageProvider layout={layout} presentation={presentation}>
           <HabitatBlockout layout={layout} />
-        </HabitatStageContext.Provider>
+        </StageProvider>
       </OverviewCamera>
     </Canvas>
   );

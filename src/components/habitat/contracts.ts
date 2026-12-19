@@ -1,3 +1,5 @@
+import type { PresentationState } from '../../scripts/habitat-presentation';
+
 /** Why the 3D stage is unavailable. The portfolio's HTML works whatever the reason. */
 export type FallbackReason = 'unsupported' | 'initialization-failed' | 'context-lost';
 
@@ -105,6 +107,20 @@ export interface HabitatLayout {
 export interface StageViewport {
   width: number;
   height: number;
+}
+
+/**
+ * What consumers read about presentation: the one effective mood, the live reduced-motion setting and
+ * the stage's viewport (null before the first usable one). A new snapshot is published on any change.
+ */
+export interface StagePresentation extends PresentationState {
+  readonly viewport: StageViewport | null;
+}
+
+/** What the stage provides to scene children: the shared layout and the presentation snapshot. */
+export interface HabitatStageValue {
+  readonly layout: HabitatLayout;
+  readonly presentation: StagePresentation;
 }
 
 /** Where the camera sits and what it looks at. */
