@@ -37,7 +37,7 @@ const HALF_WIDTH = WIDTH / 2;
 const HALF_DEPTH = DEPTH / 2;
 const CORRIDOR_HALF = 1.2;
 const WALL_INSET = 0.05;
-const FIXED_IDS = ['home:portrait', 'home:notebook', 'contact:mailbox'] as const;
+const FIXED_IDS = ['home:hideaway', 'home:portrait', 'home:notebook', 'contact:mailbox'] as const;
 
 const CORRIDOR: HabitatLayout['corridor'] = [
   { minX: -CORRIDOR_HALF, maxX: CORRIDOR_HALF, minZ: -HALF_DEPTH, maxZ: HALF_DEPTH },
@@ -99,8 +99,16 @@ export function createHabitatLayout(content: HabitatContent): HabitatLayout {
     footprint: Footprint | null = null,
   ) => objects.push({ id, area, label, rest: { position, rotationY }, footprint });
 
-  // Home, front-left: portrait and postcards hang on the left wall, the notebook sits in the corner.
+  // Home, front-left: a hideaway facing the front, portrait and postcards on the left wall, the notebook in the corner.
   const [homeX, homeZ] = centre(areas.home.bounds);
+  // The footprint takes in the entrance sign standing beside the doorway.
+  const [hideX, hideZ] = [homeX, homeZ - 0.15];
+  add('home:hideaway', 'home', 'Hideaway', [hideX, 0, hideZ], 0, {
+    minX: hideX - 1.1,
+    maxX: hideX + 2.1,
+    minZ: hideZ - 0.7,
+    maxZ: hideZ + 1.1,
+  });
   const leftWall = -HALF_WIDTH + WALL_INSET;
   add('home:portrait', 'home', 'Portrait', [leftWall, 1.8, homeZ + 0.9], Math.PI / 2);
   add('home:notebook', 'home', 'Notebook', [homeX - 1.7, 0.05, HALF_DEPTH - 0.5], 0, square(homeX - 1.7, HALF_DEPTH - 0.5, 0.6, 0.5));

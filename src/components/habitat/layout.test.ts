@@ -75,6 +75,36 @@ describe('the Habitat layout bindings', () => {
   });
 });
 
+describe('the Home blockout bindings', () => {
+  const home = layout.objects.filter((object) => object.area === 'home');
+
+  it('reserves a front-left hideaway whose entrance faces the front, clear of the corridor', () => {
+    const hideaway = getHabitatObject(layout, 'home:hideaway');
+    expect(hideaway.area).toBe('home');
+    expect(hideaway.rest.rotationY).toBe(0);
+    expect(hideaway.footprint).not.toBeNull();
+    expect(hideaway.rest.position[0]).toBeLessThan(0);
+    expect(hideaway.rest.position[2]).toBeGreaterThan(0);
+  });
+
+  it('holds the portrait, the notebook, the hideaway and one postcard per experience entry', () => {
+    const postcards = home.filter((object) => object.id.startsWith('experience:'));
+    expect(postcards.map((object) => object.label)).toEqual(
+      aboutData.experience.map((entry) => `${entry.role}, ${entry.organization}`),
+    );
+    for (const fixed of ['home:portrait', 'home:notebook', 'home:hideaway']) {
+      expect(home.map((object) => object.id)).toContain(fixed);
+    }
+  });
+
+  it('keeps the hideaway off the notebook', () => {
+    const hideaway = getHabitatObject(layout, 'home:hideaway').footprint;
+    const notebook = getHabitatObject(layout, 'home:notebook').footprint;
+    if (!hideaway || !notebook) throw new Error('expected footprints');
+    expect(overlap(hideaway, notebook)).toBe(false);
+  });
+});
+
 describe('the Habitat layout space', () => {
   it('puts each area anchor in its own quadrant, inside the cage', () => {
     for (const id of AREAS) {
