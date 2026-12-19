@@ -87,7 +87,7 @@ export interface RouteDocumentPort {
 }
 
 export interface RouteControllerOptions {
-  /** Called with errors the controller contains: a failed scene write or document restore, or a throwing listener. */
+  /** Called with contained scene/document adapter failures or a throwing listener. Adapter failures deactivate the route. */
   readonly onFault?: (error: unknown) => void;
 }
 

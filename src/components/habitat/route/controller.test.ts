@@ -301,40 +301,50 @@ describe('holds', () => {
   it('does not resume scroll updates when restoring the saved camera pose fails', () => {
     const { controller, controls, events, onFault } = setup();
     const boom = new Error('camera restore failed');
-    let cameraWrites = 0;
+    let failCameraWrite = false;
     controller.attachCamera({ apply: () => {
-      cameraWrites += 1;
-      if (cameraWrites > 1) throw boom;
+      if (failCameraWrite) throw boom;
     } });
     controller.setProgress(0.5);
-    controller.attachDocument({
-      lock: () => ({ restore() {}, resume: () => events.push('resume') }),
-    });
     const release = controls.hold();
+    expect(controls.getSnapshot().isHeld).toBe(true);
+    expect(events).toContain('lock');
+    failCameraWrite = true;
     release();
+    expect(events).toContain('restore');
     expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0.5, isHeld: false });
     expect(events).not.toContain('resume');
     expect(onFault).toHaveBeenCalledWith(boom);
+    release();
+    controller.setProgress(0.8);
+    expect(controls.getSnapshot().progress).toBe(0.5);
   });
 
   it('does not resume scroll updates when a fault handler disposes during camera restoration', () => {
     const events: string[] = [];
     const boom = new Error('camera restore failed');
     const controller = createRouteController({ onFault: () => controller.dispose() });
-    let cameraWrites = 0;
+    let failCameraWrite = false;
     controller.attachCamera({ apply: () => {
-      cameraWrites += 1;
-      if (cameraWrites > 1) throw boom;
+      if (failCameraWrite) throw boom;
     } });
     controller.attachDocument({
-      lock: () => ({ restore() {}, resume: () => events.push('resume') }),
+      lock: () => {
+        events.push('lock');
+        return { restore: () => events.push('restore'), resume: () => events.push('resume') };
+      },
     });
     controller.setMode('guided');
     controller.setProgress(0.5);
     const release = controller.controls.hold();
+    expect(controller.controls.getSnapshot().isHeld).toBe(true);
+    expect(events).toContain('lock');
+    failCameraWrite = true;
     release();
+    expect(events).toContain('restore');
     expect(controller.controls.getSnapshot()).toMatchObject({ mode: 'inactive', isHeld: false });
     expect(events).not.toContain('resume');
+    release();
   });
 
   it('counts nested holds and resumes only on the final release', () => {
@@ -421,11 +431,13 @@ describe('holds', () => {
     expect(controller.controls.getSnapshot().isHeld).toBe(false);
   });
 
-  it('holds nothing when locking the document fails, and reports why', () => {
-    const { controller, controls, onFault } = setup();
+  it('goes inactive when locking the document fails, until explicitly reactivated', () => {
+    const { controller, controls, onFault, applied } = setup();
     const boom = new Error('no lock');
+    let lockAttempts = 0;
     controller.attachDocument({
       lock: () => {
+        lockAttempts += 1;
         throw boom;
       },
     });
@@ -434,24 +446,88 @@ describe('holds', () => {
     expect(onFault).toHaveBeenCalledWith(boom);
     release();
     controller.setProgress(0.3);
+    controls.hold()();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0, isHeld: false });
+    expect(applied).toEqual([]);
+    expect(lockAttempts).toBe(1);
+    controller.setMode('guided');
+    controller.setProgress(0.3);
     expect(controls.getSnapshot().progress).toBe(0.3);
   });
 
-  it('still ends the hold and resumes when restoring the document throws', () => {
+  it('goes inactive and skips camera restoration and scroll resume when document restoration throws', () => {
+    const { controller, controls, onFault, events, applied } = setup();
+    const boom = new Error('restore failed');
+    let lockAttempts = 0;
+    controller.attachDocument({
+      lock: () => {
+        lockAttempts += 1;
+        return {
+          restore: () => { throw boom; },
+          resume: () => events.push('resume'),
+        };
+      },
+    });
+    controller.setProgress(0.5);
+    applied.length = 0;
+    events.length = 0;
+    const release = controls.hold();
+    release();
+    const writesAfterFailure = applied.length;
+    controller.setProgress(0.8);
+    controls.hold()();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0.5, isHeld: false });
+    expect(applied).toHaveLength(writesAfterFailure);
+    expect(lockAttempts).toBe(1);
+    expect(controls.getSnapshot().isHeld).toBe(false);
+    expect(onFault).toHaveBeenCalledWith(boom);
+    expect(events).not.toContain('resume');
+    expect(events).not.toContain('apply:0.5');
+  });
+
+  it('invalidates nested releases and publishes inactive when document restoration fails', () => {
     const { controller, controls, onFault, events } = setup();
     const boom = new Error('restore failed');
     controller.attachDocument({
-      lock: () => ({
-        restore: () => {
-          throw boom;
-        },
-        resume: () => events.push('resume'),
-      }),
+      lock: () => ({ restore: () => { throw boom; }, resume: () => events.push('resume') }),
     });
+    const listener = vi.fn();
+    controls.subscribe(listener);
+    const first = controls.hold();
+    const second = controls.hold();
+    first();
+    second();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', isHeld: false });
+    expect(listener).toHaveBeenCalledTimes(2);
+    const notifications = listener.mock.calls.length;
+    first();
+    second();
     controls.hold()();
-    expect(controls.getSnapshot().isHeld).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(notifications);
+    expect(events).not.toContain('resume');
     expect(onFault).toHaveBeenCalledWith(boom);
-    expect(events).toContain('resume');
+  });
+
+  it('goes inactive when resuming document updates throws', () => {
+    const { controller, controls, onFault, events, applied } = setup();
+    const boom = new Error('resume failed');
+    let lockAttempts = 0;
+    controller.attachDocument({
+      lock: () => {
+        lockAttempts += 1;
+        return { restore: () => events.push('restore'), resume: () => { throw boom; } };
+      },
+    });
+    const release = controls.hold();
+    expect(controls.getSnapshot().isHeld).toBe(true);
+    release();
+    const writesAfterFailure = applied.length;
+    controller.setProgress(0.8);
+    controls.hold()();
+    expect(controls.getSnapshot().mode).toBe('inactive');
+    expect(applied).toHaveLength(writesAfterFailure);
+    expect(lockAttempts).toBe(1);
+    expect(onFault).toHaveBeenCalledWith(boom);
   });
 
   it('restores an active lock when the document port is detached', () => {
@@ -465,6 +541,21 @@ describe('holds', () => {
     expect(events).toContain('own-restore');
     expect(events).not.toContain('own-resume');
     expect(openLocks()).toBe(0);
+  });
+
+  it('goes inactive if detaching the document fails to restore its lock', () => {
+    const { controller, controls, onFault, applied } = setup();
+    const boom = new Error('detach restore failed');
+    const detach = controller.attachDocument({
+      lock: () => ({ restore: () => { throw boom; }, resume() {} }),
+    });
+    const release = controls.hold();
+    detach();
+    release();
+    controller.setProgress(0.7);
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0, isHeld: false });
+    expect(applied).toEqual([]);
+    expect(onFault).toHaveBeenCalledWith(boom);
   });
 });
 

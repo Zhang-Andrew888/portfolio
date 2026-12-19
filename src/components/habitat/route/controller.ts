@@ -88,11 +88,12 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
     }
   }
 
-  /** A scene write failed: the route can no longer be trusted, so let go of everything and leave the HTML alone. */
+  /** An adapter failed: the route can no longer be trusted, so let go of everything and leave the HTML alone. */
   function fail(error: unknown) {
     mode = 'inactive';
     dropHolds();
     onFault?.(error);
+    if (!restoring) publish();
   }
 
   /** Returns whether the scene accepted the write. */
@@ -113,15 +114,37 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
     const point = savedProgress ?? progress;
     const epoch = holdEpoch;
     restoring = true;
-    if (finished) contain(() => finished.restore());
+    if (finished) {
+      try {
+        finished.restore();
+      } catch (error) {
+        fail(error);
+        restoring = false;
+        savedProgress = null;
+        publish();
+        return;
+      }
+    }
+    if (disposed || epoch !== holdEpoch || mode === 'inactive') {
+      restoring = false;
+      savedProgress = null;
+      publish();
+      return;
+    }
     if (pendingMode) {
       mode = pendingMode;
       pendingMode = null;
     }
     progress = point;
     const cameraRestored = mode !== 'guided' || show(point);
-    const stillCurrent = !disposed && epoch === holdEpoch;
-    if (finished && cameraRestored && stillCurrent) contain(() => finished.resume());
+    const stillCurrent = !disposed && epoch === holdEpoch && mode !== 'inactive';
+    if (finished && cameraRestored && stillCurrent) {
+      try {
+        finished.resume();
+      } catch (error) {
+        fail(error);
+      }
+    }
     restoring = false;
     savedProgress = null;
     publish();
@@ -149,11 +172,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
         }
         lock = acquired;
       } catch (error) {
-        if (!disposed && epoch === holdEpoch) {
-          holdCount = 0;
-          savedProgress = null;
-        }
-        onFault?.(error);
+        if (!disposed && epoch === holdEpoch) fail(error);
         return noop;
       }
     }
@@ -202,7 +221,13 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
         document = null;
         const detached = lock;
         lock = null;
-        if (detached) contain(() => detached.restore());
+        if (detached) {
+          try {
+            detached.restore();
+          } catch (error) {
+            fail(error);
+          }
+        }
       };
     },
 
