@@ -1,7 +1,5 @@
 ---
 import {
-  MOOD_STORAGE_KEY,
-  MOOD_TOGGLE_LABEL,
   NAV_LABEL,
   NAV_MENU_LABEL,
   PLAIN_STORAGE_KEY,
@@ -42,23 +40,6 @@ const navLinks = PLACES.flatMap((place) =>
     <a class="header-control" href={RESUME_HREF} type="application/pdf">{RESUME_LABEL}</a>
     <button type="button" class="header-control" aria-pressed="false" data-plain-toggle>
       {PLAIN_TOGGLE_LABEL}
-    </button>
-    <button type="button" class="header-control" aria-pressed="false" data-mood-toggle>
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path class="mood-icon-moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
-      </svg>
-      <span>{MOOD_TOGGLE_LABEL}</span>
     </button>
   </div>
 </header>
@@ -110,40 +91,6 @@ const navLinks = PLACES.flatMap((place) =>
     });
     document.addEventListener('click', function (event) {
       if (!list.hidden && !header.contains(event.target)) setOpen(false);
-    });
-  })();
-</script>
-
-<script is:inline define:vars={{ storageKey: MOOD_STORAGE_KEY }}>
-  (function () {
-    const root = document.documentElement;
-    const toggle = document.querySelector('[data-mood-toggle]');
-    if (!toggle) return;
-    function sync() {
-      toggle.setAttribute('aria-pressed', String(root.dataset.mood === 'night'));
-    }
-    sync();
-    toggle.addEventListener('click', function () {
-      const next = root.dataset.mood === 'night' ? 'day' : 'night';
-      root.dataset.mood = next;
-      sync();
-      try {
-        localStorage.setItem(storageKey, next);
-      } catch {
-        /* storage unavailable: the choice lasts for this page view only */
-      }
-    });
-    const system = window.matchMedia('(prefers-color-scheme: dark)');
-    system.addEventListener('change', (event) => {
-      let stored = null;
-      try {
-        stored = localStorage.getItem(storageKey);
-      } catch {
-        /* storage unavailable */
-      }
-      if (stored === 'day' || stored === 'night') return;
-      root.dataset.mood = event.matches ? 'night' : 'day';
-      sync();
     });
   })();
 </script>
