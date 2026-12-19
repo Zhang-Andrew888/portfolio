@@ -1,6 +1,7 @@
 import type { Footprint, HabitatLayout } from './contracts';
 import { BEDDING, CORRIDOR_FLOOR, WOOD } from './HabitatStageContext';
 import HomeBlockout from './HomeBlockout';
+import ProjectLoftBlockout from './ProjectLoftBlockout';
 
 function Slab({ bounds, y, height, color }: { bounds: Footprint; y: number; height: number; color: string }) {
   return (
@@ -42,6 +43,7 @@ export default function HabitatBlockout({ layout }: { layout: HabitatLayout }) {
     <group>
       <Cage layout={layout} />
       <HomeBlockout />
+      <ProjectLoftBlockout />
     </group>
   );
 }
