@@ -44,11 +44,12 @@ Dependencies describe ownership: the camera route belongs to guided-route, conte
 
 ## Module Specifications
 
-- [habitat-stage — V1](SPEC-habitat-stage.md): spec, [technical plan](../tasks/plan.md), and [task breakdown](../tasks/todo.md) approved on December 18, 2026.
+- [habitat-stage — V1](SPEC-habitat-stage.md): specification, technical plan, and task breakdown approved on December 18, 2026; implemented in the codebase per the user.
   The V1 blockout is built and verified for review, with evidence and open findings in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
-  Andrew's blockout review and approval are pending, and guided-route work has not started.
-- guided-route, content-reveals, living-herd: not yet specified.
+  The user reports implementation/review complete and has directed this conversation to proceed to guided-route. Existing verification findings remain recorded; this note does not mark their individual acceptance items resolved.
+- [guided-route — V1](SPEC-guided-route.md): specification approved on December 18, 2026; [technical plan](../tasks/plan.md) and [draft tasks](../tasks/todo.md) proposed for review.
+- content-reveals, living-herd: not yet specified.
 
 ## Resume Point for This Conversation
 
-The user will implement habitat-stage in a separate chat session. On resuming this conversation, begin Specify for **guided-route**, informed by the actual stage contracts and latest implementation/review evidence. Do not repeat stage planning or begin its implementation here without new user direction. Preserve any incomplete stage task files when preparing later feature artifacts.
+Current phase: **guided-route — Plan review**. At the user's explicit instruction, the completed stage plan/tasks have been removed and the standard `tasks/plan.md` and `tasks/todo.md` paths now contain guided-route work. Approve the new plan/task breakdown before implementation. Do not restart stage implementation here without new user direction.

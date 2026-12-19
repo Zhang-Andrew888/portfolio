@@ -4,7 +4,8 @@ Status: Verification evidence recorded on December 18, 2026, for Andrew's blocko
 Andrew's blockout approval is **pending**.
 Nothing in this document approves the blockout, the guided route, or detailed assets.
 
-Source: [spec](../../spec/SPEC-habitat-stage.md) · [plan](../../tasks/plan.md) · [tasks](../../tasks/todo.md) (T12)
+Source: [Habitat Stage spec](../../spec/SPEC-habitat-stage.md). This report records the completed stage verification task T12.
+The user subsequently confirmed stage implementation/review complete and instructed removal of its old plan/task files. The default task paths now belong to guided-route; they are not sources for this stage report. The original stage planning records remain in Git history at commit `a8fa3d70c94d6cb8c5da81306550667441e149c5`.
 
 ## How to review the blockout
 
