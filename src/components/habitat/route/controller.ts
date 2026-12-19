@@ -52,6 +52,10 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
     }
   }
 
+  function acquisitionInvalidated(epoch: number) {
+    return disposed || mode === 'inactive' || epoch !== holdEpoch || holdCount === 0;
+  }
+
   function publish() {
     const next = createSnapshot();
     if (
@@ -72,19 +76,23 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   function dropHolds() {
     holdEpoch += 1;
     holdCount = 0;
-    restoring = false;
-    savedProgress = null;
     pendingMode = null;
     const dropped = lock;
     lock = null;
+    const alreadyRestoring = restoring;
+    restoring = true;
     if (dropped) contain(() => dropped.restore());
+    if (!alreadyRestoring) {
+      restoring = false;
+      savedProgress = null;
+    }
   }
 
   /** A scene write failed: the route can no longer be trusted, so let go of everything and leave the HTML alone. */
   function fail(error: unknown) {
-    onFault?.(error);
-    dropHolds();
     mode = 'inactive';
+    dropHolds();
+    onFault?.(error);
   }
 
   /** Returns whether the scene accepted the write. */
@@ -120,18 +128,35 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
   }
 
   function hold(): () => void {
-    if (disposed || mode === 'inactive') return noop;
-    if (holdCount === 0 && document) {
+    if (disposed || mode === 'inactive' || restoring) return noop;
+    const first = holdCount === 0;
+    const epoch = holdEpoch;
+    if (first) {
+      savedProgress = progress;
+      holdCount = 1;
+    } else {
+      holdCount += 1;
+    }
+    if (first && document) {
       try {
-        lock = document.lock();
+        const acquired = document.lock();
+        if (acquisitionInvalidated(epoch)) {
+          const alreadyRestoring = restoring;
+          restoring = true;
+          contain(() => acquired.restore());
+          if (!alreadyRestoring) restoring = false;
+          return noop;
+        }
+        lock = acquired;
       } catch (error) {
+        if (!disposed && epoch === holdEpoch) {
+          holdCount = 0;
+          savedProgress = null;
+        }
         onFault?.(error);
         return noop;
       }
     }
-    if (holdCount === 0) savedProgress = progress;
-    holdCount += 1;
-    const epoch = holdEpoch;
     let released = false;
     publish();
     return () => {
@@ -185,8 +210,8 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
       if (disposed) return;
       if (next === 'inactive') {
         if (mode === 'inactive' && holdCount === 0) return;
-        dropHolds();
         mode = 'inactive';
+        dropHolds();
         publish();
         return;
       }
@@ -210,9 +235,9 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
 
     dispose() {
       if (disposed) return;
-      dropHolds();
       disposed = true;
       mode = 'inactive';
+      dropHolds();
       camera = null;
       document = null;
       publish();

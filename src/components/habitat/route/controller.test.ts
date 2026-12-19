@@ -263,6 +263,41 @@ describe('holds', () => {
     detach();
   });
 
+  it('saves progress and blocks advancement before the document lock is acquired', () => {
+    const { controller, controls, applied } = setup();
+    controller.setProgress(0.5);
+    controller.attachDocument({
+      lock: () => {
+        controller.setProgress(0.9);
+        return { restore() {}, resume() {} };
+      },
+    });
+    applied.length = 0;
+    const release = controls.hold();
+    expect(controls.getSnapshot()).toMatchObject({ progress: 0.5, isHeld: true });
+    release();
+    expect(controls.getSnapshot().progress).toBe(0.5);
+    expect(applied).toEqual([0.5]);
+  });
+
+  it('restores a lock returned after synchronous disposal during acquisition', () => {
+    const { controller, controls, applied } = setup();
+    const events: string[] = [];
+    controller.setProgress(0.5);
+    controller.attachDocument({
+      lock: () => {
+        controller.dispose();
+        return { restore: () => events.push('restore'), resume: () => events.push('resume') };
+      },
+    });
+    applied.length = 0;
+    const release = controls.hold();
+    release();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0.5, isHeld: false });
+    expect(events).toEqual(['restore']);
+    expect(applied).toEqual([]);
+  });
+
   it('does not resume scroll updates when restoring the saved camera pose fails', () => {
     const { controller, controls, events, onFault } = setup();
     const boom = new Error('camera restore failed');
@@ -477,6 +512,32 @@ describe('pending mode changes', () => {
     expect(events).toEqual(['restore']);
     release();
     expect(events).toEqual(['restore']);
+  });
+
+  it.each(['deactivation', 'disposal'] as const)('blocks cleanup callbacks during %s', (cleanup) => {
+    const { controller, controls, applied } = setup();
+    controller.setProgress(0.5);
+    let nestedRelease: (() => void) | undefined;
+    const events: string[] = [];
+    controller.attachDocument({
+      lock: () => ({
+        restore: () => {
+          controller.setProgress(0.9);
+          nestedRelease = controls.hold();
+          events.push(`restore:${controls.getSnapshot().progress}:${controls.getSnapshot().isHeld}`);
+        },
+        resume() { events.push('resume'); },
+      }),
+    });
+    const release = controls.hold();
+    applied.length = 0;
+    if (cleanup === 'deactivation') controller.setMode('inactive');
+    else controller.dispose();
+    nestedRelease?.();
+    release();
+    expect(controls.getSnapshot()).toMatchObject({ mode: 'inactive', progress: 0.5, isHeld: false });
+    expect(events).toEqual(['restore:0.5:true']);
+    expect(applied).toEqual([]);
   });
 
   it('does not let an old release end a hold from a later activation', () => {
