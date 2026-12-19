@@ -100,3 +100,29 @@ export interface HabitatLayout {
   overview: { target: WorldPoint };
   objects: readonly HabitatObjectRecord[];
 }
+
+/** The stage's drawing area in CSS pixels. Visitors' window, orientation and mobile browser bars all change it. */
+export interface StageViewport {
+  width: number;
+  height: number;
+}
+
+/** Where the camera sits and what it looks at. */
+export interface OverviewPose {
+  position: WorldPoint;
+  target: WorldPoint;
+}
+
+/**
+ * Default framing and its handoff. The stage writes the overview pose until a consumer claims the
+ * camera; after that it only publishes the layout and viewport, so there is never a second camera writer.
+ */
+export interface StageFraming {
+  readonly layout: HabitatLayout;
+  /** The latest usable viewport, or null before the first one. */
+  viewport(): StageViewport | null;
+  /** Calls `listener` whenever the viewport changes. Returns the function that stops listening. */
+  subscribe(listener: () => void): () => void;
+  /** Takes the camera from the stage. Returns the release, and the stage writes again once every claim is released. */
+  claimCamera(): () => void;
+}
