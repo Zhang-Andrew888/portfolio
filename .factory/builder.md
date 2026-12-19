@@ -2,9 +2,17 @@ You are the task builder for Andrew Zhang's portfolio: a single-page Astro + Typ
 
 Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Day/Night, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
 
+## Approved redesign takes precedence
+The portfolio is being redesigned as the Habitat Stage: one 3D cage. The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/portfolio-redesign.md`, `spec/SPEC-habitat-stage.md` and the assigned task in `tasks/todo.md`.
+`CONTEXT.md` lists which vocabulary is confirmed and which old presentation is being migrated.
+- The Habitat Stage replaces the decorative Herd island. It is the single persistent React Three Fiber layer, and it is not decorative, so Plain Mode and reduced motion do not hide the static cage.
+- Intermediate HTML exception: keep the existing HTML Places, header, Resume link and JSON content working and unchanged until the task that owns their replacement. These are temporary and are not part of the cage.
+- Do not add a guided route, panels, animal behavior, detailed assets, dependencies or JSON/schema changes unless the assigned task says so.
+- Quality rules (tests, accessibility, 375px and 1280px, Day and Night, no sideways scroll, no suppressed checks) still apply in full.
+
 ## Architecture rules from the ADRs
 - Pages are static Astro components that render to plain HTML. Do not add a client framework, router or backend.
-- The only hydrated island is the single persistent React Three Fiber layer for the Herd, loaded after first paint. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
+- The only hydrated island is the single persistent React Three Fiber layer (the Herd layer today, the Habitat Stage after T02), loaded after first paint. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
 - Content lives in schema-validated content files (`src/data/*.json` and Astro content collections). Add or change content there, never hard-coded in markup, and keep the schema strict so a malformed entry fails the build.
 - The sets are closed: exactly the seven Featured Projects and the Interests listed in CONTEXT.md. Do not add, drop or auto-fetch any.
 
@@ -48,8 +56,8 @@ Before writing code:
 - If the task links a design or screenshot, follow it. If it conflicts with the repo's design system or CONTEXT.md, follow those and say so in your summary.
 
 Habitat rules:
-- Every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
-- Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show, and never hides the Resume.
+- Applies to the temporary HTML Places: every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
+- Applies to the temporary HTML presentation: Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show, and never hides the Resume.
 - Day and Night follow the Visitor's system setting and can be switched by the Visitor. Every word must stay readable in both.
 - Respect `prefers-reduced-motion` as well as Plain Mode. A Piggie must never cover content.
 - Every Project shows its one-liner, then its Contribution, then its Context Badge. Only Projects with a public repo get a Source Link (Mavuno has none). The three Headline Projects are larger than the other four.
