@@ -1,20 +1,31 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  classifyStageFailure,
+  createStageLifecycle,
+  type FallbackReason,
+  type StageLifecycle,
+  type StageStatus,
+} from './contracts';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
 const HabitatScene = lazy(() => import('./HabitatScene'));
 
-type Status = 'loading' | 'ready' | 'failed';
+const FALLBACK_MESSAGES: Record<FallbackReason, string> = {
+  unsupported: 'This browser cannot show the 3D habitat. The portfolio below works without it.',
+  'initialization-failed': 'The 3D habitat could not start. The portfolio below works without it.',
+  'context-lost': 'The 3D habitat stopped. Reload to try it again. The portfolio below still works.',
+};
 
-/** If the scene fails to load or start, the stage reports it instead of crashing the page. */
-class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }> {
+/** If the scene fails to load or draw, the stage learns the error instead of the page crashing. */
+class SceneBoundary extends Component<{ onError: (error: unknown) => void; children: ReactNode }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch() {
-    this.props.onError();
+  componentDidCatch(error: unknown) {
+    this.props.onError(error);
   }
 
   render() {
@@ -25,30 +36,52 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 /**
  * The page's single island: a finite, labelled region above the portfolio's Sections that shows
  * the 3D Habitat. It renders no scene and no message on the server and on the first client render,
- * so the static HTML is the whole page; the scene is imported only after hydration.
+ * so the static HTML is the whole page; the scene is imported only after hydration. Any failure
+ * (no WebGL, a failed import or render, a lost context) unmounts the scene, releasing its renderer,
+ * and stays in fallback for the visit: nothing retries.
  */
 export default function HabitatStage() {
   const [mounted, setMounted] = useState(false);
-  const [status, setStatus] = useState<Status>('loading');
+  const [status, setStatus] = useState<StageStatus>({ kind: 'loading' });
+  const lifecycle = useRef<StageLifecycle | null>(null);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const created = createStageLifecycle(setStatus);
+    lifecycle.current = created;
+    setMounted(true);
+    return () => {
+      created.dispose();
+      lifecycle.current = null;
+    };
+  }, []);
+
+  const onReady = useCallback(() => lifecycle.current?.ready(), []);
+  const onContextLost = useCallback(() => lifecycle.current?.fail('context-lost'), []);
+  const onError = useCallback(
+    (error: unknown) => lifecycle.current?.fail(classifyStageFailure(error)),
+    [],
+  );
 
   return (
-    <div className="habitat-stage" role="region" aria-label="Guinea pig habitat, a 3D view">
-      {mounted && status !== 'failed' && (
+    <div
+      className="habitat-stage"
+      role="region"
+      aria-label="Guinea pig habitat, a 3D view"
+      data-stage-status={status.kind}
+      data-stage-reason={status.kind === 'fallback' ? status.reason : undefined}
+    >
+      {mounted && status.kind !== 'fallback' && (
         <div className="habitat-stage-canvas" aria-hidden="true">
-          <SceneBoundary onError={() => setStatus('failed')}>
+          <SceneBoundary onError={onError}>
             <Suspense fallback={null}>
-              <HabitatScene onReady={() => setStatus('ready')} />
+              <HabitatScene onReady={onReady} onContextLost={onContextLost} />
             </Suspense>
           </SceneBoundary>
         </div>
       )}
-      {mounted && status !== 'ready' && (
+      {mounted && status.kind !== 'ready' && (
         <p className="habitat-stage-status" role="status">
-          {status === 'loading'
-            ? 'Loading the habitat.'
-            : 'The 3D habitat could not start. The portfolio below works without it.'}
+          {status.kind === 'loading' ? 'Loading the habitat.' : FALLBACK_MESSAGES[status.reason]}
         </p>
       )}
     </div>
