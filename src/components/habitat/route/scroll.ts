@@ -42,6 +42,14 @@ async function createGSAPTrigger(config: RouteTriggerConfig): Promise<RouteTrigg
   return ScrollTrigger.create(config);
 }
 
+/** Re-arm only before the tour starts, without taking focus from another Section or control. */
+export function canActivateRoute(stage: HTMLElement, document: Pick<Document, 'activeElement' | 'body'>): boolean {
+  const top = stage.getBoundingClientRect().top;
+  const focused = document.activeElement;
+  return Number.isFinite(top) && top >= 0 &&
+    (!focused || focused === document.body || stage.contains(focused));
+}
+
 /** One native document-scroll trigger, with no timeline, scrub tween or second spacer. */
 export function createBrowserScrollAdapter({
   stage, controller, getDistance, environment, documentPort, onDeactivate, createTrigger = createGSAPTrigger,
@@ -186,6 +194,9 @@ export function createBrowserScrollAdapter({
     activate(): Promise<void> {
       if (disposed || trigger || controller.controls.getSnapshot().isHeld) return Promise.resolve();
       if (activation) return activation;
+      if (controller.controls.getSnapshot().mode === 'reduced-motion' && !canActivateRoute(stage, browser.document)) {
+        return Promise.resolve();
+      }
       activation = (async () => {
         const initialDistance = getDistance();
         if (!Number.isFinite(initialDistance) || initialDistance <= 0) {
@@ -247,10 +258,6 @@ export function createBrowserScrollAdapter({
               };
             },
           });
-          if (controller.controls.getSnapshot().mode === 'reduced-motion') {
-            const point = controller.controls.getSnapshot().progress;
-            browser.window.scrollTo(browser.window.scrollX, created.start + point * (created.end - created.start));
-          }
           browser.window.addEventListener('scroll', captureReadingAnchor, { passive: true });
           browser.window.addEventListener('resize', onResize, { passive: true });
           captureReadingAnchor();

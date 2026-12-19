@@ -9,7 +9,7 @@ import {
 import { useHabitatPresentation } from './useHabitatPresentation';
 import { createRouteController } from './route/controller';
 import { RouteProvider } from './route/RouteContext';
-import { createBrowserScrollAdapter } from './route/scroll';
+import { canActivateRoute, createBrowserScrollAdapter } from './route/scroll';
 import { createBrowserDocumentPort } from './route/scrollLock';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
@@ -99,7 +99,7 @@ export default function HabitatStage() {
       starting = true;
       // Import before changing the finite stage's height: loading must never create an empty tour.
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
-      if (disposed || reducedMotion.current) { starting = false; return; }
+      if (disposed || reducedMotion.current || !canActivateRoute(element, document)) { starting = false; return; }
       gsap.registerPlugin(ScrollTrigger);
       adapter?.dispose();
       if (controller.controls.getSnapshot().mode === 'inactive') controller.setMode('guided');
@@ -125,8 +125,7 @@ export default function HabitatStage() {
     };
     const maybeStart = () => {
       if (starting || reducedMotion.current || controller.controls.getSnapshot().isHeld ||
-        controller.controls.getSnapshot().mode === 'guided' || element.getBoundingClientRect().bottom <= 0 ||
-        document.getElementById('portfolio-content')?.contains(document.activeElement)) return;
+        controller.controls.getSnapshot().mode === 'guided' || !canActivateRoute(element, document)) return;
       void start().catch(() => {
         if (disposed) return;
         adapter?.dispose();

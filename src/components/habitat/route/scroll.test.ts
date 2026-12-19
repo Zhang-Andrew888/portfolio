@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
-import { createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
+import { canActivateRoute, createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
 function visit(getDistance: () => number = () => 900, phone = false, flowChange = 0) {
   const controller = createRouteController();
@@ -79,12 +79,19 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
       };
     }),
   };
-  const stage = {} as HTMLElement;
+  const body = {} as HTMLElement;
+  const focus = { activeElement: body, body };
+  const stage = {
+    getBoundingClientRect: () => ({ top: 200 - y, bottom: 700 - y }),
+    contains: (element: Element) => element === stage,
+  } as unknown as HTMLElement;
   const adapter = createBrowserScrollAdapter({
     stage,
     controller,
     getDistance,
     environment: { window: windowPort as unknown as Window, document: {
+      get activeElement() { return focus.activeElement; },
+      body,
       elementFromPoint: (_x: number, sampleY: number) => sampleY === 1 ? {
         isConnected: true,
         getBoundingClientRect: () => ({ top: 0 }),
@@ -104,7 +111,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
     },
   });
   return {
-    adapter, controller, stage, trigger, documentPort, calls, windowPort,
+    adapter, controller, stage, trigger, documentPort, calls, windowPort, focus,
     get settings() { return config!; },
     get position() { return y; },
     get spacerCount() { return spacerCount; },
@@ -160,16 +167,64 @@ describe('Habitat native-scroll adapter', () => {
     habitat.adapter.dispose();
   });
 
-  it('re-arms at the retained static view without autoplay', async () => {
+  it.each([0, 0.52])('defers reactivation after scrolling during reduced motion at progress %s', async (point) => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(200 + point * 1000);
+    habitat.controller.setProgress(point);
+    habitat.controller.setMode('reduced-motion');
+    // HTML is visible while a sliver of the static Habitat remains in view.
+    habitat.scrollTo(650);
+    await habitat.adapter.activate();
+    expect(habitat.position).toBe(650);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(point);
+    habitat.scrollTo(1500);
+    habitat.scrollTo(650);
+    await habitat.adapter.activate();
+    expect(habitat.position).toBe(650);
+    expect(habitat.spacerCount).toBe(0);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps initial reduced-motion HTML access when motion is allowed with only the Habitat edge visible', async () => {
+    const habitat = visit();
+    habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(650);
+    await habitat.adapter.activate();
+    expect(habitat.position).toBe(650);
+    expect(habitat.spacerCount).toBe(0);
+    expect(canActivateRoute(habitat.stage, habitat.focus)).toBe(false);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps focus on a sibling Section link when motion is allowed at the tour start', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(200);
+    const sectionLink = {} as HTMLElement;
+    habitat.focus.activeElement = sectionLink;
+    expect(canActivateRoute(habitat.stage, habitat.focus)).toBe(false);
+    await habitat.adapter.activate();
+    expect(habitat.position).toBe(200);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.focus.activeElement).toBe(sectionLink);
+    habitat.adapter.dispose();
+  });
+
+  it('re-arms after returning to the tour start without scrolling or autoplay', async () => {
     const habitat = visit();
     await habitat.adapter.activate();
     habitat.scrollTo(720);
     habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(200);
     await habitat.adapter.activate();
     habitat.controller.setMode('guided');
-    expect(habitat.position).toBe(720);
+    expect(habitat.position).toBe(200);
+    expect(habitat.spacerCount).toBe(1);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
-    habitat.trigger.update();
+    habitat.scrollTo(720);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
     habitat.adapter.dispose();
   });
