@@ -53,3 +53,50 @@ export function watchContextLoss(canvas: EventTarget, onLost: () => void): () =>
   canvas.addEventListener('webglcontextlost', onLost);
   return () => canvas.removeEventListener('webglcontextlost', onLost);
 }
+
+export type HabitatAreaId = 'home' | 'projects' | 'interests' | 'contact';
+
+/** A point in the shared world: origin at the floor centre, +Y up, +X to the right, +Z to the front. */
+export type WorldPoint = readonly [x: number, y: number, z: number];
+
+/** A rectangle on the floor, in the X/Z plane. */
+export interface Footprint {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** Where an object sits at rest. Consumers animate beneath it and never change it. */
+export interface RestTransform {
+  position: WorldPoint;
+  rotationY: number;
+}
+
+export interface HabitatObjectRecord {
+  /** `project:<id>`, `interest:<id>`, `experience:<index>`, `contact:<link id>`, or a fixed id. */
+  id: string;
+  area: HabitatAreaId;
+  label: string;
+  rest: RestTransform;
+  /** The floor this object occupies, or null for something hung on a wall or tucked in another object. */
+  footprint: Footprint | null;
+}
+
+export interface HabitatArea {
+  /** The point of interest a camera looks at. */
+  anchor: WorldPoint;
+  /** The quadrant's floor, up to the cage wall and the edge of the corridor. */
+  bounds: Footprint;
+}
+
+/** One consistent, read-only snapshot of the cage. Dimensions are provisional world units. */
+export interface HabitatLayout {
+  revision: number;
+  cage: { width: number; depth: number; wallHeight: number; floorY: number };
+  /** Two crossing strips of floor that stay clear, so every area connects to every other. */
+  corridor: readonly [lengthwise: Footprint, crosswise: Footprint];
+  areas: Record<HabitatAreaId, HabitatArea>;
+  overview: { target: WorldPoint };
+  objects: readonly HabitatObjectRecord[];
+}

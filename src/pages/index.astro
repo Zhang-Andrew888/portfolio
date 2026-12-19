@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PLACES, type PlaceId } from '../data/places';
 import HabitatStage from '../components/habitat/HabitatStage';
+import { getHabitatLayout } from '../components/habitat/layout';
 import Hutch from '../components/places/Hutch.astro';
 import Nest from '../components/places/Nest.astro';
 import HayLoft from '../components/places/HayLoft.astro';
@@ -17,6 +18,9 @@ const componentMap: Record<PlaceId, typeof Hutch> = {
   interests: Playpen,
   contact: WheekAtMe,
 };
+
+// Validate the layout's bindings against the content, so a bad binding fails the build.
+getHabitatLayout();
 ---
 
 <BaseLayout>
