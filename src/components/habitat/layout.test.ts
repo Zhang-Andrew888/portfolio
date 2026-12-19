@@ -12,6 +12,7 @@ import {
   validateHabitatLayout,
   type HabitatContent,
 } from './layout';
+import { loftSpan, PICTURE_SIZE } from './ProjectLoftBlockout';
 
 const content = contentFromData();
 const layout = createHabitatLayout(content);
@@ -102,6 +103,44 @@ describe('the Home blockout bindings', () => {
     const notebook = getHabitatObject(layout, 'home:notebook').footprint;
     if (!hideaway || !notebook) throw new Error('expected footprints');
     expect(overlap(hideaway, notebook)).toBe(false);
+  });
+});
+
+describe('the Hay Loft blockout bindings', () => {
+  const pictures = layout.objects.filter((object) => object.id.startsWith('project:'));
+  const projects = [...projectsData].sort((a, b) => a.order - b.order);
+
+  it('hangs one labelled picture per Project, left to right in Project order', () => {
+    expect(pictures.map((object) => object.label)).toEqual(projects.map((project) => project.name));
+    const xs = pictures.map((object) => object.rest.position[0]);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+  });
+
+  it('gives every picture the same height and wall, with room between neighbours', () => {
+    expect(new Set(pictures.map((object) => object.rest.position[1])).size).toBe(1);
+    expect(new Set(pictures.map((object) => object.rest.position[2])).size).toBe(1);
+    for (const [a, b] of pictures.slice(1).map((object, i) => [pictures[i], object])) {
+      expect(b.rest.position[0] - a.rest.position[0]).toBeGreaterThan(PICTURE_SIZE[0]);
+    }
+  });
+
+  it('puts the supports and strings around every picture, inside the Hay Loft and off the corridor', () => {
+    const span = loftSpan(pictures);
+    const bounds = layout.areas.projects.bounds;
+    for (const object of pictures) {
+      const x = object.rest.position[0];
+      expect(x - PICTURE_SIZE[0] / 2).toBeGreaterThan(span.minX);
+      expect(x + PICTURE_SIZE[0] / 2).toBeLessThan(span.maxX);
+      expect(span.stringY).toBeGreaterThan(object.rest.position[1] + PICTURE_SIZE[1] / 2);
+    }
+    expect(span.minX).toBeGreaterThanOrEqual(bounds.minX);
+    expect(span.maxX).toBeLessThanOrEqual(bounds.maxX);
+  });
+
+  it('leaves the floor in front of the pictures free for one to move forward', () => {
+    expect(layout.objects.filter((object) => object.area === 'projects' && object.footprint)).toEqual([]);
+    const wallZ = pictures[0].rest.position[2];
+    expect(layout.areas.projects.bounds.maxZ - wallZ).toBeGreaterThan(2);
   });
 });
 
