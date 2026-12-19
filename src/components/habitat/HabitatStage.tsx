@@ -191,9 +191,9 @@ export default function HabitatStage() {
               !event.currentTarget.contains(event.relatedTarget)) setTourReady(false);
           }}>
             <a href="#portfolio-content" onClick={(event) => {
-              event.preventDefault();
-              window.location.hash = 'portfolio-content';
-              document.getElementById('portfolio-content')?.focus();
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              // Let the native anchor own scrolling and its single history entry.
+              document.getElementById('portfolio-content')?.focus({ preventScroll: true });
             }}>Skip habitat tour</a>
             <p>Scroll to explore the Habitat.</p>
           </div>

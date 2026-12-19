@@ -35,9 +35,10 @@ export interface BrowserScrollOptions {
   readonly createTrigger?: (config: RouteTriggerConfig) => RouteTriggerPort | Promise<RouteTriggerPort>;
 }
 
-async function createGSAPTrigger(config: RouteTriggerConfig): Promise<RouteTriggerPort> {
+async function createGSAPTrigger(config: RouteTriggerConfig, canCreate: () => boolean): Promise<RouteTriggerPort | null> {
   // Source: https://gsap.com/docs/v3/Plugins/ScrollTrigger/
   const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+  if (!canCreate()) return null;
   gsap.registerPlugin(ScrollTrigger);
   return ScrollTrigger.create(config);
 }
@@ -52,7 +53,7 @@ export function canActivateRoute(stage: HTMLElement, document: Pick<Document, 'a
 
 /** One native document-scroll trigger, with no timeline, scrub tween or second spacer. */
 export function createBrowserScrollAdapter({
-  stage, controller, getDistance, environment, documentPort, onDeactivate, createTrigger = createGSAPTrigger,
+  stage, controller, getDistance, environment, documentPort, onDeactivate, createTrigger,
 }: BrowserScrollOptions) {
   let trigger: RouteTriggerPort | null = null;
   let detachDocument: (() => void) | null = null;
@@ -205,7 +206,7 @@ export function createBrowserScrollAdapter({
       if (disposed || controller.controls.getSnapshot().isHeld) return Promise.resolve(false);
       if (trigger) return Promise.resolve(true);
       if (activation) return activation;
-      if (controller.controls.getSnapshot().mode === 'reduced-motion' && !canActivateRoute(stage, browser.document)) {
+      if (!canActivateRoute(stage, browser.document)) {
         return Promise.resolve(false);
       }
       activation = (async () => {
@@ -216,7 +217,9 @@ export function createBrowserScrollAdapter({
         lastDistance = initialDistance;
         measuredWidth = browser.window.innerWidth;
         measuredHeight = browser.window.innerHeight;
-        const created = await createTrigger({
+        const canCreate = () => !disposed && !controller.controls.getSnapshot().isHeld &&
+          canActivateRoute(stage, browser.document);
+        const config: RouteTriggerConfig = {
           trigger: stage,
           pin: stage,
           pinSpacing: true,
@@ -225,7 +228,9 @@ export function createBrowserScrollAdapter({
           onUpdate: synchronize,
           onRefreshInit: beforeRefresh,
           onRefresh: afterRefresh,
-        });
+        };
+        const created = await (createTrigger ? createTrigger(config) : createGSAPTrigger(config, canCreate));
+        if (!created) return false;
         if (disposed || controller.controls.getSnapshot().isHeld) {
           created.kill(true);
           if (!disposed) onDeactivate?.();

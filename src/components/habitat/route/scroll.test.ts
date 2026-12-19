@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
 import { canActivateRoute, createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
+const loading = vi.hoisted(() => {
+  let finish!: () => void;
+  const ready = new Promise<void>((resolve) => { finish = resolve; });
+  return { ready, finish: () => finish(), create: vi.fn() };
+});
+vi.mock('gsap', () => ({ gsap: { registerPlugin() {} } }));
+vi.mock('gsap/ScrollTrigger', async () => {
+  await loading.ready;
+  return { ScrollTrigger: { create: loading.create } };
+});
+
 function visit(getDistance: () => number = () => 900, phone = false, flowChange = 0) {
   const controller = createRouteController();
   controller.setMode('guided');
@@ -85,7 +96,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
   const focus = { activeElement: body, body };
   const skipLink = { focus: () => { focus.activeElement = skipLink; } } as unknown as HTMLElement;
   const stage = {
-    getBoundingClientRect: () => ({ top: 200 - y, bottom: 700 - y }),
+    getBoundingClientRect: () => ({ top: 240 - y, bottom: 740 - y }),
     contains: (element: Element) => element === stage || element === skipLink,
   } as unknown as HTMLElement;
   const adapter = createBrowserScrollAdapter({
@@ -132,6 +143,50 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
 }
 
 describe('Habitat native-scroll adapter', () => {
+  it.each(['scroll', 'focus'])('rechecks native %s after delayed GSAP loading before inserting tour spacing', async (navigation) => {
+    const habitat = visit();
+    const adapter = createBrowserScrollAdapter({
+      stage: habitat.stage,
+      controller: habitat.controller,
+      getDistance: () => 900,
+      environment: { window: habitat.windowPort as unknown as Window, document: habitat.focus as unknown as Document },
+      documentPort: habitat.documentPort,
+    });
+    const activation = adapter.activate();
+    if (navigation === 'scroll') habitat.scrollTo(1500);
+    else habitat.focus.activeElement = {} as HTMLElement;
+    loading.finish();
+    await expect(activation).resolves.toBe(false);
+    expect(loading.create).not.toHaveBeenCalled();
+    expect(habitat.position).toBe(navigation === 'scroll' ? 1500 : 240);
+    expect(habitat.spacerCount).toBe(0);
+    adapter.dispose();
+    habitat.adapter.dispose();
+  });
+
+  it.each(['inactive', 'guided'] as const)('defers late startup in %s until the Visitor returns', async (mode) => {
+    const habitat = visit();
+    habitat.controller.setMode(mode);
+    habitat.scrollTo(1500);
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.position).toBe(1500);
+    habitat.scrollTo(200);
+    await expect(habitat.adapter.activate()).resolves.toBe(true);
+    expect(habitat.position).toBe(200);
+    habitat.adapter.dispose();
+  });
+
+  it('defers startup while keyboard focus is in another Section', async () => {
+    const habitat = visit();
+    const sectionLink = {} as HTMLElement;
+    habitat.focus.activeElement = sectionLink;
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.focus.activeElement).toBe(sectionLink);
+    habitat.adapter.dispose();
+  });
+
   it('removes tour spacing on live reduction and freezes the current view', async () => {
     const habitat = visit();
     await habitat.adapter.activate();
@@ -556,7 +611,7 @@ describe('Habitat native-scroll adapter', () => {
       stage: habitat.stage,
       controller: habitat.controller,
       getDistance: () => 900,
-      environment: { window: habitat.windowPort as unknown as Window, document: {} as Document },
+      environment: { window: habitat.windowPort as unknown as Window, document: habitat.focus as unknown as Document },
       documentPort: habitat.documentPort,
       createTrigger: () => pending,
     });

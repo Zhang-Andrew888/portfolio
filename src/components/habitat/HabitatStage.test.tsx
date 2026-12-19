@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Children, isValidElement, type FocusEvent, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, type FocusEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { RouteController } from './route/contracts';
 
@@ -82,4 +82,44 @@ it('dismisses the static Habitat guide after focus leaves the skip link', () => 
   guide.props.onBlur({ currentTarget, relatedTarget: outsideLink });
   expect(renderToStaticMarkup(renderStage())).not.toContain('Skip habitat tour');
   expect(renderToStaticMarkup(renderStage())).not.toContain('Scroll to explore the Habitat.');
+});
+
+it('keeps Skip habitat tour native and transfers focus without another history entry', () => {
+  visit.status = 'ready';
+  visit.tourReady = true;
+  const focus = vi.fn();
+  const location = { hash: '' };
+  vi.stubGlobal('document', { getElementById: () => ({ focus }) });
+  vi.stubGlobal('window', { location });
+  const stage = HabitatStage().props.children as ReactElement<{ children: ReactNode }>;
+  const guide = Children.toArray(stage.props.children).find((child) =>
+    isValidElement(child) && renderToStaticMarkup(child).includes('Skip habitat tour'));
+  if (!isValidElement<{ children: ReactNode }>(guide)) throw new Error('Missing Habitat guide.');
+  const link = Children.toArray(guide.props.children).find((child) => isValidElement(child) && child.type === 'a');
+  if (!isValidElement<{ href: string; onClick: (event: MouseEvent<HTMLAnchorElement>) => void }>(link)) {
+    throw new Error('Missing Skip habitat tour link.');
+  }
+  const preventDefault = vi.fn();
+  link.props.onClick({ preventDefault, button: 0 } as unknown as MouseEvent<HTMLAnchorElement>);
+  expect(link.props.href).toBe('#portfolio-content');
+  expect(preventDefault).not.toHaveBeenCalled();
+  expect(location.hash).toBe('');
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+});
+
+it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey', 'defaultPrevented'])('preserves native Skip habitat tour navigation with %s', (modifier) => {
+  visit.status = 'ready';
+  visit.tourReady = true;
+  const focus = vi.fn();
+  vi.stubGlobal('document', { getElementById: () => ({ focus }) });
+  const stage = HabitatStage().props.children as ReactElement<{ children: ReactNode }>;
+  const guide = Children.toArray(stage.props.children).find((child) =>
+    isValidElement(child) && renderToStaticMarkup(child).includes('Skip habitat tour'));
+  if (!isValidElement<{ children: ReactNode }>(guide)) throw new Error('Missing Habitat guide.');
+  const link = Children.toArray(guide.props.children).find((child) => isValidElement(child) && child.type === 'a');
+  if (!isValidElement<{ onClick: (event: MouseEvent<HTMLAnchorElement>) => void }>(link)) {
+    throw new Error('Missing Skip habitat tour link.');
+  }
+  link.props.onClick({ button: 0, [modifier]: true } as unknown as MouseEvent<HTMLAnchorElement>);
+  expect(focus).not.toHaveBeenCalled();
 });
