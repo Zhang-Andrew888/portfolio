@@ -1,161 +1,147 @@
-# Habitat Stage — V1: Approved Task Breakdown
+# Guided Route — V1: Draft Task Breakdown
 
-Status: Approved by the user on December 18, 2026, together with the technical plan. Ready for implementation in a separate chat session. All implementation tasks are unchecked because no application code has changed. Blockout approval remains a separate review after implementation.
+Status: Proposed planning output. Specification approved; plan/task review is pending. No guided-route implementation has started.
 
-Source: [approved spec](../spec/SPEC-habitat-stage.md) · [technical plan](plan.md)
+Source: [approved spec](../spec/SPEC-guided-route.md) · [technical plan](plan.md)
 
-All paths below are relative to the repository root. No task changes JSON values, adds a dependency, starts a factory, or implements a later capability. Listed files are expected scope, including tests; split a task before expanding materially beyond five files.
+The completed stage task list was removed at the user's explicit instruction. These tasks implement guided-route only. Paths are relative to the repository root; all new route files live under `src/components/habitat/route/`. Preserve existing content values, one island/canvas, and the stage review report. No factory/delegation or deployment is requested.
 
-## T01: Align the implementation context
-
-- [ ] Task complete
-- **Acceptance:** Record the approved intent/spec precedence and the current intermediate HTML exception in `CONTEXT.md` and the factory personas; retain unrelated quality rules and factory configuration. Distinguish confirmed redesign vocabulary from old presentation being migrated.
-- **Verify:** Read the three diffs against the approved spec; `git diff --check`. No app tests are needed for this documentation-only slice.
-- **Dependencies:** None.
-- **Files:** `CONTEXT.md`, `.factory/builder.md`, `.factory/reviewer.md`.
-- **Scope:** Medium, three files.
-
-## T02: Show the new renderer shell
+## GR01: Define the ordered tour
 
 - [ ] Task complete
-- **Acceptance:** A single lazy scene island shows a simple floor in a finite in-flow labelled region before existing HTML content; remove the old Herd mount atomically. Keep the existing `h1`, metadata, section order, skip link, and portfolio HTML intact, including without JavaScript. Initial HTML contains no server-rendered canvas.
-- **Verify:** `npm run test -- src/herd.test.ts src/index.test.ts`; `npm run lint`; `npm run build`. In a browser, confirm a visible floor and one live canvas while all old content remains usable. Inspect installed renderer initialization APIs before wiring them.
-- **Dependencies:** T01.
-- **Files:** `src/components/habitat/HabitatStage.tsx` (new), `src/components/habitat/HabitatScene.tsx` (new), `src/pages/index.astro`, `src/layouts/BaseLayout.astro`, `src/herd.test.ts`.
+- **Acceptance:** Add the approved GSAP dependency and lockfile entry. Define typed route controls/snapshot contracts, five ordered stops and nine weighted hold/travel intervals; projects have the longest hold. Validate missing/duplicate stops, malformed boundaries, nonfinite values, and invalid progress inputs without reading browser globals.
+- **Verify:** `npm run test -- src/components/habitat/route/definition.test.ts`; `npm run lint`; `npm run build`. Check exact boundary cases and tie-breaking for the nearest stop. Do not initialize GSAP on the server.
+- **Dependencies:** None; Habitat Stage is already implemented.
+- **Files:** `package.json`, `package-lock.json`, `src/components/habitat/route/contracts.ts` (new), `src/components/habitat/route/definition.ts` (new), `src/components/habitat/route/definition.test.ts` (new).
 - **Scope:** Medium, five files.
 
-## T03: Make renderer failure leave usable HTML
+## GR02: Sample the camera journey
 
 - [ ] Task complete
-- **Acceptance:** Publish loading/ready/fallback states with the approved reason codes. Actual renderer construction, lazy import/render failure, and context loss settle into usable fallback without automatic retry; readiness requires actual scene initialization. Teardown cleans listeners/resources and does not leave another live context.
-- **Verify:** `npm run test -- src/components/habitat/lifecycle.test.ts src/herd.test.ts`; `npm run lint`; `npm run build`. Exercise unsupported initialization and `WEBGL_lose_context` when available in a browser; verify HTML access and no remount loop. Test state behavior through injected lifecycle boundaries, not a fake GPU success claim.
-- **Dependencies:** T02.
-- **Files:** `src/components/habitat/contracts.ts` (new), `src/components/habitat/lifecycle.test.ts` (new), `src/components/habitat/HabitatStage.tsx`, `src/components/habitat/HabitatScene.tsx`.
-- **Scope:** Medium, four files.
-
-### Checkpoint A: Renderer foundation
-
-- [ ] `npm run test`, `npm run lint`, `npm run build`, and `git diff --check` pass.
-- [ ] One scene can initialize; failures preserve readable HTML; no second Herd canvas runs.
-- [ ] Review lifecycle evidence before continuing to geometry.
-
-## T04: Establish the shared cage layout
-
-- [ ] Task complete
-- **Acceptance:** Show a cage perimeter, bedding-colored floor, and an open central corridor in the shared coordinate system. Publish validated immutable area anchors, object bindings/rest transforms, footprints, and overview target derived from current content ids/order. Build-time validation rejects invalid required bindings; consumers can read the snapshot and place objects by id without mesh searches.
-- **Verify:** `npm run test -- src/components/habitat/layout.test.ts src/herd.test.ts`; `npm run lint`; `npm run build`. Check quadrants, finite transforms, unique/complete bindings, footprint bounds, and unobstructed corridor; view cage in a browser. Do not freeze provisional numeric coordinates in tests.
-- **Dependencies:** T03.
-- **Files:** `src/components/habitat/contracts.ts`, `src/components/habitat/layout.ts` (new), `src/components/habitat/layout.test.ts` (new), `src/components/habitat/HabitatScene.tsx`, `src/pages/index.astro`.
-- **Scope:** Medium, five files. The initial cage shell and provider wrapper can remain in the scene file until T05 extracts blockout composition.
-
-## T05: Add the Home blockout
-
-- [ ] Task complete
-- **Acceptance:** Front-left Home contains a recognizable hideaway entrance, portrait, one postcard per experience entry, and notebook, positioned through shared object records. The existing name/introduction is visible at the entrance with an HTML equivalent; placeholders are not inactive buttons. Preserve central clearance and use no new biography or assets.
-- **Verify:** `npm run test -- src/components/habitat/layout.test.ts src/index.test.ts`; `npm run lint`; `npm run build`. Inspect Home at desktop and phone widths; verify visual object count against data and readable HTML name/introduction.
-- **Dependencies:** T04.
-- **Files:** `src/components/habitat/HomeBlockout.tsx` (new), `src/components/habitat/HabitatBlockout.tsx` (new), `src/components/habitat/HabitatScene.tsx`.
-- **Scope:** Medium, three files.
-
-## T06: Add the project loft blockout
-
-- [ ] Task complete
-- **Acceptance:** Back-left Hay Loft has wooden supports, strings, and all seven clipped picture placeholders in existing order. Pictures use project-id rest transforms and labels; the scene reserves forward reveal space without implementing unclip/panels. Missing project images remain identifiable placeholders.
-- **Verify:** `npm run test -- src/components/habitat/layout.test.ts src/content.test.ts`; `npm run lint`; `npm run build`. Inspect all pictures and support placement in a browser; preserve the central corridor.
-- **Dependencies:** T04, T05 for extracted blockout composition.
-- **Files:** `src/components/habitat/ProjectLoftBlockout.tsx` (new), `src/components/habitat/HabitatBlockout.tsx`, `src/components/habitat/layout.test.ts` if additional binding assertions are needed.
+- **Acceptance:** Derive steady poses and continuous travel curves from stage layout/viewport with no camera roll or time dependence. Steady intervals return exact poses, reverse progress retraces the same path, and targets remain separated from the camera. Include usable-frame insets and conservative object extents so later phone/control framing can refine the same sampler.
+- **Verify:** `npm run test -- src/components/habitat/route/poses.test.ts src/components/habitat/route/definition.test.ts`; `npm run lint`; `npm run build`. Sample boundaries, transitions, both progress directions, representative aspect ratios, and clearance envelopes; do not claim tests establish actual visual occlusion.
+- **Dependencies:** GR01.
+- **Files:** `src/components/habitat/route/poses.ts` (new), `src/components/habitat/route/poses.test.ts` (new), `src/components/habitat/route/contracts.ts` if pose/viewport port types need completion.
 - **Scope:** Medium, up to three files.
 
-### Checkpoint B: Home and projects
+## GR03: Implement route ownership and holds
+
+- [ ] Task complete
+- **Acceptance:** One testable controller publishes stable immutable snapshots, clamped progress, and the spec's modes through typed ports. First hold saves the logical point; nested holds, idempotent releases, inactive no-op holds, and final restore are correct. Disposal invalidates outstanding releases and cannot lock or update the scene later.
+- **Verify:** `npm run test -- src/components/habitat/route/controller.test.ts`; `npm run lint`; `npm run build`. Test mid-transition/steady holds, attempted progress while held, subscription cleanup, pending mode changes, and failure/disposal outcomes through injected camera/document adapters.
+- **Dependencies:** GR01, GR02.
+- **Files:** `src/components/habitat/route/controller.ts` (new), `src/components/habitat/route/controller.test.ts` (new), `src/components/habitat/route/contracts.ts`.
+- **Scope:** Medium, three files.
+
+### Checkpoint A: Route contracts
 
 - [ ] Full tests, lint/type checks, build, and whitespace checks pass.
-- [ ] Home and all project objects have recognizable forms and correct bindings; corridor dimensions match the rendered geometry.
-- [ ] Review the provisional scale before adding the remaining objects. This is not final asset approval.
+- [ ] The ordered route, pure pose sampling, and nested hold/disposal behavior satisfy their contracts.
+- [ ] No browser globals or GSAP initialization leak into the static build.
 
-## T07: Complete the remaining static blockout
-
-- [ ] Task complete
-- **Acceptance:** Back-right Playpen contains a fleece mat and ten interest tokens; front-right mailbox attaches to a cage wall with three envelope positions and future opening space. Include two static guinea pig scale proxies, without page-plane movement or per-frame animal behavior. All forms use existing content identity and leave central clearance intact.
-- **Verify:** `npm run test -- src/components/habitat/layout.test.ts src/content.test.ts`; `npm run lint`; `npm run build`. Inspect the four landmarks, tokens, mailbox, and both proxies; confirm no Food Bowl, résumé object, or inactive interactive control appears in the cage.
-- **Dependencies:** T04, T05.
-- **Files:** `src/components/habitat/ActivityBlockout.tsx` (new), `src/components/habitat/ContactBlockout.tsx` (new), `src/components/habitat/ScalePiggies.tsx` (new), `src/components/habitat/HabitatBlockout.tsx`.
-- **Scope:** Medium, four files in the same static scene slice. No interaction subsystem is included.
-
-## T08: Fit the overview to desktop and phones
+## GR04: Add restorable document locking
 
 - [ ] Task complete
-- **Acceptance:** All landmarks and the central floor fit with margin at 1440 × 900, 1280 × 800, 390 × 844, and 375 × 667; phone composition is higher/wider relative to the cage. Resize/orientation and visual viewport changes update framing without moving area quadrants or recreating the renderer. Consumer camera ownership disables stage camera writes while continuing to publish viewport/layout updates.
-- **Verify:** `npm run test -- src/components/habitat/framing.test.ts`; `npm run lint`; `npm run build`. Assert projected cage bounds, zero-size handling, and camera ownership in focused tests; inspect portrait sizes and phone landscape in a browser.
-- **Dependencies:** T04, T07 for the complete visual bounds.
-- **Files:** `src/components/habitat/framing.ts` (new), `src/components/habitat/framing.test.ts` (new), `src/components/habitat/OverviewCamera.tsx` (new), `src/components/habitat/HabitatScene.tsx`, `src/components/habitat/contracts.ts`.
+- **Acceptance:** A browser adapter captures/restores scroll coordinates and relevant inline root/body styles, preserves scrollbar space, and supports nested controller ownership without leaking a lock. Page movement is blocked while internal panel scrolling/typing/focus are permitted. Provide injected environment boundaries and ensure cleanup is idempotent; browser compatibility remains to be proven at Checkpoint B.
+- **Verify:** `npm run test -- src/components/habitat/route/scrollLock.test.ts src/components/habitat/route/controller.test.ts`; `npm run lint`; `npm run build`. Assert exact prior-style restoration, both axes, programmatic movement handling, and cleanup following an acquisition failure. Do not use mocked events as proof of touch-browser behavior.
+- **Dependencies:** GR03.
+- **Files:** `src/components/habitat/route/scrollLock.ts` (new), `src/components/habitat/route/scrollLock.test.ts` (new), `src/components/habitat/route/contracts.ts` only if the document port requires refinement.
+- **Scope:** Medium, up to three files.
+
+## GR05: Add the native-scroll adapter
+
+- [ ] Task complete
+- **Acceptance:** A scoped browser-only ScrollTrigger adapter maps actual document position to normalized route progress, owns one pin/spacer, and restores its own DOM/listeners on teardown. Support activation, bounds refresh, suspension while held, and nonresetting restore through the controller ports. No autoplay, timed scrub catch-up, snapping, or global animation teardown is introduced.
+- **Verify:** `npm run test -- src/components/habitat/route/scroll.test.ts`; `npm run lint`; `npm run build`. Exercise progress/bounds/cleanup outcomes with injected scroll and trigger boundaries; inspect installed GSAP enable/disable/revert behavior before wiring hold suspension. Actual pin/scroll correctness is checked in GR06.
+- **Dependencies:** GR03, GR04.
+- **Files:** `src/components/habitat/route/scroll.ts` (new), `src/components/habitat/route/scroll.test.ts` (new), `src/components/habitat/route/contracts.ts` if adapter types need completion.
+- **Scope:** Medium, up to three files.
+
+## GR06: Connect the first working tour
+
+- [ ] Task complete
+- **Acceptance:** Mount a camera bridge in the existing scene and connect the host/controller/scroll readiness handshake; claim the camera before route writes. Activate a viewport-height tour only when usable, retain finite stage/HTML on initial reduced motion or failure, and keep one canvas. Add the scroll cue, a real skip-tour link, a focusable `portfolio-content` target, and server/build route validation without changing section ids/headings/content.
+- **Verify:** `npm run test -- src/herd.test.ts src/index.test.ts src/components/habitat/route/controller.test.ts`; `npm run lint`; `npm run build`. Traverse forward/backward in a browser, stop input during travel/dwell, leave/re-enter the tour, and verify one unchanged canvas and no HTML trap. Use a temporary development harness to exercise a mid-transition hold, nested release, and document restoration; remove it before commit.
+- **Dependencies:** GR02–GR05.
+- **Files:** `src/components/habitat/route/GuidedRouteCamera.tsx` (new), `src/components/habitat/HabitatStage.tsx`, `src/components/habitat/HabitatScene.tsx`, `src/pages/index.astro`, `src/herd.test.ts`.
+- **Scope:** Medium, five files. Keep this the minimal complete integration; split further if implementation grows beyond one focused session.
+
+### Checkpoint B: Native tour and restoration risk
+
+- [ ] Full tests, lint/type checks, build, and whitespace checks pass.
+- [ ] Native forward/backward scrolling works with steady stops; camera stops when scroll stops; overview cannot compete for ownership.
+- [ ] The first hold/restoration works in a browser, without a page jump or second canvas. Initial reduced motion, JavaScript-off, and rendering failure leave HTML access.
+- [ ] Resolve failed lock/pin assumptions before visual tuning; record any unavailable touch coverage.
+
+## GR07: Expose public route holds
+
+- [ ] Task complete
+- **Acceptance:** A stable context exposes only the spec's public controls to both DOM and scene consumers, sharing one controller. Test overlapping holds, no-op releases, and restoration within 1 CSS pixel / `0.0001` progress at unchanged dimensions, including attempted programmatic scrolling and inertia. Do not ship placeholder modals, production debug globals, or inactive controls.
+- **Verify:** `npm run test -- src/components/habitat/route/controller.test.ts src/components/habitat/route/scrollLock.test.ts`; `npm run lint`; `npm run build`. Exercise actual page locking and internal scroll/typing/focus using a temporary development harness; verify public subscription and late cleanup behavior.
+- **Dependencies:** GR06.
+- **Files:** `src/components/habitat/route/RouteContext.tsx` (new), `src/components/habitat/HabitatStage.tsx`, `src/components/habitat/HabitatScene.tsx`, `src/components/habitat/route/controller.test.ts`, `src/components/habitat/route/scrollLock.test.ts`.
 - **Scope:** Medium, five files.
 
-### Checkpoint C: Complete responsive geometry
+## GR08: Preserve progress across responsive changes
+
+- [ ] Task complete
+- **Acceptance:** Frame all relevant stop objects within usable screen space at desktop/phone sizes, reserving the corner control area and safe margins. Distinguish viewport-only reframing from tour-span refresh so mobile toolbar movement does not repeatedly jump progress. Real resize/orientation, including while held, restores the same logical point and leaves HTML reading anchors stable outside the tour.
+- **Verify:** `npm run test -- src/components/habitat/route/poses.test.ts src/components/habitat/route/scroll.test.ts`; `npm run lint`; `npm run build`. In both moods inspect 1440 × 900, 1280 × 800, 390 × 844, 375 × 667, 667 × 375, and 844 × 390; resize mid-transition/while held. Verify projected object bounds and control overlap, not only canvas readiness.
+- **Dependencies:** GR06, GR07.
+- **Files:** `src/components/habitat/route/poses.ts`, `src/components/habitat/route/poses.test.ts`, `src/components/habitat/route/scroll.ts`, `src/components/habitat/route/scroll.test.ts`, `src/pages/index.astro` if tour presentation needs adjustment.
+- **Scope:** Medium, up to five files.
+
+## GR09: Handle live reduced-motion changes
+
+- [ ] Task complete
+- **Acceptance:** Initial reduced motion remains static/unpinned; enabling it mid-tour stops travel immediately and removes tour spacing without losing reading/focus context. While held, defer structural page-flow changes until final release while retaining the current static view. Re-enabling motion re-arms only in the appropriate tour context and cannot pull readers back from HTML; mood changes remain lighting-only.
+- **Verify:** `npm run test -- src/components/habitat/route/controller.test.ts src/components/habitat/route/scroll.test.ts`; `npm run lint`; `npm run build`. Change reduced motion at load, mid-travel, mid-hold, and while reading below; verify the same canvas, stable content/focus, and no autoplay on reactivation.
+- **Dependencies:** GR07, GR08.
+- **Files:** `src/components/habitat/route/controller.ts`, `src/components/habitat/route/controller.test.ts`, `src/components/habitat/route/scroll.ts`, `src/components/habitat/route/scroll.test.ts`, `src/components/habitat/route/GuidedRouteCamera.tsx`.
+- **Scope:** Medium, five files.
+
+### Checkpoint C: Public controls and phone behavior
 
 - [ ] Full tests, lint/type checks, build, and whitespace checks pass.
-- [ ] All four areas, two proxies, and the central floor remain recognizable on desktop and phones in the static overview.
-- [ ] Renderer identity remains stable across viewport changes; no game controls exist.
+- [ ] Nested holds, current-pose preservation, resized restoration, and corner-space framing meet the spec.
+- [ ] Reduced-motion changes never hide all content, remount the canvas, or create an unintended camera journey.
 
-## T09: Establish the preference controller
-
-- [ ] Task complete
-- **Acceptance:** A typed runtime controller manages saved/system/manual mood precedence, guarded storage, in-memory manual override, root mood, and reduced-motion preference. It can initialize from the existing first-paint result and publish changes to subscribers with teardown. Provide injected browser/storage boundaries for tests; do not activate a second mood writer alongside the existing header yet.
-- **Verify:** `npm run test -- src/scripts/habitat-presentation.test.ts`; `npm run lint`; `npm run build`. Test invalid saved data, blocked storage, live system changes, unsubscribe/cleanup, and manual override while storage is unavailable.
-- **Dependencies:** T02.
-- **Files:** `src/scripts/habitat-presentation.ts` (new), `src/scripts/habitat-presentation.test.ts` (new).
-- **Scope:** Small, two files. T10 immediately wires this tested contract into the live page.
-
-## T10: Move the mood control to a screen corner
+## GR10: Preserve native navigation and late startup
 
 - [ ] Task complete
-- **Acceptance:** Exactly one native Night button moves from the header to a fixed safe corner with visible focus, exposed state, and a 44 × 44 CSS pixel minimum target. The new control uses T09's controller; remove the header's old mood listener in the same change. Preserve guarded first-paint initialization, skip-link order, temporary navigation, and Plain Mode behavior.
-- **Verify:** `npm run test -- src/scripts/habitat-presentation.test.ts src/header.test.ts src/mood.test.ts`; `npm run lint`; `npm run build`. Replace only the obsolete header-location assertion with corner-control/uniqueness checks. Verify keyboard/touch use, blocked storage, live system changes, and a manual click before scene hydration in a browser.
-- **Dependencies:** T09.
-- **Files:** `src/components/MoodToggle.astro` (new), `src/components/SiteHeader.astro`, `src/layouts/BaseLayout.astro`, `src/mood.test.ts`.
-- **Scope:** Medium, four files.
+- **Acceptance:** Lazy startup after scrolling past the stage adds no tour spacing above the current reading position; enhancement waits until a return. Browser-restored scroll, keyboard focus, existing hash links, and skip-tour exit work without resetting the page or re-entering the tour unexpectedly. A new cue/skip enhancement is shown only when functional, and static HTML remains usable without JavaScript.
+- **Verify:** `npm run test -- src/components/habitat/route/scroll.test.ts src/herd.test.ts src/index.test.ts`; `npm run lint`; `npm run build`. Delay scene/GSAP loading, reload at a restored position, use direct HTML hashes, Tab past the stage, activate skip-tour by keyboard, and check focus/history behavior in a browser.
+- **Dependencies:** GR06, GR09.
+- **Files:** `src/components/habitat/route/scroll.ts`, `src/components/habitat/route/scroll.test.ts`, `src/components/habitat/HabitatStage.tsx`, `src/pages/index.astro`, `src/herd.test.ts`.
+- **Scope:** Medium, five files.
 
-## T11: Connect scene presentation without a remount
+## GR11: Guarantee cleanup after failures
 
 - [ ] Task complete
-- **Acceptance:** Scene lighting and surrounding HTML share the effective mood; reduced-motion updates publish without hiding the static cage. Preference and viewport snapshots are available through the provider seam. Demand rendering updates when needed without continuous hidden-document work; resize/mood updates do not reset consumer camera position or object transforms.
-- **Verify:** `npm run test -- src/scripts/habitat-presentation.test.ts src/mood.test.ts src/herd.test.ts`; `npm run lint`; `npm run build`. Test one corner control and unchanged no-flash/skip-link coverage; inspect both moods, live reduced motion, blocked storage, and renderer identity in a browser.
-- **Dependencies:** T03, T08, T10.
-- **Files:** `src/components/habitat/useHabitatPresentation.ts` (new), `src/components/habitat/HabitatStage.tsx`, `src/components/habitat/HabitatScene.tsx`, `src/components/habitat/contracts.ts` if presentation typing needs completion.
-- **Scope:** Medium, up to four files. Preference behavior is already tested by T09; GPU redraw/remount behavior receives browser verification.
+- **Acceptance:** Context loss, route import/setup failure, unmount, and failure while held dispose only this route's pin/spacer/listeners/styles/locks. Stale releases and callbacks cannot revive it, and a route-only failure may leave the static cage. Removing the tour span preserves ordinary HTML access and does not leave the reader at an obsolete scroll coordinate or locked document.
+- **Verify:** `npm run test -- src/components/habitat/route/controller.test.ts src/components/habitat/route/scroll.test.ts src/components/habitat/lifecycle.test.ts`; `npm run lint`; `npm run build`. Force context loss and failed route loading at mid-tour and during a hold; inspect actual body styles, spacer removal, focus/reading position, console errors, and absence of retry loops.
+- **Dependencies:** GR07–GR10.
+- **Files:** `src/components/habitat/HabitatStage.tsx`, `src/components/habitat/route/controller.ts`, `src/components/habitat/route/controller.test.ts`, `src/components/habitat/route/scroll.ts`, `src/components/habitat/route/scroll.test.ts`.
+- **Scope:** Medium, five files.
 
-### Checkpoint D: Presentation behavior
+### Checkpoint D: Progressive enhancement
 
 - [ ] Full tests, lint/type checks, build, and whitespace checks pass.
-- [ ] Both moods, storage failure, manual preference precedence, live reduced-motion changes, and keyboard access are verified.
-- [ ] No duplicate controls, canvas remount, hidden content, or continuous idle animation is introduced.
+- [ ] Delayed/restored startup, native focus/hash navigation, and skip-tour preserve access without jumps.
+- [ ] Forced failure during an active hold leaves no route-owned lock/spacer and no remount/retry loop.
 
-## T12: Verify the blockout for human review
+## GR12: Verify the moving blockout for review
 
-- [x] Task complete
-- **Acceptance:** Complete the spec's browser matrix and record measured observations, failures/fixes, and remaining provisional measurements. Preserve all content/metadata and document any intentional replacement of old scene assertions. Present the built blockout for Andrew's review; leave his approval unchecked until received, and do not proceed to detailed assets.
-- **Verify:** `npm run test`; `npm run lint`; `npm run build`; `git diff --check`. Check both moods at all required portrait sizes and phone landscape, keyboard focus, blocked storage, JavaScript disabled, renderer initialization failure/context loss, resize/orientation, and live reduced motion. Fix discoveries in focused follow-up tasks rather than expanding this verification task into a large patch.
-- **Dependencies:** T03, T05, T06, T07, T08, T11.
-- **Files:** `docs/reviews/habitat-stage-blockout.md` (new), `spec/SPEC-habitat-stage.md` for verified status, `spec/capability-map.md` for module status, and this task list for verification evidence. No test-only changes unless a newly discovered concern justifies them.
-- **Scope:** Medium, four documentation files after checks.
+- [ ] Task complete
+- **Acceptance:** Record production-browser evidence for the spec's matrix and review the route's spatial continuity, clearance, stop object discoverability, comfort, and relative project dwell. Clearly distinguish automated assertions, observed browser behavior, missing touch/device coverage, and Andrew's pending judgment. Leave detailed assets and later capability implementation out of this delivery.
+- **Verify:** `npm run test`; `npm run lint`; `npm run build`; `git diff --check`. Repeat the full required browser matrix only once the final route is assembled; repeat failed or changed cases as needed. Record forward/reverse, holds/restoration tolerances, both moods, viewport changes, reduced motion, delayed/restored startup, JavaScript-off, native navigation, failure cleanup, and console results. Fix discoveries in focused tasks rather than expanding this verification into a large patch.
+- **Dependencies:** GR08–GR11.
+- **Files:** `docs/reviews/guided-route-blockout.md` (new), `spec/SPEC-guided-route.md` for verified status, `spec/capability-map.md` for module status, `tasks/todo.md` for evidence/task completion.
+- **Scope:** Medium, four documentation files after verification.
 
-### T12 verification evidence
+### Checkpoint E: Human route review
 
-Recorded on December 18, 2026.
-Full detail, measurements, and the list of unchecked items are in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
-
-- `npm run test` (27 files, 350 tests), `npm run lint` (0 errors, 0 warnings, 0 hints), `npm run build`, and `git diff --check` all passed.
-- Browser matrix on the production build: Night and Day at 1440 × 900, 1280 × 800, 390 × 844, 375 × 667 and 667 × 375, plus Day at 844 × 390, all with screenshots inspected; Night at 844 × 390 by state only.
-  Every size reached `ready` with one canvas, the same canvas element across all resizes and a mood change, and no horizontal scroll.
-- Corner control, saved choice, system following, manual precedence, invalid saved value, storage failing both after load and before load, and keyboard order passed.
-- Live reduced motion flipped the published preference with the same canvas and the cage still visible; a real JavaScript-off context showed all content and a hidden stage.
-- Context loss, unsupported rendering, and scene loading failure each reached the declared fallback with the HTML intact.
-- Not checked: touch and safe-area behavior, other browsers, performance, and Night at 844 × 390 by screenshot.
-- Open findings for focused follow-up tasks: the fallback keeps a blank stage box; without JavaScript the Night button and "Skip the hay" are visible but inert; the phone-landscape corner button overlaps the cage corner; phones leave empty stage space.
-- Andrew's review items and approvals remain unchecked below.
-
-### Checkpoint E: Blockout review
-
-- [x] Automated and browser verification evidence is recorded; unresolved limitations are explicit.
-- [ ] Andrew has reviewed cage proportions, spacing, proxy scale, and desktop/phone overview composition.
-- [ ] Requested blockout changes are resolved or explicitly deferred by Andrew.
-- [ ] Stage blockout approval is recorded separately from specification, plan, and task approvals. Route pacing and detailed assets remain deferred.
+- [ ] Automated and browser evidence is recorded, including limitations and unresolved findings.
+- [ ] Andrew has reviewed desktop/phone framing, path continuity, comfort, and project dwell length on the moving blockout.
+- [ ] Requested route adjustments are resolved or explicitly deferred; reviewed numeric tuning is recorded.
+- [ ] Route approval is recorded separately from spec/plan/task approval. Detailed assets remain gated by blockout review; content-reveals is the next capability.

@@ -9,8 +9,8 @@ The site is being redesigned as one 3D guinea pig cage, the Habitat Stage.
 Where this file disagrees with the approved intent or specs, the approved documents win:
 
 1. [Portfolio redesign intent](docs/intent/portfolio-redesign.md), confirmed December 18, 2026.
-2. [Habitat Stage V1 spec](spec/SPEC-habitat-stage.md) and its task list in `tasks/todo.md`, for the stage's scope, behavior and acceptance.
-3. This file, for everything the two documents above do not change.
+2. The approved module specs: [Habitat Stage V1](spec/SPEC-habitat-stage.md) for the implemented foundation and [Guided Route V1](spec/SPEC-guided-route.md) for the next change. The active `tasks/plan.md` and `tasks/todo.md` now describe guided-route; the user retired the completed stage plan/tasks.
+3. This file, for everything those approved documents do not change. A proposed plan/task list does not authorize implementation before its review gate.
 
 Confirmed redesign vocabulary: **Habitat**, the open rectangular cage with Home (front left), The Hay Loft (back left), The Playpen (back right) and Wheek at Me (front right), a clear central floor, both **Day** and **Night**, the **Herd** and each **Piggie**, and every term not listed under "Old presentation" below.
 The audience is chiefly Andrew himself; other Visitors discover the work and personality inside the Habitat.

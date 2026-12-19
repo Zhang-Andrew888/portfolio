@@ -1,136 +1,150 @@
-# Implementation Plan: Habitat Stage — V1
+# Implementation Plan: Guided Route — V1
 
-Status: Approved by the user on December 18, 2026, together with the task breakdown. Implementation will take place in a separate chat session; it has not started in this conversation.
+Status: Proposed — awaiting human review. The specification is approved; no guided-route implementation has started.
 
-- Source spec: [approved Habitat Stage — V1](../spec/SPEC-habitat-stage.md)
-- Module id: `habitat-stage`
-- Task list target: [tasks/todo.md](todo.md), using the repository's default Markdown convention. No external tracker or factory run is requested.
+- Module id: `guided-route`
+- Source: [approved guided-route spec](../spec/SPEC-guided-route.md)
+- Task list target: [tasks/todo.md](todo.md)
+- Foundation: [implemented Habitat Stage](../spec/SPEC-habitat-stage.md) and [verification record](../docs/reviews/habitat-stage-blockout.md)
 
-## Overview
+The user confirmed the old stage plan/tasks are implemented and explicitly authorized their removal. These default paths now belong to guided-route. Stage verification findings remain in their existing report; stale stage task checkboxes are not carried into this work.
 
-Deliver one persistent, responsive 3D cage blockout in the existing Astro page, with shared layout contracts, a static overview, day/night lighting, explicit renderer failure states, and usable HTML throughout. Stop for Andrew's blockout review before detailed assets. This plan does not implement the guided route, content panels, or animal behavior.
+## Outcome
+
+Deliver a reversible native-scroll tour through overview, Home, projects, interests, and contact using the existing cage and renderer. Include static dwell intervals, responsive camera poses, reduced-motion alternatives, a skip-tour action, and a tested hold/restore contract for the next module. Preserve the readable HTML below the tour. Stop for review of the moving blockout before detailed assets.
 
 ## Architecture Decisions
 
-### Integrate into the current page
+### One route owner inside the existing island
 
-Mount `HabitatStage` as the page's single client island, above the existing HTML Places inside `main`. Remove the old `HerdLayer` mount in the same change; retain its unmounted implementation and tests unless a later scoped migration replaces them. Keep metadata, skip-link behavior, all JSON values, and existing content available before JavaScript and after renderer failure.
+Keep `HabitatStage` as the only Astro island. Create one route controller per mounted stage, initially inactive and safe to construct without browser globals. The host owns its lifetime and passes the same controller to the lazy scene and the DOM scroll adapter.
 
-The stage is a finite-height in-flow region for this blockout, sized with dynamic viewport units and a safe fallback. It does not pin the page or intercept scrolling. Its wrapper uses a labelled region without adding a second `h1` or breaking the existing HTML section order. The old header and résumé links remain only in the temporary HTML presentation, as allowed by the approved spec. No new navigation or résumé object is added to the cage.
+`GuidedRouteCamera` renders beneath the existing `OverviewCamera` and stage provider. It obtains layout/presentation from `useHabitatStage()` and camera ownership from `useStageFraming()`. It attaches a camera adapter to the controller, claims ownership before its first write, and invalidates the existing demand renderer after pose changes.
 
-`HabitatStage` renders a useful loading/failure message and lazily imports the browser-only `HabitatScene`. Hydration uses the existing `client:idle` pattern; the static HTML remains the working portfolio while the island starts. The blockout host itself is not marked `habitat-decor`, so the old Plain Mode CSS cannot hide the content-bearing cage.
+Do not key/remount the canvas when mode, viewport, mood, or progress changes. The route never follows the Piggies. The current `claimCamera()` release does not immediately reapply the overview: returning to overview explicitly applies `overviewPose()` once before releasing, while preserving a mid-tour static view keeps ownership until appropriate cleanup.
 
-### One renderer and explicit lifecycle
+Provide the spec's `RouteControls` through one stable context value. Place a provider around the host's DOM children and another around scene consumers, both carrying the same controller; do not assume a new context will automatically cross the renderer boundary. Internal mutation methods stay private to the host/camera adapters. Future panels receive `getSnapshot`, `subscribe`, and `hold`, not camera/GSAP/body references.
 
-`HabitatScene` owns one React Three Fiber canvas. Use demand rendering for the static blockout. Mood, viewport, asset readiness, and scene changes invalidate it; hidden documents do not schedule continuous work.
+### Pure route definition and pose evaluation
 
-The actual renderer initialization determines readiness. During the early renderer slice, verify the installed Fiber/Three initialization and error hooks before choosing their exact wiring. Handle unsupported graphics, renderer construction failure, lazy-import/render failure, and context loss through the spec's `StageStatus` union. A React error boundary alone is not sufficient to catch asynchronous initialization or context-loss events. On failure, unmount the scene, retain HTML, and do not retry automatically.
+Put route code in `src/components/habitat/route/`:
 
-The host reports status in an accessible HTML region and exposes it to consumers. Resize and mood changes update inputs without changing the canvas key or recreating the renderer. Teardown removes owned listeners and releases owned resources. Capability probing must not leave a second context alive.
+| File | Responsibility |
+|---|---|
+| `contracts.ts` | Public route types plus small typed internal ports for camera and document integration. |
+| `definition.ts` | Ordered stops, segment boundaries, provisional weights, validation, and progress/stop lookup. |
+| `poses.ts` | Pure camera/target sampling from route progress, shared layout, viewport, and reserved screen space. |
+| `controller.ts` | Snapshot, mode transitions, saved logical position, nested holds, adapter attachment, and disposal. |
+| `scrollLock.ts` | Acquisition/restoration of document styles and scroll, with injected browser boundaries for tests. |
+| `scroll.ts` | GSAP loading/setup, native document progress, pinning, refresh/activation policy, and owned teardown. |
+| `GuidedRouteCamera.tsx` | Stage camera claim, viewport/presentation integration, and imperative pose updates. |
+| `RouteContext.tsx` | Stable public controls for DOM and scene consumers. |
 
-### Shared layout and content identity
+Use the approved progress allocation: `0–.08` overview, `.08–.20` travel, `.20–.30` Home, `.30–.40` travel, `.40–.65` projects, `.65–.76` travel, `.76–.85` interests, `.85–.94` travel, `.94–1` contact. Weights are tunable blockout measurements; projects must keep the longest steady interval.
 
-Keep stage code in `src/components/habitat/`:
+At a steady interval return exactly one pose, independent of elapsed time. For travel, interpolate position and look target along explicit continuous curves with endpoint tangents suitable for entering/exiting steady views. Use fixed world-up and no roll. Reverse sampling follows the identical curve; no velocity-sensitive path or temporal smoothing is required.
 
-- `contracts.ts`: area ids, world points, rest transforms, floor footprints, presentation snapshot, stage status, and camera ownership types.
-- `layout.ts`: `createHabitatLayout` and the immutable authored layout snapshot, derived from existing validated JSON ids and order. Run the same validation from Astro's server entry so bad bindings fail the build, not just the client.
-- `HabitatBlockout.tsx` and focused area components: cage structure and simple recognizable objects, using the layout snapshot rather than copied coordinates.
-- `framing.ts` and `OverviewCamera.tsx`: testable overview calculations and the default camera adapter.
-- `HabitatStage.tsx` / `HabitatScene.tsx`: HTML host, scene lifecycle, shared React context, and renderer integration.
+Derive targets and framing extents from area bounds and object rest positions, preserving the shared coordinate system. Keep route-specific viewing offsets and safety margins together rather than duplicating cage dimensions or querying mesh trees. Conservative area framing includes the seven project picture placeholders and all interest tokens. Maintain camera clearance above/outside scene geometry; validate sampled travel envelopes and verify visual occlusion in the browser. Floor footprints alone are not proof of three-dimensional clearance.
 
-Use the spec's coordinate system. Keep numeric dimensions provisional and centralized. Floor bounds and obstacle footprints describe real occupied space; reserve an explicit connected central corridor and check that obstacles do not intrude into it. Rendering geometry and published footprints must share the same dimensions.
+Validate authored segments in Vitest and from Astro's build entry. Missing areas, nonfinite samples, coincident camera/target, malformed boundaries, and a shorter project dwell must fail visibly during development/build.
 
-Use existing project/interest ids, ordered experience indices, and contact link ids. Identity keys select typed object records, never scene-tree names. Each record contains its owning area, rest transform, footprint where relevant, and a label derived from existing content. Do not copy content facts into a new data source.
+### Native progress and progressive pinning
 
-Use primitive geometry and local placeholders; do not introduce remote models, fonts, textures, or new dependencies. Static guinea pig proxies are simple geometry informed by existing coat colors. Reusing `Piggie` directly would carry its page-plane positioning and per-frame behavior into the stage, so keep that implementation unchanged for now.
+Use a standalone GSAP ScrollTrigger instance scoped to the stage. Its native document progress drives the pure sampler directly. No autoplay tween, timed scrub lag, snapping, ScrollSmoother, `normalizeScroll`, or custom wheel velocity layer is needed. One trigger owns the stage's pinning and spacing; avoid a second manual spacer.
 
-### Provider seam for later modules
+Load GSAP/ScrollTrigger only in the browser. The approved dependency addition is `npm install gsap`; record the exact resolved version in the lockfile during implementation. No installation occurs in this planning turn, and no additional wrapper package is proposed.
 
-Expose `useHabitatStage()` inside the shared scene for the immutable layout and presentation snapshot. Consumers render scene children beneath the same context/canvas through React composition; React children are composed inside the client entry rather than serialized through Astro island props.
+The host, scene camera adapter, and scroll adapter must all be ready before activation. Default styles remain finite-height and in-flow. Activate a viewport-height stage only with the tour, keeping the same canvas. Initially try six viewport heights of scroll distance on desktop and five on phones, captured from the activation viewport and explicitly provisional for review. These are starting measurements, not a requirement to stretch a poor composition.
 
-Provide a typed `HabitatObject` wrapper for id-based placement. It applies the object's recorded rest transform to its outer group; consumer-owned transforms and animation live beneath it. Returning a consumer transform to identity restores the object's rest pose without mutating the registry or searching for meshes. Unknown required ids fail authored validation.
+The old header stays before the tour as intermediate HTML, then naturally scrolls out of view. It is not pinned or replicated inside the cage. Existing HTML remains after the tour with the same section ids and one `h1`.
 
-Camera ownership is an explicit host input: `overview` by default, `consumer` when a later module supplies a camera controller. `OverviewCamera` writes only in overview mode. Layout/viewport updates still publish in consumer mode, but do not reset the camera. No route logic, event bus, or third-party state store is needed.
+Activation checks actual stage position. If lazy startup completes after the visitor has passed it or followed an HTML hash link, remain armed without inserting tour space above their reading position. Activate only on a later return to the stage. On browser scroll restoration, synchronize with the actual location rather than scrolling to zero. Skip/focus/hash navigation is an intentional exit, not an error to correct.
 
-### Responsive overview
+### Holds freeze both progress and document movement
 
-Compute camera distance from the cage's three-dimensional bounds, vertical field of view, aspect ratio, view direction, and a margin. Test projected bounds rather than hard-coded camera distances. Phone composition uses a higher viewing angle and wider relative margin; the cage itself retains the same geometry and quadrants.
+The controller implements nested, idempotent hold/release before panels exist. First acquisition captures progress, current pose, scroll coordinates, measured tour bounds, and relevant inline styles. A nested acquisition reuses that snapshot.
 
-Measure the rendered host with `ResizeObserver`; account for window/visual viewport changes and orientation, guarding zero dimensions. Publish CSS pixel dimensions. The corner control respects safe-area insets; camera margin accounts for its occupied corner. No orbit controls or navigation helpers are added.
+The document adapter suspends trigger updates without reverting its visible pin state, then applies a restorable document lock. Verify the installed GSAP instance API's revert/reset flags rather than assuming default disable/enable calls preserve the pin. Preserve scrollbar space so acquiring a hold does not change framing.
 
-### One mood controller
+Use a scoped, restorable body/root lock that prevents page movement on touch browsers as well as desktop. If a fixed-body offset is required, preserve both axes and the current pinned presentation; restore the captured inline values exactly. Do not rely on a wheel handler or `overflow: hidden` alone without touch-browser evidence. Do not globally cancel touch/keyboard input: nested panel scrolling, text editing, and focus movement must remain possible.
 
-Retain the existing guarded head script for first-paint mood initialization. Move ongoing preference behavior out of `SiteHeader.astro` into `src/scripts/habitat-presentation.ts`, with injected browser/storage boundaries for unit tests. One runtime controller owns manual overrides, system changes, root `data-mood`, and reduced-motion updates.
+Final release restores styles and the saved scroll coordinate, reapplies the saved logical pose, then resumes trigger updates without resetting progress. Programmatic scroll and touch inertia during the hold must not create deferred advancement. In unchanged dimensions, verify the spec's 1 CSS pixel / `0.0001` progress tolerances. A resized tour restores its logical progress against the new bounds instead.
 
-A manual mood choice remains authoritative in memory even if saving it fails; the current header script's reread-from-storage behavior does not guarantee this. The controller must not overwrite a new manual choice if the island hydrates later. Scene consumers read the same effective mood used by HTML tokens.
+Treat this as a high-risk browser integration. Exercise it during the first working-tour checkpoint, before visual tuning. A temporary development harness may acquire/release controls, but no modal-demo button or global debug API ships in production. Teardown/failure releases all owned locks and makes stale release callbacks inert.
 
-Extract the native button into `MoodToggle.astro`, mounted once from the document shell, fixed in a safe corner with the existing Night label/pressed-state convention. Remove the header's old mood control and listener while retaining its temporary navigation and Plain Mode behavior. A lightweight React hook subscribes to presentation changes, and the scene updates lighting without remounting. Reduced motion publishes state but does not disable rendering.
+### Resize, corner space, and reduced motion
 
-## Dependency Graph and Delivery Order
+Measure the actual stage viewport and the corner button's occupied rectangle; pass reserved screen-space insets to pose sampling. Reframe targets around that space in both phone orientations. Do not change the cage layout to fit the screen.
+
+Separate camera reframing from tour-distance refresh. For orientation/real layout resize, capture logical progress, refresh bounds, and restore its matching scroll coordinate only while the visitor is in the tour. If reading HTML, preserve that content's viewport anchor instead. For transient mobile toolbar height changes, update usable framing without repeatedly changing the tour span. Batch resize work to avoid refresh/scroll feedback loops.
+
+Initial reduced motion never activates the pin or traveling route; the stage uses its overview. Live reduction freezes the currently sampled pose immediately. Remove pinning/spacing while preserving the visible reading/focus anchor. If a panel holds the route, defer the structural page-flow change until final release. Re-enabling motion can re-arm the tour but cannot pull a visitor back from HTML.
+
+Mood changes flow through the existing presentation source and affect lighting only. Do not create another preference store or revive the old motion policy that disables WebGL for reduced motion. Plain Mode's final product behavior remains deferred to content-reveals.
+
+### Accessible exit and failure cleanup
+
+Add a visible `Skip habitat tour` link outside the canvas and a stable `portfolio-content` focus target immediately after the stage. The target can be a non-heading element, preserving current heading and section-order guarantees. Keep it a real hash link that works without enhancement; enhanced focus transfer must not create a second history entry.
+
+Show a brief scroll cue only when the tour is usable. Neither cue nor route state is a live per-frame announcement. Normal Tab, native page scrolling, and existing HTML anchors must remain usable. New controls appear only when functional.
+
+A route-only initialization error returns to the static stage/HTML. Stage failure or unmount also destroys route-owned triggers, spacers, observers, handlers, styles, and locks. Preserve reading position when removing a long tour span; cleanup is not complete merely because the scroll trigger was killed. Never globally kill unrelated animations or change persistent browser scroll-restoration settings.
+
+## Delivery Order and Dependencies
 
 ```text
-T01 align implementation context
-  → T02 visible renderer shell
-    → T03 renderer failure behavior
-      → T04 shared cage/layout
-        → T05 Home
-        → T06 project loft
-        → T07 Playpen and mailbox
-        → T08 responsive overview
-T02 → T09 preference controller → T10 corner control → T11 scene presentation
-T03 + T05 + T06 + T07 + T08 + T11 → T12 verification and blockout review
+GR01 route definition / dependency
+  → GR02 pose sampling
+  → GR03 controller
+  → GR04 document lock
+  → GR05 native-scroll adapter
+  → GR06 first working tour
+  → GR07 public hold integration
+  → GR08 responsive refresh
+  → GR09 live reduced motion
+  → GR10 late activation / navigation
+  → GR11 failure cleanup
+  → GR12 moving-blockout verification and review
 ```
 
-Recommended execution: **T01 → T02 → T03 → T04 → T05 → T06 → T07 → T08 → T09 → T10 → T11 → T12**.
-
-The ordered task index and acceptance criteria live in [todo.md](todo.md). Each slice changes approximately five or fewer files and leaves the page usable. Foundations are limited to contracts required for the next visible slice; no standalone framework is built in advance.
+The detailed, unchecked task list is [todo.md](todo.md). Each task has acceptance, executable verification, dependencies, and approximately five or fewer likely files. Initial pure contracts are limited to what the first visible tour needs; browser-risk verification at GR06 precedes further presentation work.
 
 ## Verification Checkpoints
 
-1. **After T01–T03:** the new single island shows a basic stage; actual renderer failure and context loss leave readable HTML. Verify before building more scene content.
-2. **After T04–T06:** cage, Home, and all seven project pictures use validated bindings; the open corridor remains connected. Review geometry and tests before adding the remaining objects.
-3. **After T07–T08:** all four areas and the two proxies fit at the specified desktop/phone sizes; orientation changes preserve layout.
-4. **After T09–T11:** one keyboard/touch mood control updates HTML and scene, including blocked storage and live preference changes, without a renderer remount.
-5. **After T12:** complete the spec's browser matrix and record Andrew's blockout feedback. Keep the visual review pending until he has seen the blockout. No detailed asset work proceeds from an automated check alone.
+1. **GR01–GR03:** ordered route, reversible sampling, exact dwell poses, and hold/disposal state pass focused tests; invalid authoring is rejected.
+2. **GR04–GR06:** a native-scroll pinned tour works in the existing canvas; exercise document hold/restoration with a temporary harness and verify fallback/no-JavaScript access before continuing.
+3. **GR07–GR09:** public holds, phone framing, resize-while-held, toolbar changes, and live reduced motion satisfy the spec without remounting.
+4. **GR10–GR11:** delayed startup, restored scroll, hash/focus exit, context loss while held, and failure cleanup leave ordinary HTML access.
+5. **GR12:** production browser matrix and route review evidence are recorded. Andrew reviews the moving blockout before detailed assets; unavailable touch/device checks remain explicitly unverified.
 
-Run the full test suite, lint/type checks, build, and whitespace check at each checkpoint. Focused tests precede implementation for behavior changes; do not add tests that merely mirror primitive geometry. The stage should be inspected in a real browser during implementation, using available browser tools under their applicable instructions. Planning itself does not start a server or open a browser.
-
-## Test Migration
-
-- `src/herd.test.ts`: replace the old single `HerdLayer`/`HerdScene` bundle assertions with single `HabitatStage`/lazy scene assertions. Retain the pre-hydration HTML and no-server-canvas guarantees. Existing hidden Hutch space can remain temporarily.
-- `src/mood.test.ts`: replace the assertion that the control lives inside the header with assertions for exactly one native corner control. Retain no-flash, storage-guard, icon, skip-link, and accessible-state coverage.
-- `src/header.test.ts`: keep temporary HTML navigation, résumé, and Plain Mode checks while those features remain. They do not impose new cage controls or final redesign requirements.
-- Existing content and section-order tests remain valid because the intermediate HTML is preserved. Unmounted Herd unit tests remain meaningful for retained code and should not be deleted.
-- Add colocated contract, framing, lifecycle, and preference tests. Use existing Vitest and render helpers; do not add a browser-test dependency just to implement this blockout. GPU-specific behavior receives explicit browser verification.
+At checkpoints run `npm run test`, `npm run lint`, `npm run build`, and `git diff --check`. For logic changes, begin with the relevant failing test. Existing HTML/content/metadata tests remain; migrate only the static stage sizing/no-pinning assertions whose behavior intentionally changes. Do not replace actual browser hold/scroll evidence with assertions about private GSAP calls.
 
 ## Risks and Mitigations
 
-| Risk | Impact | Mitigation |
+| Risk | Consequence | Mitigation |
 |---|---|---|
-| Installed renderer failures bypass a React boundary | Blank or permanently loading stage | Exercise actual initialization and context loss in T02–T03, before detailed geometry. Confirm API behavior against installed source/official documentation during implementation. |
-| Old canvas or old scene CSS remains active | Duplicate rendering or a hidden stage | Remove the old mount atomically, keep a distinct stage wrapper, and check the live DOM/resource lifecycle. |
-| Mood listeners compete or manual choices disappear when storage is blocked | Scene/HTML mismatch and unexpected toggles | Single runtime owner, in-memory override, and preference tests before scene integration. |
-| Registry and geometry drift apart | Wrong object targets or blocked Herd corridor | Shared dimensions/rest transforms; finite/bounds/identity tests; no duplicated placement tables. |
-| Desktop composition fails on narrow phones | Clipped landmarks and lost spatial context | Projected-bounds framing tests plus the required portrait/landscape browser matrix. |
-| Broad old tests encode obsolete presentation | Passing code blocked or regressions hidden by weakened tests | Migrate only assertions whose behavior changes, with replacements listed above. Keep content guarantees. |
-| Current factory/context files enforce the old design | Later implementation reintroduces excluded features | T01 records the approved intent/spec precedence without changing unrelated factory settings or starting a factory. |
-| Placeholder blockout is mistaken for final design | Detailed work starts from unreviewed measurements | Explicit blockout label and review record; no final assets, route timing, or performance claims in this delivery. |
+| Scroll lock changes the pinned element's coordinate system | Camera/page jumps on close, especially on phones | Prove restoration with the first working tour; separate logical progress from document offsets and preserve pin presentation during holds. |
+| Scene readiness and lazy scroll setup race | Wrong pose, long blank spacing, or lost saved scroll | Explicit host/camera/scroll readiness handshake; do not activate after the visitor has passed the stage. |
+| Resize refresh feeds another resize/scroll | Repeated jumps and unstable phone composition | Batch updates, distinguish toolbar changes from route-span changes, preserve logical progress only inside the tour. |
+| Releasing the camera does not restore overview immediately | Static/failure mode retains an unintended view | Explicitly apply the appropriate static pose before handing ownership back. |
+| Existing geometry hides targets at close range | Pictures/tokens cannot be discovered | Conservative target extents, sampled clearance checks, reserved control space, and human route review. |
+| Context loss or disposal leaves body locked | HTML becomes unusable | Idempotent teardown through one controller, including active holds and failed imports; force failures in browser checks. |
+| Stage review gaps are mistaken for route evidence | Unsupported mobile/performance claims | Keep the old findings, independently verify the moving route, and label missing device coverage. |
 
-## Parallelization
+## Parallelization and Scope
 
-No delegation or parallel agent execution is requested. Execute sequentially by default.
+No delegation or parallel execution is requested. Execute sequentially by default. Definition/pose tests and the document-lock adapter could be developed independently after their ports exist, if later authorized; host, scroll, and controller changes require a single integration owner.
 
-After T04, Home, loft, and activity/contact geometry could be developed independently if later authorized, provided only their own component files change and their layout bindings are already fixed. Framing and preference-controller tests can also be developed independently after their contracts exist. Scene integration, document shell changes, shared layout edits, and test migrations require a single owner and sequential integration.
+Out of scope: real dialogs/object activation, final accessible presentation replacing the old HTML, Herd behavior, detailed assets, unrelated stage follow-ups, deployment, and final hardware performance budgets. The approved spec governs those boundaries.
 
-## Scope and Open Questions
+No product question blocks this plan. Numeric poses, margins, and total scroll distance remain provisional; scroll-lock compatibility is an implementation risk to verify, not an assumption of success.
 
-No blocking question remains for the technical approach. Detailed measurements stay provisional; Andrew's approval of a built blockout remains separate from plan approval. Route timing, final fallback/Plain Mode presentation, and representative hardware/performance targets remain with their specified later reviews.
+## Review and Handoff
 
-The user approved this plan and the task breakdown and will use a separate chat session to implement [todo.md](todo.md). No additional plan/task approval is pending. The built blockout still requires its own human review.
+The plan and draft tasks await review. Do not begin application implementation until the plan/task gates are satisfied. The user previously used separate implementation chats; these files are self-contained for the same workflow, without automatically creating a thread or running a factory.
 
-## Session Handoff
+After guided-route implementation and review, this conversation proceeds to Specify for `content-reveals`, using the implemented route-control contract.
 
-- **Implementation session:** Follow the approved spec and tasks T01–T12 in this checkout. Keep task completion and verification evidence current. All tasks were unstarted at handoff; no application code was changed by this planning session.
-- **This conversation on resume:** Move to specification of `guided-route`, the next module in the approved capability map. First read the actual stage contracts and latest task/review status so the route spec matches the implementation. Do not restart stage implementation unless the user requests it.
-- **Planning files:** These default task paths currently belong to habitat-stage. Do not overwrite them with a guided-route plan while stage tasks remain incomplete. The next feature begins with its own spec at `spec/SPEC-guided-route.md`.
-- **Checkout:** The planning artifacts are saved in this worktree and are not yet committed. A session using a different checkout must first be given these artifacts or their eventual commit.
+## Official API References
+
+The proposed native progress/pinning adapter follows [ScrollTrigger's documented capabilities](https://gsap.com/docs/v3/Plugins/ScrollTrigger/). Its instance [refresh](https://gsap.com/docs/v3/Plugins/ScrollTrigger/refresh()/) recalculates bounds, while [kill](https://gsap.com/docs/v3/Plugins/ScrollTrigger/kill()/) restores owned pin changes and removes its listeners. [enable](https://gsap.com/docs/v3/Plugins/ScrollTrigger/enable()/) can reset progress when requested, so restoration must deliberately avoid that reset. These APIs do not themselves guarantee the project's logical-progress, body-style, or reading-position restoration; those outcomes require the tests and browser checks above.
