@@ -6,6 +6,7 @@ import {
   type StageLifecycle,
   type StageStatus,
 } from './contracts';
+import { useHabitatPresentation } from './useHabitatPresentation';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
 const HabitatScene = lazy(() => import('./HabitatScene'));
@@ -44,6 +45,7 @@ export default function HabitatStage() {
   const [mounted, setMounted] = useState(false);
   const [status, setStatus] = useState<StageStatus>({ kind: 'loading' });
   const lifecycle = useRef<StageLifecycle | null>(null);
+  const presentation = useHabitatPresentation();
 
   useEffect(() => {
     const created = createStageLifecycle(setStatus);
@@ -69,12 +71,14 @@ export default function HabitatStage() {
       aria-label="Guinea pig habitat, a 3D view"
       data-stage-status={status.kind}
       data-stage-reason={status.kind === 'fallback' ? status.reason : undefined}
+      data-stage-mood={presentation.mood}
+      data-stage-reduced-motion={presentation.reducedMotion}
     >
       {mounted && status.kind !== 'fallback' && (
         <div className="habitat-stage-canvas" aria-hidden="true">
           <SceneBoundary onError={onError}>
             <Suspense fallback={null}>
-              <HabitatScene onReady={onReady} onContextLost={onContextLost} />
+              <HabitatScene onReady={onReady} onContextLost={onContextLost} presentation={presentation} />
             </Suspense>
           </SceneBoundary>
         </div>
