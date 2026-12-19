@@ -2,7 +2,6 @@
 import '../styles/tokens.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
-import HerdLayer from '../components/herd/HerdLayer';
 import {
   SITE_TITLE,
   SITE_DESCRIPTION,
@@ -23,6 +22,7 @@ import {
     <meta property="og:title" content={SITE_TITLE} />
     <meta property="og:description" content={SITE_DESCRIPTION} />
     <meta property="og:type" content={SITE_OG_TYPE} />
+    <noscript><style>.habitat-stage{display:none}</style></noscript>
     <script is:inline define:vars={{ storageKey: MOOD_STORAGE_KEY }}>
       (function () {
         let stored = null;
@@ -56,6 +56,5 @@ import {
     <a class="skip-link" href="#main">{SKIP_LINK_LABEL}</a>
     <SiteHeader />
     <slot />
-    <HerdLayer client:idle />
   </body>
 </html>

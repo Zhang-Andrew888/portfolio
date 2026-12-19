@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { PLACES, type PlaceId } from '../data/places';
+import HabitatStage from '../components/habitat/HabitatStage';
 import Hutch from '../components/places/Hutch.astro';
 import Nest from '../components/places/Nest.astro';
 import HayLoft from '../components/places/HayLoft.astro';
@@ -20,9 +21,42 @@ const componentMap: Record<PlaceId, typeof Hutch> = {
 
 <BaseLayout>
   <main id="main">
+    <HabitatStage client:idle />
     {PLACES.map((place) => {
       const Component = componentMap[place.id];
       return <Component />;
     })}
   </main>
 </BaseLayout>
+
+<style is:global>
+  /* The stage is a finite block in the page flow: it never pins the page or captures scrolling. */
+  .habitat-stage {
+    position: relative;
+    overflow: hidden;
+    margin-block: var(--space-4);
+    block-size: clamp(18rem, 60vh, 40rem);
+    block-size: clamp(18rem, 60dvh, 40rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+  }
+
+  .habitat-stage-canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  .habitat-stage-status {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline: var(--space-3);
+    z-index: var(--z-content);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-1);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-0);
+  }
+</style>
