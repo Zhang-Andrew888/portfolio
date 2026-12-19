@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
 import { createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
-function visit() {
+function visit(getDistance: () => number = () => 900) {
   const controller = createRouteController();
   controller.setMode('guided');
   let y = 240;
@@ -29,8 +29,10 @@ function visit() {
     refresh() {
       calls.push('refresh');
       if (!enabled) return;
+      config?.end();
       start = nextStart;
       end = nextEnd;
+      spacerCount = 1;
       config?.onRefresh();
     },
     update() { if (enabled) config?.onUpdate(); },
@@ -64,7 +66,7 @@ function visit() {
   const adapter = createBrowserScrollAdapter({
     stage,
     controller,
-    getDistance: () => 900,
+    getDistance,
     environment: { window: windowPort as unknown as Window, document: {} as Document },
     documentPort,
     createTrigger: (settings) => {
@@ -83,6 +85,7 @@ function visit() {
     get listenerCount() { return listenerCount; },
     scrollTo(nextY: number) { y = nextY; trigger.update(); },
     changeBounds(newStart: number, newEnd: number) { nextStart = newStart; nextEnd = newEnd; },
+    globalRevert() { spacerCount = 0; },
   };
 }
 
@@ -150,6 +153,52 @@ describe('Habitat native-scroll adapter', () => {
     expect(habitat.calls).toEqual([
       'disable:false', 'restore', 'enable:false:false', 'refresh', 'scroll:1300',
     ]);
+    habitat.adapter.dispose();
+  });
+
+  it('re-pins after a global refresh reverted the disabled trigger during a hold', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(700);
+    const release = habitat.controller.controls.hold();
+    habitat.globalRevert();
+    habitat.changeBounds(300, 2300);
+    expect(habitat.spacerCount).toBe(0);
+    release();
+    expect(habitat.spacerCount).toBe(1);
+    expect(habitat.position).toBe(1300);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.5);
+    expect(habitat.calls).toEqual([
+      'disable:false', 'restore', 'enable:false:false', 'refresh', 'scroll:1300',
+    ]);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps callbacks safe if the host supplies an invalid distance during refresh', async () => {
+    let distance = 900;
+    const habitat = visit(() => distance);
+    await habitat.adapter.activate();
+    distance = Number.NaN;
+    expect(() => habitat.adapter.refresh()).not.toThrow();
+    expect(habitat.settings.end()).toBe('+=900');
+    habitat.scrollTo(700);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.5);
+    habitat.adapter.dispose();
+  });
+
+  it('rejects invalid initial distance before creating a pin', async () => {
+    const habitat = visit(() => Number.NaN);
+    await expect(habitat.adapter.activate()).rejects.toThrow(RangeError);
+    expect(habitat.spacerCount).toBe(0);
+    habitat.adapter.dispose();
+  });
+
+  it('does not throw from a trigger callback if its measured bounds become invalid', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.changeBounds(300, 300);
+    expect(() => habitat.adapter.refresh()).not.toThrow();
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.04);
     habitat.adapter.dispose();
   });
 

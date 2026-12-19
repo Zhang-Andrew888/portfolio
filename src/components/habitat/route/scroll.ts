@@ -48,24 +48,35 @@ export function createBrowserScrollAdapter({
   let activation: Promise<void> | null = null;
   let disposed = false;
   let suspended = false;
-  let refreshPending = false;
+  let lastDistance = 0;
 
-  function boundsProgress(y: number, current: RouteTriggerPort): number {
+  function boundsProgress(y: number, current: RouteTriggerPort): number | null {
     const span = current.end - current.start;
-    if (!Number.isFinite(span) || span <= 0) throw new RangeError('Habitat tour scroll bounds must increase.');
+    if (!Number.isFinite(y) || !Number.isFinite(current.start) || !Number.isFinite(span) || span <= 0) return null;
     return Math.max(0, Math.min(1, (y - current.start) / span));
   }
 
   function synchronize() {
     if (!disposed && !suspended && trigger) {
-      controller.setProgress(boundsProgress((environment?.window ?? window).scrollY, trigger));
+      // GSAP has no finally around its refresh callbacks; never let a bad measurement interrupt its refresh.
+      try {
+        const progress = boundsProgress((environment?.window ?? window).scrollY, trigger);
+        if (progress !== null) controller.setProgress(progress);
+      } catch {
+        // Keep the last logical point until the browser has valid bounds again.
+      }
     }
   }
 
   function distance() {
-    const value = getDistance();
-    if (!Number.isFinite(value) || value <= 0) throw new RangeError('Habitat tour distance must be positive.');
-    return `+=${value}`;
+    // GSAP calls this during refresh; retain the last valid measurement instead of throwing inside GSAP.
+    try {
+      const value = getDistance();
+      if (Number.isFinite(value) && value > 0) lastDistance = value;
+    } catch {
+      // The validated activation distance remains usable.
+    }
+    return `+=${lastDistance}`;
   }
 
   return {
@@ -74,6 +85,11 @@ export function createBrowserScrollAdapter({
       if (activation) return activation;
       const browser = environment ?? { window, document };
       activation = (async () => {
+        const initialDistance = getDistance();
+        if (!Number.isFinite(initialDistance) || initialDistance <= 0) {
+          throw new RangeError('Habitat tour distance must be positive.');
+        }
+        lastDistance = initialDistance;
         const created = await createTrigger({
           trigger: stage,
           pin: stage,
@@ -111,12 +127,10 @@ export function createBrowserScrollAdapter({
                 resume: () => {
                   if (disposed) return;
                   // Source: https://gsap.com/docs/v3/Plugins/ScrollTrigger/enable()/
-                  // Both flags must be false: retain progress and defer measurement until requested.
+                  // Both flags are false to retain progress; refresh is always needed because a global GSAP refresh
+                  // can revert the pin while this trigger is disabled.
                   current.enable(false, false);
-                  if (refreshPending) {
-                    refreshPending = false;
-                    current.refresh();
-                  }
+                  current.refresh();
                   const y = current.start + progress * (current.end - current.start);
                   if (Math.abs(browser.window.scrollY - y) > 0.0001) {
                     browser.window.scrollTo(browser.window.scrollX, y);
@@ -141,10 +155,7 @@ export function createBrowserScrollAdapter({
 
     refresh() {
       if (!trigger || disposed) return;
-      if (suspended) {
-        refreshPending = true;
-        return;
-      }
+      if (suspended) return;
       trigger.refresh();
       synchronize();
     },
