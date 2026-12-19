@@ -1,3 +1,5 @@
+import type { OverviewPose } from '../contracts';
+
 /** `inactive` covers the route loading, failing or being disposed of. */
 export type RouteMode = 'guided' | 'reduced-motion' | 'inactive';
 
@@ -54,3 +56,14 @@ export type RouteLocation = RouteInterval & {
   readonly index: number;
   readonly local: number;
 };
+
+/** CSS pixels at each edge of the stage kept clear of the tour's subjects: controls, safe areas and the like. */
+export interface RouteInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/** Where the camera sits and what it looks at. Up is always world +Y, so a pose can never roll. */
+export type RoutePose = OverviewPose;
