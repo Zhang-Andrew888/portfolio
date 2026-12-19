@@ -104,6 +104,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
     onDeactivate: () => { anchorY -= flowChange; },
     createTrigger: (settings) => {
       config = settings;
+      lastProgress = Math.max(0, Math.min(1, (y - start) / (end - start)));
       enabled = true;
       spacerCount = 1;
       listenerCount = 1;
@@ -223,9 +224,26 @@ describe('Habitat native-scroll adapter', () => {
     habitat.controller.setMode('guided');
     expect(habitat.position).toBe(200);
     expect(habitat.spacerCount).toBe(1);
-    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0);
     habitat.scrollTo(720);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.52);
+    habitat.adapter.dispose();
+  });
+
+  it('keeps the document position through a hold immediately after reactivation', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    habitat.controller.setMode('reduced-motion');
+    habitat.scrollTo(200);
+    await habitat.adapter.activate();
+    habitat.controller.setMode('guided');
+    const release = habitat.controller.controls.hold();
+    release();
+    expect(habitat.position).toBe(200);
+    expect(habitat.controller.controls.getSnapshot()).toMatchObject({ progress: 0, isHeld: false });
+    habitat.scrollTo(210);
+    expect(habitat.controller.controls.getSnapshot().progress).toBe(0.01);
     habitat.adapter.dispose();
   });
 

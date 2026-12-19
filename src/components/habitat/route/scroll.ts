@@ -94,9 +94,14 @@ export function createBrowserScrollAdapter({
     restoring = false;
   }
 
+  let observedMode = controller.controls.getSnapshot().mode;
   const unsubscribe = controller.controls.subscribe(() => {
     const snapshot = controller.controls.getSnapshot();
+    const previousMode = observedMode;
+    observedMode = snapshot.mode;
     if (snapshot.mode === 'reduced-motion' && !snapshot.isHeld) deactivate();
+    // Reactivation must use the current document position before a new hold can capture progress.
+    else if (snapshot.mode === 'guided' && previousMode === 'reduced-motion') synchronize();
   });
 
   function saveRefresh(y: number) {
