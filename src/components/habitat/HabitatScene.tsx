@@ -8,6 +8,8 @@ import HabitatBlockout from './HabitatBlockout';
 import { HabitatStageContext } from './HabitatStageContext';
 import { getHabitatLayout } from './layout';
 import OverviewCamera, { useStageFraming } from './OverviewCamera';
+import GuidedRouteCamera from './route/GuidedRouteCamera';
+import type { RouteController } from './route/contracts';
 
 // Scene children compose beneath the stage through these, never through the scene's meshes.
 export { HabitatObject, useHabitatStage } from './HabitatStageContext';
@@ -79,7 +81,9 @@ export default function HabitatScene({
   onReady,
   onContextLost,
   presentation,
-}: SceneCallbacks & { presentation: PresentationState }) {
+  controller,
+  onCameraReady,
+}: SceneCallbacks & { presentation: PresentationState; controller: RouteController; onCameraReady: () => void }) {
   const layout = getHabitatLayout();
   // The page's mood has already been applied to the lighting tokens by the time the stage hears of it.
   const lighting = useMemo(readPageLighting, [presentation.mood]);
@@ -96,6 +100,7 @@ export default function HabitatScene({
       style={{ pointerEvents: 'none' }}
     >
       <OverviewCamera layout={layout}>
+        <GuidedRouteCamera controller={controller} onCameraReady={onCameraReady} />
         <SceneSignals onReady={onReady} onContextLost={onContextLost} />
         <hemisphereLight color={lighting.sky} groundColor={lighting.ground} intensity={lighting.ambientIntensity} />
         <directionalLight color={lighting.key} intensity={lighting.keyIntensity} position={[2, 4, 3]} />

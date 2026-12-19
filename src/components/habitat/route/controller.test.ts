@@ -2,6 +2,27 @@ import { describe, it, expect, vi } from 'vitest';
 import type { RouteCameraPort, RouteDocumentPort, RouteMode } from './contracts';
 import { ROUTE_DEFINITION, nearestStop } from './definition';
 import { createRouteController } from './controller';
+import { createGuidedRouteCameraPort } from './GuidedRouteCamera';
+import { getHabitatLayout } from '../layout';
+
+it('claims the Habitat camera before a guided pose and redraws only when progress changes', () => {
+  const events: string[] = [];
+  const controller = createRouteController();
+  const port = createGuidedRouteCameraPort({
+    layout: getHabitatLayout(),
+    viewport: () => ({ width: 1280, height: 800 }),
+    claimCamera: () => { events.push('claim'); return () => events.push('release'); },
+    applyPose: () => events.push('pose'),
+  });
+  controller.attachCamera(port);
+  controller.setMode('guided');
+  controller.setProgress(0.5);
+  controller.setProgress(0.5);
+  expect(events).toEqual(['claim', 'pose', 'pose']);
+  port.dispose();
+  expect(events.at(-1)).toBe('release');
+  controller.dispose();
+});
 
 /** Injected boundaries that record what happened, in order. */
 function setup(mode: RouteMode | null = 'guided', onFault = vi.fn()) {

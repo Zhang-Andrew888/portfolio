@@ -7,6 +7,8 @@ import {
   type StageStatus,
 } from './contracts';
 import { useHabitatPresentation } from './useHabitatPresentation';
+import { createRouteController } from './route/controller';
+import { createBrowserScrollAdapter } from './route/scroll';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
 const HabitatScene = lazy(() => import('./HabitatScene'));
@@ -46,6 +48,11 @@ export default function HabitatStage() {
   const [status, setStatus] = useState<StageStatus>({ kind: 'loading' });
   const lifecycle = useRef<StageLifecycle | null>(null);
   const presentation = useHabitatPresentation();
+  const stage = useRef<HTMLDivElement>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [tourReady, setTourReady] = useState(false);
+  const [routeFailed, setRouteFailed] = useState(false);
+  const [controller] = useState(() => createRouteController({ onFault: () => setRouteFailed(true) }));
 
   useEffect(() => {
     const created = createStageLifecycle(setStatus);
@@ -53,19 +60,72 @@ export default function HabitatStage() {
     setMounted(true);
     return () => {
       created.dispose();
+      controller.dispose();
       lifecycle.current = null;
     };
-  }, []);
+  }, [controller]);
 
   const onReady = useCallback(() => lifecycle.current?.ready(), []);
+  const onCameraReady = useCallback(() => setCameraReady(true), []);
   const onContextLost = useCallback(() => lifecycle.current?.fail('context-lost'), []);
   const onError = useCallback(
     (error: unknown) => lifecycle.current?.fail(classifyStageFailure(error)),
     [],
   );
 
+  useEffect(() => {
+    const element = stage.current;
+    if (!element || status.kind !== 'ready' || !cameraReady || presentation.reducedMotion || routeFailed) {
+      if (presentation.reducedMotion && status.kind === 'ready') controller.setMode('reduced-motion');
+      return;
+    }
+
+    let disposed = false;
+    let adapter: ReturnType<typeof createBrowserScrollAdapter> | null = null;
+    const start = async () => {
+      // Import before changing the finite stage's height: loading must never create an empty tour.
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+      if (disposed) return;
+      gsap.registerPlugin(ScrollTrigger);
+      controller.setMode('guided');
+      adapter = createBrowserScrollAdapter({
+        stage: element,
+        controller,
+        getDistance: () => window.innerHeight * (window.innerWidth < 768 ? 5 : 6),
+        createTrigger(config) {
+          element.dataset.tourActive = 'true';
+          return ScrollTrigger.create(config);
+        },
+      });
+      await adapter.activate();
+      if (!disposed) setTourReady(true);
+    };
+    const maybeStart = () => {
+      if (adapter || element.getBoundingClientRect().bottom < 0) return;
+      window.removeEventListener('scroll', maybeStart);
+      void start().catch(() => {
+        if (disposed) return;
+        adapter?.dispose();
+        element.removeAttribute('data-tour-active');
+        controller.setMode('inactive');
+        setRouteFailed(true);
+      });
+    };
+    window.addEventListener('scroll', maybeStart, { passive: true });
+    maybeStart();
+    return () => {
+      disposed = true;
+      window.removeEventListener('scroll', maybeStart);
+      setTourReady(false);
+      adapter?.dispose();
+      element.removeAttribute('data-tour-active');
+      controller.setMode('inactive');
+    };
+  }, [cameraReady, controller, presentation.reducedMotion, routeFailed, status.kind]);
+
   return (
     <div
+      ref={stage}
       className="habitat-stage"
       role="region"
       aria-label="Guinea pig habitat, a 3D view"
@@ -78,7 +138,13 @@ export default function HabitatStage() {
         <div className="habitat-stage-canvas" aria-hidden="true">
           <SceneBoundary onError={onError}>
             <Suspense fallback={null}>
-              <HabitatScene onReady={onReady} onContextLost={onContextLost} presentation={presentation} />
+              <HabitatScene
+                onReady={onReady}
+                onContextLost={onContextLost}
+                onCameraReady={onCameraReady}
+                controller={controller}
+                presentation={presentation}
+              />
             </Suspense>
           </SceneBoundary>
         </div>
@@ -87,6 +153,16 @@ export default function HabitatStage() {
         <p className="habitat-stage-status" role="status">
           {status.kind === 'loading' ? 'Loading the habitat.' : FALLBACK_MESSAGES[status.reason]}
         </p>
+      )}
+      {tourReady && status.kind === 'ready' && (
+        <div className="habitat-tour-guide">
+          <a href="#portfolio-content" onClick={(event) => {
+            event.preventDefault();
+            window.location.hash = 'portfolio-content';
+            document.getElementById('portfolio-content')?.focus();
+          }}>Skip habitat tour</a>
+          <p>Scroll to explore the Habitat.</p>
+        </div>
       )}
     </div>
   );

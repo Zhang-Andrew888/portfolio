@@ -44,6 +44,17 @@ describe('the built index.html before the Habitat Stage island has run', () => {
     expect(main.indexOf('role="region"')).toBeLessThan(main.indexOf('<section id="hutch"'));
   });
 
+  it('offers a focusable HTML portfolio target immediately after the Habitat Stage', () => {
+    const main = html.match(/<main id="main">([\s\S]*)<\/main>/)?.[1] ?? '';
+    expect(main).toMatch(/<\/astro-island>\s*<div id="portfolio-content" tabindex="-1"><\/div>\s*<section id="hutch"/);
+  });
+
+  it('keeps the HTML portfolio reachable without a tour spacer before hydration', () => {
+    const main = html.match(/<main id="main">([\s\S]*)<\/main>/)?.[1] ?? '';
+    expect(main).not.toContain('pin-spacer');
+    expect(main).toContain('<section id="hutch"');
+  });
+
   it('keeps the skip link, the header and the Resume link in the HTML', () => {
     expect(html).toMatch(/<a class="skip-link" href="#main">/);
     expect(html).toContain('<header');
