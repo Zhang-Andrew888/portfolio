@@ -8,6 +8,8 @@ function visit() {
   let y = 240;
   let start = 200;
   let end = 1200;
+  let nextStart = start;
+  let nextEnd = end;
   let spacerCount = 0;
   let listenerCount = 0;
   let enabled = false;
@@ -16,12 +18,21 @@ function visit() {
   const windowPort = {
     get scrollY() { return y; },
     get scrollX() { return 0; },
-    scrollTo: vi.fn((_x: number, nextY: number) => { y = nextY; }),
+    scrollTo: vi.fn((_x: number, nextY: number) => {
+      calls.push(`scroll:${nextY}`);
+      y = nextY;
+    }),
   };
   const trigger: RouteTriggerPort = {
     get start() { return start; },
     get end() { return end; },
-    refresh() { calls.push('refresh'); config?.onRefresh(); },
+    refresh() {
+      calls.push('refresh');
+      if (!enabled) return;
+      start = nextStart;
+      end = nextEnd;
+      config?.onRefresh();
+    },
     update() { if (enabled) config?.onUpdate(); },
     disable(revert) {
       calls.push(`disable:${revert}`);
@@ -71,7 +82,7 @@ function visit() {
     get spacerCount() { return spacerCount; },
     get listenerCount() { return listenerCount; },
     scrollTo(nextY: number) { y = nextY; trigger.update(); },
-    changeBounds(nextStart: number, nextEnd: number) { start = nextStart; end = nextEnd; },
+    changeBounds(newStart: number, newEnd: number) { nextStart = newStart; nextEnd = newEnd; },
   };
 }
 
@@ -136,6 +147,9 @@ describe('Habitat native-scroll adapter', () => {
     release();
     expect(habitat.position).toBe(1300);
     expect(habitat.controller.controls.getSnapshot().progress).toBe(0.5);
+    expect(habitat.calls).toEqual([
+      'disable:false', 'restore', 'enable:false:false', 'refresh', 'scroll:1300',
+    ]);
     habitat.adapter.dispose();
   });
 
