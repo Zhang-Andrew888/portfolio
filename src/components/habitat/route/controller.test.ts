@@ -4,6 +4,7 @@ import { ROUTE_DEFINITION, nearestStop } from './definition';
 import { createRouteController } from './controller';
 import { createGuidedRouteCameraPort } from './GuidedRouteCamera';
 import { getHabitatLayout } from '../layout';
+import { overviewPose } from '../framing';
 
 it('claims the Habitat camera before a guided pose and redraws only when progress changes', () => {
   const events: string[] = [];
@@ -22,6 +23,50 @@ it('claims the Habitat camera before a guided pose and redraws only when progres
   port.dispose();
   expect(events.at(-1)).toBe('release');
   controller.dispose();
+});
+
+describe('the camera after a route-only failure', () => {
+  function claimed() {
+    const events: string[] = [];
+    const poses: unknown[] = [];
+    const layout = getHabitatLayout();
+    const size = { width: 1280, height: 800 };
+    const port = createGuidedRouteCameraPort({
+      layout,
+      viewport: () => size,
+      claimCamera: () => { events.push('claim'); return () => events.push('release'); },
+      applyPose: (pose) => { events.push('pose'); poses.push(pose); },
+    });
+    return { port, events, poses, layout, size };
+  }
+
+  it('shows the static overview before handing the camera back, once', () => {
+    const { port, events, poses, layout, size } = claimed();
+    port.apply(0.5);
+    port.restoreOverview();
+    port.restoreOverview();
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+    expect(poses.at(-1)).toEqual(overviewPose(layout, size));
+    port.dispose();
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+  });
+
+  it('leaves the camera alone when the route never claimed it', () => {
+    const { port, events } = claimed();
+    port.restoreOverview();
+    expect(events).toEqual([]);
+  });
+
+  it('does not reclaim the camera from a stale callback after restoring the overview', () => {
+    const { port, events } = claimed();
+    port.apply(0.5);
+    port.restoreOverview();
+    const controller = createRouteController();
+    controller.attachCamera(port);
+    controller.setProgress(0.7);
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+    controller.dispose();
+  });
 });
 
 /** Injected boundaries that record what happened, in order. */
@@ -593,6 +638,15 @@ describe('pending mode changes', () => {
     expect(applied).toEqual([]);
   });
 
+  it('does not restart guided document travel when reduction arrives during a hold', () => {
+    const { controller, controls, events } = setup();
+    const release = controls.hold();
+    controller.setMode('reduced-motion');
+    events.length = 0;
+    release();
+    expect(events).toEqual(['restore']);
+  });
+
   it('applies the latest pending mode, and drops one that was reverted', () => {
     const { controller, controls, applied } = setup();
     const release = controls.hold();
@@ -723,4 +777,62 @@ describe('disposal', () => {
     expect(onFault).toHaveBeenCalledWith(boom);
     expect(controls.getSnapshot().isHeld).toBe(false);
   });
+});
+
+// Separate roots model the DOM/scene renderer boundary; neither may receive host mutation methods.
+it('shares stable public controls across DOM and scene providers, with harmless late cleanup', async () => {
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { RouteProvider, useRouteControls } = await import('./RouteContext');
+  const controller = createRouteController();
+  const seen: import('./contracts').RouteControls[] = [];
+  function Consumer() {
+    seen.push(useRouteControls());
+    return null;
+  }
+  const render = () => renderToString(createElement(RouteProvider, { controls: controller.controls }, createElement(Consumer)));
+  render();
+  render();
+  expect(seen).toEqual([controller.controls, controller.controls]);
+  expect(seen[0]).toBe(seen[1]);
+  expect(Object.keys(seen[0]).sort()).toEqual(['getSnapshot', 'hold', 'subscribe']);
+  const dom = seen[0];
+  const scene = seen[1];
+  const changed = vi.fn();
+  const unsubscribe = dom.subscribe(changed);
+  const inactiveRelease = scene.hold();
+  inactiveRelease();
+  inactiveRelease();
+  expect(changed).not.toHaveBeenCalled();
+  controller.setMode('guided');
+  controller.setProgress(0.173);
+  const saved = dom.getSnapshot();
+  const releaseDOM = dom.hold();
+  const releaseScene = scene.hold();
+  controller.setProgress(0.9);
+  releaseDOM();
+  releaseDOM();
+  expect(scene.getSnapshot().isHeld).toBe(true);
+  releaseScene();
+  expect(dom.getSnapshot().isHeld).toBe(false);
+  expect(Math.abs(dom.getSnapshot().progress - saved.progress)).toBeLessThanOrEqual(0.0001);
+  const lateRelease = scene.hold();
+  controller.dispose();
+  const calls = changed.mock.calls.length;
+  lateRelease();
+  lateRelease();
+  unsubscribe();
+  unsubscribe();
+  dom.hold()();
+  dom.subscribe(changed)();
+  expect(changed).toHaveBeenCalledTimes(calls);
+  expect(dom.getSnapshot().mode).toBe('inactive');
+});
+
+it('requires an explicit route provider for a consumer', async () => {
+  const { createElement } = await import('react');
+  const { renderToString } = await import('react-dom/server');
+  const { useRouteControls } = await import('./RouteContext');
+  function Consumer() { useRouteControls(); return null; }
+  expect(() => renderToString(createElement(Consumer))).toThrow('Habitat Stage');
 });
