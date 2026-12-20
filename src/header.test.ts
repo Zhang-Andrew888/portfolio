@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderIndex } from './test/renderIndex';
-import { SECTIONS } from './data/sections';
 
 let html: string;
 let header: string;
@@ -17,19 +16,23 @@ function decode(text: string): string {
 }
 
 describe('section navigation', () => {
-  it('links to every Section by its Plain Label, in page order', () => {
+  it('preserves the Section and Home subsection links in their existing order until S4', () => {
     const nav = header.match(/<nav\b[\s\S]*?<\/nav>/)?.[0] ?? '';
     const links = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({
       href: m[1],
       text: decode(m[2].trim()),
     }));
-    const expected = SECTIONS.filter((p) => p.plainLabel !== null).map((p) => ({
-      href: `#${p.id}`,
-      text: p.plainLabel,
-    }));
-    expect(links).toEqual(expected);
+    expect(links).toEqual([
+      { href: '#about', text: 'About' },
+      { href: '#projects', text: 'Projects' },
+      { href: '#education-skills', text: 'Education & Skills' },
+      { href: '#interests', text: 'Interests' },
+      { href: '#contact', text: 'Contact' },
+    ]);
     expect(links.map((l) => l.text)).toEqual([
+      'About',
       'Projects',
+      'Education & Skills',
       'Interests',
       'Contact',
     ]);

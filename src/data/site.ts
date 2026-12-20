@@ -1,3 +1,5 @@
+import { getSection } from './sections';
+
 export const SITE_TITLE = 'Andrew Zhang - Software Engineer';
 export const SITE_DESCRIPTION =
   'Portfolio of Andrew Zhang, a Computer Science student at Cornell University: projects, skills, and interests.';
@@ -11,6 +13,14 @@ export const PLAIN_STORAGE_KEY = 'habitat-plain';
 export const PLAIN_TOGGLE_LABEL = 'Skip the hay';
 export const NAV_LABEL = 'Sections';
 export const NAV_MENU_LABEL = 'Menu';
+/** Preserve Home subsection links and their order until S4 switches navigation to Sections. */
+export const NAV_PLACES = [
+  { id: 'about', plainLabel: 'About' },
+  getSection('projects'),
+  { id: 'education-skills', plainLabel: 'Education & Skills' },
+  getSection('interests'),
+  getSection('contact'),
+] as const;
 export const RESUME_HREF = '/resume.pdf';
 export const RESUME_LABEL = 'Resume';
 
