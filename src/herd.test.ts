@@ -49,6 +49,11 @@ describe('the built index.html before the Habitat Stage island has run', () => {
     expect(main).toMatch(/<\/astro-island>\s*<div id="portfolio-content" tabindex="-1"><\/div>\s*<section id="hutch"/);
   });
 
+  it('offers no inactive cue or Skip habitat tour enhancement before startup', () => {
+    expect(html).not.toContain('>Skip habitat tour</a>');
+    expect(html).not.toContain('Scroll to explore the Habitat.');
+  });
+
   it('keeps the HTML portfolio reachable without a tour spacer before hydration', () => {
     const main = html.match(/<main id="main">([\s\S]*)<\/main>/)?.[1] ?? '';
     expect(main).not.toContain('pin-spacer');

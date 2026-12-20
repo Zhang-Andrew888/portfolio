@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { HabitatLayout, OverviewPose, StageViewport } from '../contracts';
+import { overviewPose } from '../framing';
 import { useStageFraming } from '../OverviewCamera';
 import type { RouteCameraPort, RouteController, RouteInsets } from './contracts';
 import { routeControlInsets, sampleRoutePose } from './poses';
@@ -17,7 +18,7 @@ interface CameraBridgeOptions {
 /** The first guided write takes ownership; no overview resize can compete after that. */
 export function createGuidedRouteCameraPort({
   layout, viewport, claimCamera, applyPose, insets = () => undefined, subscribeInsets,
-}: CameraBridgeOptions): RouteCameraPort & { dispose(): void } {
+}: CameraBridgeOptions): RouteCameraPort & { restoreOverview(): void; dispose(): void } {
   let release: (() => void) | null = null;
   let lastProgress: number | null = null;
   let disposed = false;
@@ -35,6 +36,19 @@ export function createGuidedRouteCameraPort({
   });
   return {
     apply,
+    /** Releasing a claim does not redraw, so show the static overview first, then let the stage own the camera again. */
+    restoreOverview() {
+      if (disposed || !release) return;
+      const size = viewport();
+      const pose = size && overviewPose(layout, size);
+      try {
+        if (pose) applyPose(pose);
+      } finally {
+        release();
+        release = null;
+        lastProgress = null;
+      }
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -108,8 +122,13 @@ export default function GuidedRouteCamera({
     });
     activePort.current = port;
     const detach = controller.attachCamera(port);
+    // A failed or disposed route hands the cage back at its overview, not at its last tour pose.
+    const unsubscribe = controller.controls.subscribe(() => {
+      if (controller.controls.getSnapshot().mode === 'inactive') port.restoreOverview();
+    });
     onCameraReady();
     return () => {
+      unsubscribe();
       detach();
       port.dispose();
       activePort.current = null;

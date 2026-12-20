@@ -24,6 +24,8 @@ export interface RouteTriggerConfig {
 }
 
 export interface BrowserScrollOptions {
+  /** Remove host tour sizing synchronously, before the visible HTML anchor is restored. */
+  readonly onDeactivate?: () => void;
   readonly stage: HTMLElement;
   readonly controller: RouteController;
   /** Tour length in CSS pixels, supplied by the host. */
@@ -33,20 +35,29 @@ export interface BrowserScrollOptions {
   readonly createTrigger?: (config: RouteTriggerConfig) => RouteTriggerPort | Promise<RouteTriggerPort>;
 }
 
-async function createGSAPTrigger(config: RouteTriggerConfig): Promise<RouteTriggerPort> {
+async function createGSAPTrigger(config: RouteTriggerConfig, canCreate: () => boolean): Promise<RouteTriggerPort | null> {
   // Source: https://gsap.com/docs/v3/Plugins/ScrollTrigger/
   const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+  if (!canCreate()) return null;
   gsap.registerPlugin(ScrollTrigger);
   return ScrollTrigger.create(config);
 }
 
+/** Re-arm only before the tour starts, without taking focus from another Section or control. */
+export function canActivateRoute(stage: HTMLElement, document: Pick<Document, 'activeElement' | 'body'>): boolean {
+  const top = stage.getBoundingClientRect().top;
+  const focused = document.activeElement;
+  return Number.isFinite(top) && top >= 0 &&
+    (!focused || focused === document.body || stage.contains(focused));
+}
+
 /** One native document-scroll trigger, with no timeline, scrub tween or second spacer. */
 export function createBrowserScrollAdapter({
-  stage, controller, getDistance, environment, documentPort, createTrigger = createGSAPTrigger,
+  stage, controller, getDistance, environment, documentPort, onDeactivate, createTrigger,
 }: BrowserScrollOptions) {
   let trigger: RouteTriggerPort | null = null;
   let detachDocument: (() => void) | null = null;
-  let activation: Promise<void> | null = null;
+  let activation: Promise<boolean> | null = null;
   let disposed = false;
   let suspended = false;
   let lastDistance = 0;
@@ -57,6 +68,59 @@ export function createBrowserScrollAdapter({
   let readingAnchor: { element: Element; top: number } | null = null;
   let saved: { y: number; start: number; end: number; progress: number } | null = null;
   const browser = environment ?? { window, document };
+
+  const staticDocument = documentPort ?? createBrowserDocumentPort(browser);
+  detachDocument = controller.attachDocument(staticDocument);
+
+  /** Removes the pin and its spacer, then keeps the reader on the same HTML (or the static Habitat from inside the tour). */
+  function removePin() {
+    if (!trigger) return;
+    captureReadingAnchor();
+    const y = browser.window.scrollY;
+    const end = trigger.end;
+    const span = end - trigger.start;
+    const anchor = y > end && readingAnchor?.element.isConnected ? readingAnchor : null;
+    const focused = browser.document.activeElement as HTMLElement | null;
+    const restoreFocus = focused && stage.contains(focused) && typeof focused.focus === 'function';
+    suspended = true;
+    const removed = trigger;
+    trigger = null;
+    try {
+      removed.kill(true);
+    } finally {
+      // Reverting a pin reparents the stage and can blur its focused link.
+      if (restoreFocus && browser.document.activeElement !== focused) focused.focus({ preventScroll: true });
+      onDeactivate?.();
+      const nextY = anchor ? browser.window.scrollY + anchor.element.getBoundingClientRect().top - anchor.top
+        : y > end ? y - span : Math.min(y, end - span);
+      if (Number.isFinite(nextY) && Math.abs(browser.window.scrollY - nextY) > 0.0001) {
+        browser.window.scrollTo(browser.window.scrollX, nextY);
+      }
+    }
+  }
+
+  function deactivate() {
+    if (!trigger) return;
+    try {
+      removePin();
+    } finally {
+      detachDocument?.();
+      detachDocument = controller.attachDocument(staticDocument);
+      suspended = false;
+      saved = null;
+      restoring = false;
+    }
+  }
+
+  let observedMode = controller.controls.getSnapshot().mode;
+  const unsubscribe = controller.controls.subscribe(() => {
+    const snapshot = controller.controls.getSnapshot();
+    const previousMode = observedMode;
+    observedMode = snapshot.mode;
+    if (snapshot.mode === 'reduced-motion' && !snapshot.isHeld) deactivate();
+    // Reactivation must use the current document position before a new hold can capture progress.
+    else if (snapshot.mode === 'guided' && previousMode === 'reduced-motion') synchronize();
+  });
 
   function saveRefresh(y: number) {
     if (!trigger || suspended || disposed || saved) return;
@@ -121,7 +185,7 @@ export function createBrowserScrollAdapter({
     if (disposed || suspended || restoring || !trigger) return;
     lastScrollY = browser.window.scrollY;
     if (browser.window.scrollY > trigger.end) {
-      const element = browser.document.elementFromPoint?.(browser.window.innerWidth / 2, 1);
+      const element = browser.document.elementFromPoint?.(browser.window.innerWidth / 2, browser.window.innerHeight / 2);
       readingAnchor = element ? { element, top: element.getBoundingClientRect().top } : null;
     } else {
       readingAnchor = null;
@@ -150,9 +214,14 @@ export function createBrowserScrollAdapter({
   }
 
   return {
-    activate(): Promise<void> {
-      if (disposed || trigger) return Promise.resolve();
+    /** True only when a trigger is available; a deferred activation must not enter guided mode. */
+    activate(): Promise<boolean> {
+      if (disposed || controller.controls.getSnapshot().isHeld) return Promise.resolve(false);
+      if (trigger) return Promise.resolve(true);
       if (activation) return activation;
+      if (!canActivateRoute(stage, browser.document)) {
+        return Promise.resolve(false);
+      }
       activation = (async () => {
         const initialDistance = getDistance();
         if (!Number.isFinite(initialDistance) || initialDistance <= 0) {
@@ -161,7 +230,9 @@ export function createBrowserScrollAdapter({
         lastDistance = initialDistance;
         measuredWidth = browser.window.innerWidth;
         measuredHeight = browser.window.innerHeight;
-        const created = await createTrigger({
+        const canCreate = () => !disposed && !controller.controls.getSnapshot().isHeld &&
+          canActivateRoute(stage, browser.document);
+        const config: RouteTriggerConfig = {
           trigger: stage,
           pin: stage,
           pinSpacing: true,
@@ -170,15 +241,19 @@ export function createBrowserScrollAdapter({
           onUpdate: synchronize,
           onRefreshInit: beforeRefresh,
           onRefresh: afterRefresh,
-        });
-        if (disposed) {
+        };
+        const created = await (createTrigger ? createTrigger(config) : createGSAPTrigger(config, canCreate));
+        if (!created) return false;
+        if (disposed || controller.controls.getSnapshot().isHeld) {
           created.kill(true);
-          return;
+          if (!disposed) onDeactivate?.();
+          return false;
         }
         trigger = created;
         try {
           // Source: https://gsap.com/docs/v3/Plugins/ScrollTrigger/disable()/
           // disable(false) retains the current pin while stopping trigger updates.
+          detachDocument?.();
           detachDocument = controller.attachDocument({
             lock() {
               const current = trigger;
@@ -217,6 +292,7 @@ export function createBrowserScrollAdapter({
           browser.window.addEventListener('resize', onResize, { passive: true });
           captureReadingAnchor();
           synchronize();
+          return true;
         } catch (error) {
           detachDocument?.();
           detachDocument = null;
@@ -237,13 +313,20 @@ export function createBrowserScrollAdapter({
 
     dispose() {
       if (disposed) return;
-      disposed = true;
+      unsubscribe();
       browser.window.removeEventListener('scroll', captureReadingAnchor);
       browser.window.removeEventListener('resize', onResize);
-      detachDocument?.();
-      detachDocument = null;
-      trigger?.kill(true);
-      trigger = null;
+      try {
+        // A held document reports no scroll position: give it back first, then measure the reader's place.
+        detachDocument?.();
+        detachDocument = null;
+        removePin();
+      } finally {
+        disposed = true;
+        trigger = null;
+        saved = null;
+        readingAnchor = null;
+      }
     },
   };
 }
