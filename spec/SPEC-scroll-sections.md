@@ -28,8 +28,9 @@ The page is, in order: skip link, header, `<main>` with four Sections, then the 
 
 - Every Section is a `<section>` labelled by its heading and, where present, its Plain Label, as `getAriaLabelledBy` does today.
 - The Plain Label sits directly beneath the cage name, as today.
-- Home's About and Education & Skills are subsections with h3 headings "About" and "Education & Skills" and keep the ids `about` and `education-skills`, so old links still land.
-- Inside the subsections, the existing content keeps its current order and wording: photo, subtitle, paragraphs and experience in About; school, degree details, Courses and Skills by Skill Group in Education & Skills. Headings below h3 step down accordingly.
+- Home's About and Education & Skills are subsections with h2 headings "About" and "Education & Skills" and keep the ids `about` and `education-skills`, so old links still land.
+  Home has no heading of its own besides the h1, so the h2 subsections do not skip a level.
+- Inside the subsections, the existing content keeps its current order and wording: photo, subtitle, paragraphs and experience in About; school, degree details, Courses and Skills by Skill Group in Education & Skills. Headings below h2 step down accordingly.
 - The Hay Loft and The Playpen keep today's content and order: one-liner, then Contribution, then Context Badge for each Project, Source Links only for public repos, and Headline Projects larger than the other four.
 - The full-bleed hero photo (`hero.jpg`) and its scrim are removed. The Place names The Hutch, The Nest and The Food Bowl no longer appear on the page.
 - `src/data/sections.ts` replaces `src/data/places.ts` as the one ordered list of Sections: id, name, Plain Label, and heading id.
