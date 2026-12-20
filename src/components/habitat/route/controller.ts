@@ -131,6 +131,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
       publish();
       return;
     }
+    const reducing = pendingMode === 'reduced-motion';
     if (pendingMode) {
       mode = pendingMode;
       pendingMode = null;
@@ -138,7 +139,7 @@ export function createRouteController({ onFault }: RouteControllerOptions = {}):
     progress = point;
     const cameraRestored = mode !== 'guided' || show(point);
     const stillCurrent = !disposed && epoch === holdEpoch && mode !== 'inactive';
-    if (finished && cameraRestored && stillCurrent) {
+    if (finished && cameraRestored && stillCurrent && !reducing) {
       try {
         finished.resume();
       } catch (error) {
