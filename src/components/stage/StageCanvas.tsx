@@ -4,6 +4,7 @@ import { CAGE_PROPS } from '../props/registry';
 import type { SectionId } from '../../data/sections';
 import { watchContextLoss, type StageLifecycle } from './lifecycle';
 import PropView from './PropView';
+import FrameScheduler from './FrameScheduler';
 
 interface StageCanvasProps {
   lifecycle: StageLifecycle;
@@ -50,7 +51,7 @@ export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
       aria-hidden="true"
       data-stage-layer
       data-motion={motion}
-      style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-stage)', pointerEvents: 'none' }}
+      style={{ position: 'fixed', inset: 0, height: '100lvh', zIndex: 'var(--z-stage)', pointerEvents: 'none' }}
     >
       <Canvas
         frameloop="demand"
@@ -58,10 +59,12 @@ export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
         style={{ pointerEvents: 'none' }}
         tabIndex={-1}
       >
-        <StageEvents lifecycle={lifecycle} />
-        {slots.map(({ id, slot, section }) => (
-          <PropView key={id} id={id} slot={slot} section={section} motion={motion} />
-        ))}
+        <FrameScheduler motion={motion}>
+          <StageEvents lifecycle={lifecycle} />
+          {slots.map(({ id, slot, section }) => (
+            <PropView key={id} id={id} slot={slot} section={section} motion={motion} />
+          ))}
+        </FrameScheduler>
       </Canvas>
     </div>
   );

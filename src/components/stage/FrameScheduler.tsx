@@ -1,0 +1,100 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { needsFrame, type FrameActivity } from './scheduler';
+
+type ReadActivity = () => FrameActivity;
+
+interface Scheduler {
+  markDirty(): void;
+  register(read: ReadActivity): () => void;
+}
+
+const SchedulerContext = createContext<Scheduler | null>(null);
+
+/** Registers a view's live activity and returns the way to request a layout or pose redraw. */
+export function useFrameActivity(read: ReadActivity): () => void {
+  const scheduler = useContext(SchedulerContext);
+  if (!scheduler) throw new Error('A view needs FrameScheduler');
+  const latest = useRef(read);
+  latest.current = read;
+  useEffect(() => scheduler.register(() => latest.current()), [scheduler]);
+  return scheduler.markDirty;
+}
+
+/** Keeps demand rendering asleep without visible animation, and fully stops it while hidden. */
+export default function FrameScheduler({ motion, children }: { motion: boolean; children: ReactNode }) {
+  const invalidate = useThree((state) => state.invalidate);
+  const setFrameloop = useThree((state) => state.setFrameloop);
+  const readers = useRef(new Set<ReadActivity>());
+  const dirty = useRef(true);
+  const motionRef = useRef(motion);
+  motionRef.current = motion;
+
+  const requestFrame = useCallback(() => {
+    if (document.hidden) return;
+    let popping = false;
+    let animatingOnScreen = false;
+    for (const read of readers.current) {
+      const activity = read();
+      popping ||= activity.popping;
+      animatingOnScreen ||= activity.animatingOnScreen;
+    }
+    if (needsFrame({ popping, animatingOnScreen, motion: motionRef.current, dirty: dirty.current })) {
+      invalidate();
+    }
+  }, [invalidate]);
+
+  const scheduler = useMemo<Scheduler>(() => ({
+    markDirty() {
+      dirty.current = true;
+      requestFrame();
+    },
+    register(read) {
+      readers.current.add(read);
+      return () => { readers.current.delete(read); };
+    },
+  }), [requestFrame]);
+
+  useEffect(() => {
+    const { markDirty } = scheduler;
+    const syncVisibility = () => {
+      setFrameloop(document.hidden ? 'never' : 'demand');
+      markDirty();
+    };
+    syncVisibility();
+    window.addEventListener('scroll', markDirty, { passive: true });
+    window.addEventListener('resize', markDirty);
+    window.visualViewport?.addEventListener('resize', markDirty);
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.removeEventListener('scroll', markDirty);
+      window.removeEventListener('resize', markDirty);
+      window.visualViewport?.removeEventListener('resize', markDirty);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [scheduler, setFrameloop]);
+
+  useEffect(() => scheduler.markDirty(), [motion, scheduler]);
+
+  // Views render at priority 1. Clear the previous layout first, then schedule only after drawing.
+  // https://r3f.docs.pmnd.rs/api/hooks#taking-over-the-render-loop
+  useFrame(({ gl }) => {
+    if (document.hidden) return;
+    gl.setScissorTest(false);
+    gl.clear(true, true, true);
+  }, -1);
+  useFrame(() => {
+    dirty.current = false;
+    requestFrame();
+  }, 2);
+
+  return <SchedulerContext.Provider value={scheduler}>{children}</SchedulerContext.Provider>;
+}
