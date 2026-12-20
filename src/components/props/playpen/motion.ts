@@ -1,5 +1,5 @@
 import type { Group, Object3D } from 'three';
-import { BALL_RADIUS } from './model';
+import { BALL_ROLL_RADIUS } from './model';
 
 export interface PlaypenPose {
   readonly roll: number;
@@ -14,7 +14,7 @@ const ROLL = 0.06;
 /** Returns a repeatable 4-second roll toward the tunnel mouth and back, with rotation matching distance. */
 export function pose(seconds: number, seed: number): PlaypenPose {
   const roll = ROLL * (Math.cos(seconds / CYCLE * Math.PI * 2 + seed) - 1) / 2;
-  return { roll, rotationX: roll / BALL_RADIUS };
+  return { roll, rotationX: roll / BALL_ROLL_RADIUS };
 }
 
 function restZ(ball: Object3D): number {

@@ -6,9 +6,10 @@ const TUNNEL_LENGTH = 0.36;
 const TUNNEL_X = -0.16;
 const TUNNEL_Z = -0.18;
 export const BALL_RADIUS = 0.075;
+const WEAVE_TUBE = 0.01;
+export const BALL_ROLL_RADIUS = BALL_RADIUS + WEAVE_TUBE;
 const BALL_X = 0.16;
 const BALL_Z = 0.26;
-const BALL_Y = BALL_RADIUS * Math.SQRT2 + 0.002;
 
 /** Builds a Playpen Cage Prop: a short fabric tunnel on its side and a woven ball, front facing +z. */
 export function createModel(): Group {
@@ -39,11 +40,11 @@ export function createModel(): Group {
   ball.name = 'ball';
   // https://threejs.org/docs/pages/SphereGeometry.html
   ball.add(new Mesh(new SphereGeometry(BALL_RADIUS, 12, 8), weave));
-  const bandA = new Mesh(new TorusGeometry(BALL_RADIUS * 0.72, 0.008, 6, 16), weaveShade);
-  const bandB = new Mesh(new TorusGeometry(BALL_RADIUS * 0.72, 0.008, 6, 16), weaveShade);
+  const bandA = new Mesh(new TorusGeometry(BALL_RADIUS, WEAVE_TUBE, 6, 16), weaveShade);
+  const bandB = new Mesh(new TorusGeometry(BALL_RADIUS, WEAVE_TUBE, 6, 16), weaveShade);
   bandB.rotation.y = Math.PI / 2;
   ball.add(bandA, bandB);
-  ball.position.set(BALL_X, BALL_Y, BALL_Z);
+  ball.position.set(BALL_X, BALL_ROLL_RADIUS + 0.0002, BALL_Z);
 
   playpen.add(tunnel, ball);
   return playpen;

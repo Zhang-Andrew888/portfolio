@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Vector3 } from 'three';
+import { Box3, Group, Mesh, Vector3 } from 'three';
 import { PROP_UNIT_BOX } from '../../stage/contracts';
 import { createModel } from './model';
 import { NEUTRAL, applyPose, pose } from './motion';
+
+function meshBounds(root: Group): Box3 {
+  const bounds = new Box3();
+  const point = new Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const positions = part.geometry.attributes.position;
+    for (let index = 0; index < positions.count; index++) {
+      bounds.expandByPoint(point.fromBufferAttribute(positions, index).applyMatrix4(part.matrixWorld));
+    }
+  });
+  return bounds;
+}
 
 const cycle = 4;
 const frame = 1 / 60;
@@ -10,7 +24,7 @@ const frame = 1 / 60;
 function ballState(playpen: ReturnType<typeof createModel>) {
   playpen.updateMatrixWorld(true);
   const ball = playpen.getObjectByName('ball')!;
-  const box = new Box3().setFromObject(ball);
+  const box = meshBounds(ball as Group);
   return {
     ball,
     box,
@@ -24,10 +38,10 @@ describe('Playpen Cage Prop motion', () => {
     const playpen = createModel();
     const unit = new Box3(new Vector3(...PROP_UNIT_BOX.min), new Vector3(...PROP_UNIT_BOX.max));
     applyPose(playpen, NEUTRAL);
-    expect(unit.containsBox(new Box3().setFromObject(playpen))).toBe(true);
+    expect(unit.containsBox(meshBounds(playpen))).toBe(true);
     const rest = ballState(playpen);
     const restZ = rest.ball.position.z;
-    const tunnelBox = new Box3().setFromObject(playpen.getObjectByName('tunnel')!);
+    const tunnelBox = meshBounds(playpen.getObjectByName('tunnel') as Group);
     const travel = 0.12;
     let minZ = Infinity;
     let maxZ = -Infinity;
@@ -35,8 +49,10 @@ describe('Playpen Cage Prop motion', () => {
       const current = pose(index * frame, seed);
       applyPose(playpen, current);
       playpen.updateMatrixWorld(true);
-      expect(unit.containsBox(new Box3().setFromObject(playpen))).toBe(true);
+      expect(unit.containsBox(meshBounds(playpen))).toBe(true);
       const now = ballState(playpen);
+      expect(now.box.min.y).toBeGreaterThanOrEqual(-1e-4);
+      expect(now.box.min.y).toBeLessThan(0.005);
       expect(now.box.intersectsBox(tunnelBox)).toBe(false);
       minZ = Math.min(minZ, now.ball.position.z);
       maxZ = Math.max(maxZ, now.ball.position.z);
@@ -66,7 +82,8 @@ describe('Playpen Cage Prop motion', () => {
     for (const seconds of [0, cycle / 4, cycle / 2, cycle]) {
       applyPose(playpen, pose(seconds, 0));
       playpen.updateMatrixWorld(true);
-      expect(unit.containsBox(new Box3().setFromObject(playpen))).toBe(true);
+      expect(unit.containsBox(meshBounds(playpen))).toBe(true);
+      expect(ballState(playpen).box.min.y).toBeCloseTo(0, 3);
       const now = ballState(playpen);
       const distance = now.ball.position.z - restZ;
       expect(now.ball.rotation.x).toBeCloseTo(distance / rest.radius, 5);
@@ -79,13 +96,13 @@ describe('Playpen Cage Prop motion', () => {
 
   it('applies absolute poses without drift and restores the neutral pose', () => {
     const playpen = createModel();
-    const initial = new Box3().setFromObject(playpen);
+    const initial = meshBounds(playpen);
     const current = pose(1.25, 3);
     applyPose(playpen, current);
-    const once = new Box3().setFromObject(playpen);
+    const once = meshBounds(playpen);
     applyPose(playpen, current);
-    expect(new Box3().setFromObject(playpen)).toEqual(once);
+    expect(meshBounds(playpen)).toEqual(once);
     applyPose(playpen, NEUTRAL);
-    expect(new Box3().setFromObject(playpen)).toEqual(initial);
+    expect(meshBounds(playpen)).toEqual(initial);
   });
 });
