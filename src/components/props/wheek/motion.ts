@@ -33,16 +33,38 @@ function wiggle(progress: number): number {
   return WIGGLE_ANGLE * envelope * flap;
 }
 
+const onsetsBySeed = new Map<number, number[]>();
+
+function onsetAt(seed: number, cycle: number): number {
+  let onsets = onsetsBySeed.get(seed);
+  if (!onsets) {
+    onsets = [];
+    onsetsBySeed.set(seed, onsets);
+  }
+  while (onsets.length <= cycle) {
+    const previous = onsets.length === 0 ? 0 : onsets[onsets.length - 1];
+    onsets.push(previous + gap(seed, onsets.length));
+  }
+  return onsets[cycle];
+}
+
+function cycleAt(seconds: number, seed: number): number {
+  let low = 0;
+  let high = Math.max(0, Math.ceil(seconds / MIN_GAP));
+  while (onsetAt(seed, high) <= seconds) high += 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (onsetAt(seed, mid) <= seconds) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+
 /** Returns a repeatable flag wiggle: still and down, then a brief lift every 5 to 7 seconds. */
 export function pose(seconds: number, seed: number): WheekPose {
-  let cursor = 0;
-  for (let cycle = 0; cycle < 10_000; cycle++) {
-    const onset = cursor + gap(seed, cycle);
-    if (seconds < onset) return { flag: 0 };
-    const local = seconds - onset;
-    if (local < WIGGLE_SECONDS) return { flag: wiggle(local / WIGGLE_SECONDS) };
-    cursor = onset;
-  }
+  if (seconds < onsetAt(seed, 0)) return { flag: 0 };
+  const local = seconds - onsetAt(seed, cycleAt(seconds, seed));
+  if (local < WIGGLE_SECONDS) return { flag: wiggle(local / WIGGLE_SECONDS) };
   return { flag: 0 };
 }
 

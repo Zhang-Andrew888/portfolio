@@ -26,11 +26,11 @@ function onsetAfter(start: number, end: number, seed: number): number {
   return high;
 }
 
-function wiggleOnsets(seed: number, duration: number): number[] {
+function wiggleOnsets(seed: number, duration: number, start = 0): number[] {
   const onsets: number[] = [];
   const sample = 1 / 60;
-  let wasMoving = isMoving(0, seed);
-  for (let time = sample; time <= duration; time += sample) {
+  let wasMoving = isMoving(start, seed);
+  for (let time = start + sample; time <= duration; time += sample) {
     const moving = isMoving(time, seed);
     if (moving && !wasMoving) onsets.push(onsetAfter(time - sample, time, seed));
     wasMoving = moving;
@@ -107,6 +107,20 @@ describe('Wheek at Me Cage Prop motion', () => {
       expect(pose(stillAt, seed)).toEqual(NEUTRAL);
       expect(pose(stillAt + 0.2, seed)).toEqual(NEUTRAL);
     }
+  });
+
+  it('keeps wiggling on the same 5 to 7 second gaps after a long-lived visit', () => {
+    const seed = 1;
+    const late = 70_002;
+    const onsets = wiggleOnsets(seed, late + 21, late);
+    expect(onsets.length).toBeGreaterThanOrEqual(2);
+    for (let index = 1; index < onsets.length; index++) {
+      const gap = onsets[index] - onsets[index - 1];
+      expect(gap).toBeGreaterThanOrEqual(5);
+      expect(gap).toBeLessThanOrEqual(7);
+    }
+    expect(pose(late, seed)).toEqual(pose(late, seed));
+    expect(onsets.some((onset) => Math.abs(pose(onset + 0.2, seed).flag) > 1e-8)).toBe(true);
   });
 
   it('applies absolute poses without drift and restores the neutral pose', () => {
