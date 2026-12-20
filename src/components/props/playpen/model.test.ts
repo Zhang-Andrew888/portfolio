@@ -55,6 +55,19 @@ describe('Playpen Cage Prop', () => {
     expect(meshBounds(ball as Group).min.y).toBeCloseTo(0, 3);
   });
 
+  it('shows the tunnel lining when looking from inside toward the wall', () => {
+    const playpen = createModel();
+    playpen.updateMatrixWorld(true);
+    const tunnel = playpen.getObjectByName('tunnel')!;
+    const tunnelBox = new Box3().setFromObject(tunnel);
+    const inside = tunnelBox.getCenter(new Vector3());
+    const hits = new Raycaster(inside, new Vector3(1, 0, 0)).intersectObject(tunnel, true);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].distance).toBeGreaterThan(0.05);
+    expect(hits[0].distance).toBeLessThan(0.16);
+    expect(hits[0].point.x).toBeGreaterThan(inside.x);
+  });
+
   it('shows weave strands on the ball surface instead of hiding them inside', () => {
     const playpen = createModel();
     playpen.updateMatrixWorld(true);
