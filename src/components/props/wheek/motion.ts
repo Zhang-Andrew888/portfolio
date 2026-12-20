@@ -8,6 +8,7 @@ export const NEUTRAL: WheekPose = Object.freeze({ flag: 0 });
 
 const MIN_GAP = 5;
 const MAX_GAP = 7;
+const MEAN_GAP = (MIN_GAP + MAX_GAP) / 2;
 const WIGGLE_SECONDS = 0.7;
 const WIGGLE_ANGLE = 0.9;
 
@@ -23,41 +24,25 @@ function mix(seed: number, cycle: number): number {
   return (hash >>> 0) / 0xffffffff;
 }
 
-function gap(seed: number, cycle: number): number {
-  return MIN_GAP + (MAX_GAP - MIN_GAP) * mix(seed, cycle);
+function offset(seed: number, cycle: number): number {
+  return mix(seed, cycle) - 0.5;
+}
+
+function onsetAt(seed: number, cycle: number): number {
+  return MEAN_GAP * (cycle + 1) + offset(seed, cycle);
+}
+
+function cycleAt(seconds: number, seed: number): number {
+  let cycle = Math.max(0, Math.floor(seconds / MEAN_GAP) - 1);
+  while (cycle > 0 && onsetAt(seed, cycle) > seconds) cycle -= 1;
+  while (onsetAt(seed, cycle + 1) <= seconds) cycle += 1;
+  return cycle;
 }
 
 function wiggle(progress: number): number {
   const envelope = Math.sin(progress * Math.PI);
   const flap = 0.55 + 0.45 * Math.sin(progress * 4 * Math.PI - Math.PI / 2);
   return WIGGLE_ANGLE * envelope * flap;
-}
-
-const onsetsBySeed = new Map<number, number[]>();
-
-function onsetAt(seed: number, cycle: number): number {
-  let onsets = onsetsBySeed.get(seed);
-  if (!onsets) {
-    onsets = [];
-    onsetsBySeed.set(seed, onsets);
-  }
-  while (onsets.length <= cycle) {
-    const previous = onsets.length === 0 ? 0 : onsets[onsets.length - 1];
-    onsets.push(previous + gap(seed, onsets.length));
-  }
-  return onsets[cycle];
-}
-
-function cycleAt(seconds: number, seed: number): number {
-  let low = 0;
-  let high = Math.max(0, Math.ceil(seconds / MIN_GAP));
-  while (onsetAt(seed, high) <= seconds) high += 1;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (onsetAt(seed, mid) <= seconds) low = mid;
-    else high = mid - 1;
-  }
-  return low;
 }
 
 /** Returns a repeatable flag wiggle: still and down, then a brief lift every 5 to 7 seconds. */

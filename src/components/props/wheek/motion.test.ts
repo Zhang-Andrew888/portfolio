@@ -98,6 +98,20 @@ describe('Wheek at Me Cage Prop motion', () => {
     }
   });
 
+  it('varies wiggle intervals by seed and by cycle, while remaining repeatable', () => {
+    const seeds = [0, 1, -7, 42, 0.375];
+    const schedules = seeds.map((seed) => wiggleOnsets(seed, 90));
+    for (const onsets of schedules) {
+      expect(onsets.length).toBeGreaterThan(8);
+      const gaps = onsets.slice(1).map((onset, index) => onset - onsets[index]);
+      expect(new Set(gaps.map((gap) => gap.toFixed(6))).size).toBeGreaterThan(1);
+      expect(gaps.every((gap) => gap >= 5 && gap <= 7)).toBe(true);
+    }
+    expect(schedules[0]).not.toEqual(schedules[1]);
+    expect(schedules[1]).not.toEqual(schedules[2]);
+    expect(wiggleOnsets(1, 90)).toEqual(schedules[1]);
+  });
+
   it('holds the flag down and still between wiggles', () => {
     const seed = 4;
     const onsets = wiggleOnsets(seed, 40);
@@ -120,6 +134,18 @@ describe('Wheek at Me Cage Prop motion', () => {
       expect(gap).toBeLessThanOrEqual(7);
     }
     expect(pose(late, seed)).toEqual(pose(late, seed));
+    expect(onsets.some((onset) => Math.abs(pose(onset + 0.2, seed).flag) > 1e-8)).toBe(true);
+  });
+
+  it('answers a large time jump with the same bounded 5 to 7 second schedule', () => {
+    const seed = 3;
+    const year = 365.25 * 24 * 3600;
+    expect(pose(year, seed)).toEqual(pose(year, seed));
+    const onsets = wiggleOnsets(seed, year + 21, year);
+    expect(onsets.length).toBeGreaterThanOrEqual(2);
+    const gaps = onsets.slice(1).map((onset, index) => onset - onsets[index]);
+    expect(gaps.every((gap) => gap >= 5 && gap <= 7)).toBe(true);
+    expect(new Set(gaps.map((gap) => gap.toFixed(6))).size).toBeGreaterThan(1);
     expect(onsets.some((onset) => Math.abs(pose(onset + 0.2, seed).flag) > 1e-8)).toBe(true);
   });
 
