@@ -7,11 +7,12 @@ import {
   RESUME_HREF,
   RESUME_LABEL,
 } from '../data/site';
-import { NAV_PLACES as PLACES } from '../data/site';
+import { SECTIONS, getNavLabel } from '../data/sections';
 
-const navLinks = PLACES.flatMap((place) =>
-  place.plainLabel ? [{ href: `#${place.id}`, label: place.plainLabel }] : [],
-);
+const navLinks = SECTIONS.map((section) => ({
+  href: `#${section.id}`,
+  label: getNavLabel(section.id),
+}));
 ---
 
 <header class="site-header" data-site-header>
@@ -19,12 +20,25 @@ const navLinks = PLACES.flatMap((place) =>
     <button
       type="button"
       class="header-control nav-toggle"
+      aria-label={NAV_MENU_LABEL}
       aria-expanded="false"
       aria-controls="site-nav-list"
       data-nav-toggle
       hidden
     >
-      {NAV_MENU_LABEL}
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
     </button>
     <ul class="nav-list" id="site-nav-list" data-nav-list>
       {
@@ -134,6 +148,11 @@ const navLinks = PLACES.flatMap((place) =>
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: var(--color-on-accent);
+  }
+
+  .nav-toggle {
+    min-width: 2.75rem;
+    padding-inline: var(--space-2);
   }
 
   .nav-toggle[hidden] {

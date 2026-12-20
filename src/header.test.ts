@@ -16,31 +16,23 @@ function decode(text: string): string {
 }
 
 describe('section navigation', () => {
-  it('preserves the Section and Home subsection links in their existing order until S4', () => {
+  it('lists Home, Projects, Interests and Contact in page order', () => {
     const nav = header.match(/<nav\b[\s\S]*?<\/nav>/)?.[0] ?? '';
     const links = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({
       href: m[1],
       text: decode(m[2].trim()),
     }));
     expect(links).toEqual([
-      { href: '#about', text: 'About' },
+      { href: '#home', text: 'Home' },
       { href: '#projects', text: 'Projects' },
-      { href: '#education-skills', text: 'Education & Skills' },
       { href: '#interests', text: 'Interests' },
       { href: '#contact', text: 'Contact' },
     ]);
-    expect(links.map((l) => l.text)).toEqual([
-      'About',
-      'Projects',
-      'Education & Skills',
-      'Interests',
-      'Contact',
-    ]);
   });
 
-  it('points every link at a Section or Home subsection that exists on the page', () => {
+  it('points every link at a Section that exists on the page', () => {
     for (const [, id] of header.matchAll(/<a\b[^>]*href="#([^"]+)"/g)) {
-      expect(html).toMatch(new RegExp(`<(section|div) id="${id}"`));
+      expect(html).toMatch(new RegExp(`<section id="${id}"`));
     }
   });
 
@@ -53,7 +45,9 @@ describe('section navigation', () => {
     expect(button).not.toBeNull();
     expect(button?.[0]).toMatch(/type="button"/);
     expect(button?.[0]).toMatch(/aria-expanded="false"/);
-    expect(button?.[1].trim()).toBe('Menu');
+    expect(button?.[0]).toMatch(/aria-label="Menu"/);
+    expect(button?.[1]).toMatch(/<svg\b[^>]*aria-hidden="true"/);
+    expect(button?.[1].replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '').trim()).toBe('');
     const controls = button?.[0].match(/aria-controls="([^"]+)"/)?.[1];
     expect(controls).toBeTruthy();
     expect(header).toMatch(new RegExp(`<ul[^>]*id="${controls}"`));
