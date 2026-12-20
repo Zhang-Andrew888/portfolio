@@ -9,7 +9,8 @@ import {
 import { useHabitatPresentation } from './useHabitatPresentation';
 import { createRouteController } from './route/controller';
 import { RouteProvider } from './route/RouteContext';
-import { createBrowserScrollAdapter } from './route/scroll';
+import { canActivateRoute, createBrowserScrollAdapter } from './route/scroll';
+import { createBrowserDocumentPort } from './route/scrollLock';
 
 // The 3D bundle (three, react-three-fiber) is its own chunk, fetched only after the page has hydrated.
 const HabitatScene = lazy(() => import('./HabitatScene'));
@@ -53,7 +54,11 @@ export default function HabitatStage() {
   const [cameraReady, setCameraReady] = useState(false);
   const [tourReady, setTourReady] = useState(false);
   const [routeFailed, setRouteFailed] = useState(false);
-  const [controller] = useState(() => createRouteController({ onFault: () => setRouteFailed(true) }));
+  const routeLive = useRef(false);
+  const [controller] = useState(() => createRouteController({
+    // Stop every start path now, not after the next render: a failed route never reactivates.
+    onFault: () => { routeLive.current = false; setRouteFailed(true); },
+  }));
 
   useEffect(() => {
     const created = createStageLifecycle(setStatus);
@@ -74,36 +79,62 @@ export default function HabitatStage() {
     [],
   );
 
+  const reducedMotion = useRef(presentation.reducedMotion);
+  reducedMotion.current = presentation.reducedMotion;
+  useEffect(() => {
+    if (!routeLive.current) return;
+    if (presentation.reducedMotion) controller.setMode('reduced-motion');
+    else if (controller.controls.getSnapshot().isHeld && controller.controls.getSnapshot().mode === 'guided') {
+      controller.setMode('guided');
+    }
+    window.dispatchEvent(new Event('scroll'));
+  }, [controller, presentation.reducedMotion]);
+
   useEffect(() => {
     const element = stage.current;
-    if (!element || status.kind !== 'ready' || !cameraReady || presentation.reducedMotion || routeFailed) {
-      if (presentation.reducedMotion && status.kind === 'ready') controller.setMode('reduced-motion');
+    if (!element || status.kind !== 'ready' || !cameraReady || routeFailed) {
       return;
     }
 
+    const detachStaticDocument = controller.attachDocument(createBrowserDocumentPort({ window, document }));
+    routeLive.current = true;
+    if (reducedMotion.current) controller.setMode('reduced-motion');
     let disposed = false;
     let adapter: ReturnType<typeof createBrowserScrollAdapter> | null = null;
+    let starting = false;
     const start = async () => {
+      starting = true;
       // Import before changing the finite stage's height: loading must never create an empty tour.
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
-      if (disposed) return;
+      if (disposed || !routeLive.current || reducedMotion.current || controller.controls.getSnapshot().isHeld ||
+        !canActivateRoute(element, document)) { starting = false; return; }
       gsap.registerPlugin(ScrollTrigger);
-      controller.setMode('guided');
+      adapter?.dispose();
+      if (controller.controls.getSnapshot().mode === 'inactive') controller.setMode('guided');
       adapter = createBrowserScrollAdapter({
         stage: element,
         controller,
+        onDeactivate() {
+          element.removeAttribute('data-tour-active');
+          setTourReady(!!element.querySelector('.habitat-tour-guide')?.contains(document.activeElement));
+        },
         getDistance: () => window.innerHeight * (window.innerWidth < 768 ? 5 : 6),
         createTrigger(config) {
           element.dataset.tourActive = 'true';
           return ScrollTrigger.create(config);
         },
       });
-      await adapter.activate();
-      if (!disposed) setTourReady(true);
+      const activated = await adapter.activate();
+      starting = false;
+      if (disposed || !routeLive.current) return;
+      if (activated && !reducedMotion.current) {
+        controller.setMode('guided');
+        setTourReady(true);
+      } else controller.setMode('reduced-motion');
     };
     const maybeStart = () => {
-      if (adapter || element.getBoundingClientRect().bottom < 0) return;
-      window.removeEventListener('scroll', maybeStart);
+      if (starting || !routeLive.current || reducedMotion.current || controller.controls.getSnapshot().isHeld ||
+        controller.controls.getSnapshot().mode === 'guided' || !canActivateRoute(element, document)) return;
       void start().catch(() => {
         if (disposed) return;
         adapter?.dispose();
@@ -116,13 +147,17 @@ export default function HabitatStage() {
     maybeStart();
     return () => {
       disposed = true;
+      routeLive.current = false;
       window.removeEventListener('scroll', maybeStart);
-      setTourReady(false);
-      adapter?.dispose();
-      element.removeAttribute('data-tour-active');
+      // Drop holds and the lock first, so the adapter measures the reader's real position as it removes the pin.
       controller.setMode('inactive');
+      adapter?.dispose();
+      detachStaticDocument();
+      element.removeAttribute('data-tour-active');
+      // Keep the skip link mounted while it has focus, so removing the tour does not drop the reader's place.
+      setTourReady(!!element.querySelector('.habitat-tour-guide')?.contains(document.activeElement));
     };
-  }, [cameraReady, controller, presentation.reducedMotion, routeFailed, status.kind]);
+  }, [cameraReady, controller, routeFailed, status.kind]);
 
   return (
     <RouteProvider controls={controller.controls}>
@@ -157,11 +192,14 @@ export default function HabitatStage() {
           </p>
         )}
         {tourReady && status.kind === 'ready' && (
-          <div className="habitat-tour-guide">
+          <div className="habitat-tour-guide" onBlur={(event) => {
+            if (controller.controls.getSnapshot().mode !== 'guided' &&
+              !event.currentTarget.contains(event.relatedTarget)) setTourReady(false);
+          }}>
             <a href="#portfolio-content" onClick={(event) => {
-              event.preventDefault();
-              window.location.hash = 'portfolio-content';
-              document.getElementById('portfolio-content')?.focus();
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              // Let the native anchor own scrolling and its single history entry.
+              document.getElementById('portfolio-content')?.focus({ preventScroll: true });
             }}>Skip habitat tour</a>
             <p>Scroll to explore the Habitat.</p>
           </div>
