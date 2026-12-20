@@ -2,6 +2,8 @@
 
 Status: Proposed planning output. Specification approved; plan/task review is pending. No guided-route implementation has started.
 
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md). Do not start or resume guided-route tasks.
+
 Source: [approved spec](../spec/SPEC-guided-route.md) · [technical plan](plan.md)
 
 The completed stage task list was removed at the user's explicit instruction. These tasks implement guided-route only. Paths are relative to the repository root; all new route files live under `src/components/habitat/route/`. Preserve existing content values, one island/canvas, and the stage review report. No factory/delegation or deployment is requested.

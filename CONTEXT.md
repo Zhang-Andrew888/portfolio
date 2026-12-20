@@ -5,25 +5,24 @@ The site is themed around guinea pigs, Andrew's spirit animal.
 
 ## Precedence during the redesign
 
-The site is being redesigned as one 3D guinea pig cage, the Habitat Stage.
-Where this file disagrees with the approved intent or specs, the approved documents win:
+The site is being redesigned as one long vertical scroll themed as a guinea pig cage, with a small 3D element per Section.
+Where this file disagrees with the approved intent, the approved intent wins:
 
-1. [Portfolio redesign intent](docs/intent/portfolio-redesign.md), confirmed December 18, 2026.
-2. The approved module specs: [Habitat Stage V1](spec/SPEC-habitat-stage.md) for the implemented foundation and [Guided Route V1](spec/SPEC-guided-route.md) for the next change. The active `tasks/plan.md` and `tasks/todo.md` now describe guided-route; the user retired the completed stage plan/tasks.
-3. This file, for everything those approved documents do not change. A proposed plan/task list does not authorize implementation before its review gate.
+1. [Immersive scroll pivot intent](docs/intent/immersive-scroll.md), confirmed December 19, 2026.
+2. This file, for everything that intent does not change. A proposed plan/task list does not authorize implementation before its review gate.
 
-Confirmed redesign vocabulary: **Habitat**, the open rectangular cage with Home (front left), The Hay Loft (back left), The Playpen (back right) and Wheek at Me (front right), a clear central floor, both **Day** and **Night**, the **Herd** and each **Piggie**, and every term not listed under "Old presentation" below.
-The audience is chiefly Andrew himself; other Visitors discover the work and personality inside the Habitat.
+Superseded and kept only as history: the [December 18 portfolio redesign intent](docs/intent/portfolio-redesign.md), the [capability map](spec/capability-map.md), the [Guided Route V1 spec](spec/SPEC-guided-route.md) with its `tasks/plan.md` and `tasks/todo.md`, and the [Habitat Stage V1 spec](spec/SPEC-habitat-stage.md), whose code is reused only where it helps render the 3D elements or the Herd.
+
+Confirmed pivot vocabulary: four cage-themed Sections, Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact), both **Day** and **Night**, the **Herd** and each **Piggie**, and every term not listed under "Old presentation" below.
 
 Old presentation being migrated, still described below until its replacing task lands:
 
-- Six Places with a Plain Label under each, replaced by four areas (The Hutch and The Nest become Home; The Food Bowl is no longer a visible Place).
-- Plain Mode and its handling of the decorative Herd layer; its future role is decided in `content-reveals`.
-- The Resume link and the top navigation, which are not part of the cage and are removed at final redesign integration.
+- Six Places with a Plain Label under each, replaced by four Sections (The Hutch and The Nest become Home; The Food Bowl is no longer a visible Place and its content lives in Home).
+- The Herd following the Visitor down the page, replaced by the Herd lingering in the background of Wheek at Me only.
 - Night as a provisional mood; the redesign ships both Day and Night.
-- The decorative Herd island positioned from HTML section rectangles, replaced by the shared Habitat Stage renderer.
+- Plain Mode, the Resume link and the top navigation, whose future is decided in the pivot spec.
 
-Intermediate HTML exception: until `content-reveals` delivers final accessible content access, the existing HTML Places, header, Resume link and JSON content stay in the page unchanged and usable, including without JavaScript or WebGL.
+Until the pivot spec lands, the existing HTML Places, header, Resume link and JSON content stay in the page unchanged and usable, including without JavaScript or WebGL.
 The closed sets of Projects and Interests and the existing JSON values are not changed by the redesign.
 
 ## Language

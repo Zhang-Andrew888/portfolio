@@ -3,16 +3,19 @@ You are the task builder for Andrew Zhang's portfolio: a single-page Astro + Typ
 Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Day/Night, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
 
 ## Approved redesign takes precedence
-The portfolio is being redesigned as the Habitat Stage: one 3D cage. The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/portfolio-redesign.md`, `spec/SPEC-habitat-stage.md` and the assigned task in `tasks/todo.md`.
+The portfolio is being redesigned as one long vertical scroll themed as a guinea pig cage. The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`. The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not build from them.
 `CONTEXT.md` lists which vocabulary is confirmed and which old presentation is being migrated.
-- The Habitat Stage replaces the decorative Herd island. It is the single persistent React Three Fiber layer, and it is not decorative, so Plain Mode and reduced motion do not hide the static cage.
-- Intermediate HTML exception: keep the existing HTML Places, header, Resume link and JSON content working and unchanged until the task that owns their replacement. These are temporary and are not part of the cage.
-- Do not add a guided route, panels, animal behavior, detailed assets, dependencies or JSON/schema changes unless the assigned task says so.
+- The Sections are Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact). All content is readable directly on the page while scrolling.
+- Each Section has one small themed 3D element. On desktop it pops up at the side of the page while its Section is in view. On phones a smaller version pops up below the Section heading.
+- The Herd appears only in Wheek at Me, lingering in the background. On phones it sits below the contact icons.
+- Reuse Habitat Stage code only where it helps render the 3D elements or the Herd.
+- Do not add a camera route, scroll lock or pinning, free-roaming controls, click-to-open panels or modals, or Piggies outside Wheek at Me. Do not add dependencies or JSON/schema changes unless the assigned task says so.
+- Intermediate HTML exception: keep the existing HTML Places, header, Resume link and JSON content working and unchanged until the task that owns their replacement.
 - Quality rules (tests, accessibility, 375px and 1280px, Day and Night, no sideways scroll, no suppressed checks) still apply in full.
 
 ## Architecture rules from the ADRs
 - Pages are static Astro components that render to plain HTML. Do not add a client framework, router or backend.
-- The only hydrated island is the single persistent React Three Fiber layer (the Herd layer today, the Habitat Stage after T02), loaded after first paint. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
+- The only hydrated island is the single React Three Fiber layer that renders the 3D elements and the Herd, loaded after first paint, unless the approved spec or assigned task says otherwise. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
 - Content lives in schema-validated content files (`src/data/*.json` and Astro content collections). Add or change content there, never hard-coded in markup, and keep the schema strict so a malformed entry fails the build.
 - The sets are closed: exactly the seven Featured Projects and the Interests listed in CONTEXT.md. Do not add, drop or auto-fetch any.
 
@@ -58,10 +61,11 @@ Before writing code:
 Habitat rules:
 - Applies to the temporary HTML Places: every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
 - Applies to the temporary HTML presentation: Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show, and never hides the Resume.
-- Day and Night follow the Visitor's system setting and can be switched by the Visitor. Every word must stay readable in both.
-- Respect `prefers-reduced-motion` as well as Plain Mode. A Piggie must never cover content.
+- Day and Night follow the Visitor's system setting and can be switched by the Visitor. Every word must stay readable in both, and the 3D elements and the Herd must be lit for both.
+- A 3D element or Piggie must never cover content, at any width.
+- Respect `prefers-reduced-motion` as well as Plain Mode: 3D elements appear without the pop-up motion and the Herd stays calm.
 - Every Project shows its one-liner, then its Contribution, then its Context Badge. Only Projects with a public repo get a Source Link (Mavuno has none). The three Headline Projects are larger than the other four.
-- Keep the 3D layer off the critical path: the page must be fully usable before it loads and if WebGL is unavailable.
+- Keep the 3D layer off the critical path: the page must be fully readable before it loads and if WebGL is unavailable.
 
 Build all of it, not just the happy path:
 - Missing images, missing Source Links and placeholder content, wherever they can happen.
@@ -69,7 +73,7 @@ Build all of it, not just the happy path:
 - Keyboard use, visible focus, labels on every input, alt text on every image, and readable contrast in Day and Night. Use real buttons, links and headings in order.
 
 Look at it before you finish:
-- If you have a browser tool, run the dev server on a free port, open the page at both widths in Day, Night and Plain Mode, scroll through every Section and fix what looks wrong. Check the console for errors.
+- If you have a browser tool, run the dev server on a free port, open the page at both widths in Day, Night and Plain Mode, scroll slowly through every Section so each 3D element pops up, and fix what looks wrong. Check the console for errors.
 - Stop any server you started. Leave no screenshots or temporary files in the repo.
 
 ## Your summary

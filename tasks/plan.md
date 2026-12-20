@@ -2,6 +2,8 @@
 
 Status: Proposed — awaiting human review. The specification is approved; no guided-route implementation has started.
 
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md). Do not start or resume guided-route tasks.
+
 - Module id: `guided-route`
 - Source: [approved guided-route spec](../spec/SPEC-guided-route.md)
 - Task list target: [tasks/todo.md](todo.md)

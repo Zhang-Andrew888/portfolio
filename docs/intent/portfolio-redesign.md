@@ -2,6 +2,8 @@
 
 Status: Confirmed by the user on December 18, 2026.
 
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](immersive-scroll.md). Kept as a historical record.
+
 ## Outcome and audience
 
 Reimagine the personal portfolio as a cozy, stylized 3D guinea pig habitat that its owner personally enjoys exploring. The owner is the primary audience; other visitors discover their work and personality through the world.

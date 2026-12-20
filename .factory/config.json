@@ -4,11 +4,18 @@
   "test": "npm run lint && npm test",
   "buildModels": [
     { "instanceId": "claudeAgent", "model": "claude-sonnet-5-5" },
-    { "instanceId": "codex", "model": "gpt-6-luna" }
+    { "instanceId": "codex", "model": "gpt-6-luna" },
+    { "instanceId": "cursor", "model": "grok-4.7" }
   ],
   "reviewModels": [
     { "instanceId": "claudeAgent", "model": "claude-opus-5-5" },
-    { "instanceId": "codex", "model": "gpt-6-astra" }
+    { "instanceId": "codex", "model": "gpt-6-astra" },
+    { "instanceId": "cursor", "model": "grok-4.7" }
+  ],
+  "reportModels": [
+    { "instanceId": "claudeAgent", "model": "claude-sonnet-5-5" },
+    { "instanceId": "codex", "model": "gpt-6-luna" },
+    { "instanceId": "cursor", "model": "grok-4.7" }
   ],
   "maxLines": 2000,
   "maxRounds": 1000
