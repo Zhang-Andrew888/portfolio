@@ -2,6 +2,8 @@
 
 Status: Specification approved on December 18, 2026. GR01–GR11 are present on the supplied implementation base. GR12 production verification is recorded in the [moving-blockout review](../docs/reviews/guided-route-blockout.md), including failures and missing native-setting/device coverage. Andrew's route approval remains pending; detailed assets and later capabilities remain gated.
 
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md), which drops the camera route and scroll lock. Kept as a historical record; do not implement further.
+
 - Module id: `guided-route`
 - Depends on: `habitat-stage`
 - Consumer: `content-reveals`

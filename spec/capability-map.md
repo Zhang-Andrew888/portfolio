@@ -2,6 +2,8 @@
 
 Status: Approved by the user on December 18, 2026.
 
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md). The cage-route module plan below no longer applies; a new capability map or spec will follow.
+
 Source: [Confirmed statement of intent](../docs/intent/portfolio-redesign.md), December 18, 2026.
 
 ## Objective

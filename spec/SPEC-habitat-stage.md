@@ -1,6 +1,8 @@
 # Spec: Habitat Stage — V1
 
 Status: Specification, technical plan, and task breakdown approved by the user on December 18, 2026.
+
+Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md). The implemented code is reused only where it helps render the per-Section 3D elements or the Herd.
 The V1 blockout is built and its automated and browser verification is recorded in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
 A few browser checks are not done and follow-up findings are open, as listed there.
 Andrew's review and blockout approval are pending; no blockout approval is implied.
