@@ -33,6 +33,13 @@ describe('The Playpen', () => {
     expect(html).toMatch(/<h2 id="interests-heading">The Playpen<\/h2>\s*<p id="interests-label">Interests<\/p>/);
   });
 
+  it('puts its id and heading group from the Section list, with one slot right after the heading group', () => {
+    const plain = html.replace(/ data-astro-cid-\w+/g, '');
+    expect(plain).toMatch(/<section id="interests" aria-labelledby="interests-heading interests-label">/);
+    expect(plain).toMatch(/<\/hgroup>\s*<div[^>]*data-prop-slot="interests"[^>]*><\/div>/);
+    expect(plain.match(/data-prop-slot=/g)).toHaveLength(1);
+  });
+
   it('shows exactly the ten Interests in order, each named by an h3', () => {
     const names = [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
     expect(names).toEqual(EXPECTED_NAMES);
