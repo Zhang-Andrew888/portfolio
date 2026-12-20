@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderIndex } from './test/renderIndex';
-import { PLACES } from './data/places';
+import { SECTIONS } from './data/sections';
 
 let html: string;
 let header: string;
@@ -23,15 +23,13 @@ describe('section navigation', () => {
       href: m[1],
       text: decode(m[2].trim()),
     }));
-    const expected = PLACES.filter((p) => p.plainLabel !== null).map((p) => ({
+    const expected = SECTIONS.filter((p) => p.plainLabel !== null).map((p) => ({
       href: `#${p.id}`,
       text: p.plainLabel,
     }));
     expect(links).toEqual(expected);
     expect(links.map((l) => l.text)).toEqual([
-      'About',
       'Projects',
-      'Education & Skills',
       'Interests',
       'Contact',
     ]);

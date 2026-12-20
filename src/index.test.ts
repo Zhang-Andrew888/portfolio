@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { renderIndex } from './test/renderIndex';
-import { PLACES, getHeadingId, getLabelId } from './data/places';
 import { SECTIONS } from './data/sections';
 import { readFileSync } from 'node:fs';
 
@@ -97,16 +96,14 @@ describe('index page', () => {
   });
 
   it('renders Plain Labels directly after Place names with correct ids', () => {
-    const sectionIds = SECTIONS.map((section) => section.id as string);
-    const labelsToCheck = PLACES.filter((p) => p.plainLabel !== null && sectionIds.includes(p.id));
+    const labelsToCheck = SECTIONS.filter((section) => section.plainLabel !== null);
     expect(labelsToCheck).toHaveLength(3);
-    for (const place of labelsToCheck) {
-      if (!place.plainLabel) continue;
-      const headingId = getHeadingId(place.id);
-      const labelId = getLabelId(place.id);
-      const escapedLabel = place.plainLabel.replace(/&/g, '&amp;');
+    for (const section of labelsToCheck) {
+      const headingId = section.headingId;
+      const labelId = `${section.id}-label`;
+      const escapedLabel = section.plainLabel.replace(/&/g, '&amp;');
       const pattern = new RegExp(
-        `<h2 id="${headingId}">${place.name}</h2>\\s*<p id="${labelId}">${escapedLabel}`,
+        `<h2 id="${headingId}">${section.name}</h2>\\s*<p id="${labelId}">${escapedLabel}`,
       );
       expect(html).toMatch(pattern);
     }

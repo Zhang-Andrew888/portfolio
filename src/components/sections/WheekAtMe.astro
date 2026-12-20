@@ -2,7 +2,8 @@
 import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import CageFloor from '../CageFloor.astro';
-import { getPlace, getAriaLabelledBy } from '../../data/places';
+import ContactIcon from '../ContactIcon.astro';
+import { getSection } from '../../data/sections';
 import { contactSchema, type Contact } from '../../content/schemas';
 import contactData from '../../data/contact.json';
 
@@ -10,13 +11,13 @@ interface Props {
   contact?: Contact;
 }
 
-const place = getPlace('contact');
-const ariaLabelledBy = getAriaLabelledBy('contact');
+const section = getSection('contact');
+const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
 const { line, links, resume } = Astro.props.contact ?? contactSchema.parse(contactData);
 const year = new Date().getFullYear();
 ---
 
-<section id={place.id} aria-labelledby={ariaLabelledBy}>
+<section id={section.id} aria-labelledby={ariaLabelledBy}>
   <SectionHeading id="contact" />
   <PropSlot section="contact" />
   <p>{line}</p>
@@ -35,7 +36,8 @@ const year = new Date().getFullYear();
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
           >
-            {link.label}
+            <ContactIcon id={link.id} />
+            <span>{link.label}</span>
           </a>
         </li>
       );
@@ -91,7 +93,18 @@ const year = new Date().getFullYear();
   .contact-links a {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .contact-links li {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .contact-links span {
+    min-width: 0;
   }
 
   footer {

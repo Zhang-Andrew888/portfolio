@@ -24,6 +24,28 @@ describe('Wheek at Me', () => {
     expect(html).toMatch(/<h2 id="contact-heading">Wheek at Me<\/h2>\s*<p id="contact-label">Contact<\/p>/);
   });
 
+  it('labels the contact Section with its heading and Plain Label', () => {
+    expect(html).toMatch(/<section id="contact" aria-labelledby="contact-heading contact-label"[^>]*>/);
+  });
+
+  it('shows each contact icon and label in file order without changing its accessible name', () => {
+    const links = [...html.matchAll(/<a\b[^>]*aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+    expect(links.map(([, name]) => name)).toEqual(contactData.links.map((link) => link.accessibleName));
+    for (const [index, [, , content]] of links.entries()) {
+      expect(content).toMatch(/<svg\b[^>]*aria-hidden="true"[^>]*>/);
+      expect(content).toMatch(/<svg\b[^>]*focusable="false"[^>]*>/);
+      expect(content).toMatch(/<path\b[^>]*d="[^"]+"/);
+      expect(content.replace(/<[^>]*>/g, '').trim()).toBe(contactData.links[index].label);
+    }
+  });
+
+  it('keeps exactly one empty Cage Floor after the contact links and before the footer', () => {
+    expect(html.match(/data-cage-floor/g)).toHaveLength(1);
+    expect(html).toMatch(/<div\b[^>]*data-cage-floor[^>]*aria-hidden="true"[^>]*><\/div>/);
+    expect(html.indexOf('data-cage-floor')).toBeGreaterThan(html.indexOf('</ul>'));
+    expect(html.indexOf('data-cage-floor')).toBeLessThan(html.indexOf('<footer'));
+  });
+
   it('shows the short line inviting a Visitor to reach out', () => {
     expect(html).toContain('Want to talk about a role, a project or guinea pigs? Reach out.');
   });
@@ -46,6 +68,7 @@ describe('Wheek at Me', () => {
     const tag = linkTag(html, 'Email Andrew');
     expect(tag).toContain('href="mailto:azhappy888@gmail.com"');
     expect(tag).not.toContain('target=');
+    expect(tag).not.toContain('rel=');
   });
 
   it('offers a downloadable Resume link', () => {

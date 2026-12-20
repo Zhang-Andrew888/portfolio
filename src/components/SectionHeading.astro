@@ -1,6 +1,5 @@
 ---
 import { getSection, type SectionId } from '../data/sections';
-import { getLabelId } from '../data/places';
 
 interface Props {
   id: Exclude<SectionId, 'home'>;
@@ -11,5 +10,5 @@ const section = getSection(Astro.props.id);
 
 <hgroup>
   <h2 id={section.headingId}>{section.name}</h2>
-  {section.plainLabel && <p id={getLabelId(section.id)}>{section.plainLabel}</p>}
+  {section.plainLabel && <p id={`${section.id}-label`}>{section.plainLabel}</p>}
 </hgroup>

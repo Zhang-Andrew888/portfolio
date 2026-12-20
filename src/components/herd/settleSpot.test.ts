@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES } from '../../data/places';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -12,6 +11,10 @@ import {
   type PiggieTarget,
 } from './settleSpot';
 import type { Rect, Viewport } from './stage';
+
+// Keep all six original Place cases independent of the current Section list.
+const PLACES = ['hutch', 'about', 'projects', 'education-skills', 'interests', 'contact']
+  .map((id) => ({ id }));
 
 /** The room a Place leaves the Herd at its inline end on desktop, read from the design token. */
 const HERD_GUTTER_PX = (() => {
