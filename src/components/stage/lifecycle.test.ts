@@ -4,7 +4,7 @@ import {
   createStageLifecycle,
   watchContextLoss,
   type StageStatus,
-} from './contracts';
+} from './lifecycle';
 
 function observe() {
   const seen: StageStatus[] = [];

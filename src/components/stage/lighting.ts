@@ -36,7 +36,7 @@ export function parseLighting(read: (name: string) => string): HerdLighting {
   };
 }
 
-/** Reads the lighting for the page's current Day/Night mood (`data-mood`). */
+/** Reads the lighting tokens from `:root`. The mood (`data-mood`) is not an input. */
 export function readPageLighting(): HerdLighting {
   const style = getComputedStyle(document.documentElement);
   return parseLighting((name) => style.getPropertyValue(name));
