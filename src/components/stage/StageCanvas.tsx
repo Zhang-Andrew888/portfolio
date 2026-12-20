@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { CAGE_PROPS } from '../props/registry';
+import type { SectionId } from '../../data/sections';
 import { watchContextLoss, type StageLifecycle } from './lifecycle';
+import PropView from './PropView';
 
 interface StageCanvasProps {
   lifecycle: StageLifecycle;
@@ -25,8 +28,23 @@ function StageEvents({ lifecycle }: Pick<StageCanvasProps, 'lifecycle'>) {
   return null;
 }
 
+interface PropSlot {
+  id: SectionId;
+  slot: HTMLElement;
+  section: Element | null;
+}
+
+/** Every Prop Slot on the page that has a Cage Prop, with the Section that holds it. */
+function findPropSlots(): PropSlot[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-prop-slot]')).flatMap((slot) => {
+    const id = slot.dataset.propSlot as SectionId;
+    return id in CAGE_PROPS ? [{ id, slot, section: slot.closest('section') }] : [];
+  });
+}
+
 /** The one WebGL canvas for the page: transparent, fixed behind the header, and invisible to the pointer and to assistive tech. */
 export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
+  const [slots] = useState(findPropSlots);
   return (
     <div
       aria-hidden="true"
@@ -41,6 +59,9 @@ export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
         tabIndex={-1}
       >
         <StageEvents lifecycle={lifecycle} />
+        {slots.map(({ id, slot, section }) => (
+          <PropView key={id} id={id} slot={slot} section={section} motion={motion} />
+        ))}
       </Canvas>
     </div>
   );
