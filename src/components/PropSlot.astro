@@ -1,0 +1,28 @@
+---
+import type { SectionId } from '../data/sections';
+
+interface Props {
+  section: SectionId;
+}
+
+const { section } = Astro.props;
+---
+
+<div class="prop-slot habitat-decor" data-prop-slot={section} aria-hidden="true"></div>
+
+<style>
+  .prop-slot {
+    inline-size: min(100%, 16rem);
+    block-size: 10rem;
+    margin-block: var(--space-4);
+    margin-inline: auto;
+  }
+
+  :global(html[data-stage='off']) .prop-slot,
+  :global(html[data-plain='true']) .prop-slot {
+    block-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+</style>

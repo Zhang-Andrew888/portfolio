@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import heroImage from '../../assets/hero.jpg';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
 import { HERO } from '../../data/site';
+import PropSlot from '../PropSlot.astro';
 
 const place = getPlace('hutch');
 const ariaLabelledBy = getAriaLabelledBy('hutch');
@@ -23,6 +24,7 @@ const ariaLabelledBy = getAriaLabelledBy('hutch');
   <div class="hutch-content">
     <p class="hutch-place">{place.name}</p>
     <h1 id="hutch-h1">{HERO.name}</h1>
+    <PropSlot section="home" />
     <p class="hutch-intro">{HERO.intro}</p>
     <p class="hutch-actions">
       {

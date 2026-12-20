@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import PlaceHeading from '../PlaceHeading.astro';
+import PropSlot from '../PropSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
 
@@ -11,6 +12,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="projects" placeName={place.name} plainLabel={place.plainLabel} />
+  <PropSlot section="projects" />
   <ol class="project-grid">
     {
       projects.map(({ data }) => (

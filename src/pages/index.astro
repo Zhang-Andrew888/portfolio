@@ -7,6 +7,7 @@ import HayLoft from '../components/places/HayLoft.astro';
 import FoodBowl from '../components/places/FoodBowl.astro';
 import Playpen from '../components/places/Playpen.astro';
 import WheekAtMe from '../components/places/WheekAtMe.astro';
+import SectionStage from '../components/stage/SectionStage';
 
 const componentMap: Record<PlaceId, typeof Hutch> = {
   hutch: Hutch,
@@ -25,4 +26,5 @@ const componentMap: Record<PlaceId, typeof Hutch> = {
       return <Component />;
     })}
   </main>
+  <SectionStage client:idle />
 </BaseLayout>
