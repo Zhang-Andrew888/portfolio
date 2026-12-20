@@ -4,6 +4,7 @@ import { ROUTE_DEFINITION, nearestStop } from './definition';
 import { createRouteController } from './controller';
 import { createGuidedRouteCameraPort } from './GuidedRouteCamera';
 import { getHabitatLayout } from '../layout';
+import { overviewPose } from '../framing';
 
 it('claims the Habitat camera before a guided pose and redraws only when progress changes', () => {
   const events: string[] = [];
@@ -22,6 +23,50 @@ it('claims the Habitat camera before a guided pose and redraws only when progres
   port.dispose();
   expect(events.at(-1)).toBe('release');
   controller.dispose();
+});
+
+describe('the camera after a route-only failure', () => {
+  function claimed() {
+    const events: string[] = [];
+    const poses: unknown[] = [];
+    const layout = getHabitatLayout();
+    const size = { width: 1280, height: 800 };
+    const port = createGuidedRouteCameraPort({
+      layout,
+      viewport: () => size,
+      claimCamera: () => { events.push('claim'); return () => events.push('release'); },
+      applyPose: (pose) => { events.push('pose'); poses.push(pose); },
+    });
+    return { port, events, poses, layout, size };
+  }
+
+  it('shows the static overview before handing the camera back, once', () => {
+    const { port, events, poses, layout, size } = claimed();
+    port.apply(0.5);
+    port.restoreOverview();
+    port.restoreOverview();
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+    expect(poses.at(-1)).toEqual(overviewPose(layout, size));
+    port.dispose();
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+  });
+
+  it('leaves the camera alone when the route never claimed it', () => {
+    const { port, events } = claimed();
+    port.restoreOverview();
+    expect(events).toEqual([]);
+  });
+
+  it('does not reclaim the camera from a stale callback after restoring the overview', () => {
+    const { port, events } = claimed();
+    port.apply(0.5);
+    port.restoreOverview();
+    const controller = createRouteController();
+    controller.attachCamera(port);
+    controller.setProgress(0.7);
+    expect(events).toEqual(['claim', 'pose', 'pose', 'release']);
+    controller.dispose();
+  });
 });
 
 /** Injected boundaries that record what happened, in order. */
