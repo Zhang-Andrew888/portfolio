@@ -46,8 +46,9 @@ describe('the built index.html with no Habitat Stage', () => {
     expect(html).not.toContain('herd-layer');
   });
 
-  it('loads no island, so the HTML stands on its own until the 3D layer is added', () => {
-    expect(html).not.toMatch(/<astro-island\b/);
+  it('loads only the one deferred stage island, so the HTML stands on its own until the 3D layer is added', () => {
+    expect(html.match(/<astro-island\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<astro-island\b[^>]*client="idle"/);
     expect(html).not.toContain('HabitatStage');
     expect(html).not.toContain('HerdLayer');
   });

@@ -54,10 +54,11 @@
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
 
-  /* Layers: the Herd sits behind all content; the header (and its open menu) sits above main */
+  /* Layers: the Herd sits behind all content; the 3D stage draws above content but below the header (and its open menu) */
   --z-herd: 1;
   --z-content: 2;
-  --z-header: 3;
+  --z-stage: 3;
+  --z-header: 4;
 
   /* Herd lighting: soft hay-colored daylight */
   --herd-light-sky: #fff4d6;

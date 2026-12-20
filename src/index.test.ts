@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { renderIndex } from './test/renderIndex';
 import { PLACES, getHeadingId, getLabelId } from './data/places';
+import { SECTIONS } from './data/sections';
+import { readFileSync } from 'node:fs';
 
 vi.mock('astro:content', async () => (await import('./test-support/astro-content')).astroContentMock);
 
@@ -113,5 +115,72 @@ describe('index page', () => {
       );
       expect(html).toMatch(pattern);
     }
+  });
+});
+
+describe('Prop Slots and the Cage Floor', () => {
+  const slotTags = () => [...html.matchAll(/<div\b[^>]*data-prop-slot=[^>]*>/g)].map((m) => m[0]);
+
+  function sectionHtml(id: string): string {
+    const start = html.indexOf(`<section id="${id}"`);
+    expect(start).toBeGreaterThanOrEqual(0);
+    return html.slice(start, html.indexOf('</section>', start));
+  }
+
+  it('renders exactly one empty, hidden Prop Slot per Section id', () => {
+    const tags = slotTags();
+    expect(tags).toHaveLength(SECTIONS.length);
+    expect(tags.map((tag) => tag.match(/data-prop-slot="([^"]*)"/)?.[1])).toEqual(
+      SECTIONS.map((section) => section.id),
+    );
+    for (const tag of tags) {
+      expect(tag).toContain('aria-hidden="true"');
+      expect(tag).toMatch(/class="[^"]*\bprop-slot\b[^"]*\bhabitat-decor\b/);
+    }
+    expect(html).not.toMatch(/data-prop-slot="[^"]*"[^>]*><[^/]/);
+    expect(html).toMatch(/data-prop-slot="[^"]*"[^>]*><\/div>/);
+  });
+
+  it('puts each Prop Slot inside its Section, after the heading and before the content', () => {
+    const placement = { home: 'hutch', projects: 'projects', interests: 'interests', contact: 'contact' };
+    for (const [slotId, sectionId] of Object.entries(placement)) {
+      const section = sectionHtml(sectionId);
+      expect(section.match(/data-prop-slot="/g)).toHaveLength(1);
+      expect(section).toContain(`data-prop-slot="${slotId}"`);
+      const slotAt = section.indexOf('data-prop-slot=');
+      expect(section.lastIndexOf('</h', slotAt)).toBeGreaterThan(section.indexOf('<h'));
+    }
+  });
+
+  it('puts the Prop Slot below the Plain Label where there is one', () => {
+    for (const section of SECTIONS.filter((s) => s.plainLabel)) {
+      const html = sectionHtml(section.id === 'home' ? 'hutch' : section.id);
+      const labelAt = html.indexOf(`id="${section.id}-label"`);
+      expect(labelAt).toBeGreaterThanOrEqual(0);
+      expect(html.indexOf('data-prop-slot=')).toBeGreaterThan(labelAt);
+    }
+  });
+
+  it('renders exactly one empty, hidden Cage Floor inside Wheek at Me, after the contact links and before the footer', () => {
+    expect(html.match(/data-cage-floor/g)).toHaveLength(1);
+    const contact = sectionHtml('contact');
+    const tag = contact.match(/<div\b[^>]*data-cage-floor[^>]*><\/div>/)?.[0];
+    expect(tag).toBeDefined();
+    expect(tag).toContain('aria-hidden="true"');
+    expect(tag).toMatch(/class="[^"]*\bcage-floor\b[^"]*\bhabitat-decor\b/);
+    expect(contact.indexOf('data-cage-floor')).toBeGreaterThan(contact.indexOf('</ul>'));
+    expect(contact.indexOf('data-cage-floor')).toBeLessThan(contact.indexOf('<footer'));
+  });
+
+  it('mounts the stage island once, deferred until idle', () => {
+    expect(html.match(/<astro-island\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<astro-island\b[^>]*client="idle"/);
+  });
+
+  it('layers the stage above Section content and below the header', () => {
+    const tokens = readFileSync(`${__dirname}/styles/tokens.css`, 'utf8');
+    const layer = (name: string) => Number(tokens.match(new RegExp(`${name}:\\s*(\\d+);`))?.[1]);
+    expect(layer('--z-stage')).toBeGreaterThan(layer('--z-content'));
+    expect(layer('--z-header')).toBeGreaterThan(layer('--z-stage'));
   });
 });

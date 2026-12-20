@@ -1,5 +1,7 @@
 ---
 import PlaceHeading from '../PlaceHeading.astro';
+import PropSlot from '../PropSlot.astro';
+import CageFloor from '../CageFloor.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
 import { contactSchema, type Contact } from '../../content/schemas';
 import contactData from '../../data/contact.json';
@@ -16,6 +18,7 @@ const year = new Date().getFullYear();
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="contact" placeName={place.name} plainLabel={place.plainLabel} />
+  <PropSlot section="contact" />
   <p>{line}</p>
   <p class="resume">
     <a class="resume-link" href={resume.href} download>{resume.label}</a>
@@ -38,6 +41,7 @@ const year = new Date().getFullYear();
       );
     })}
   </ul>
+  <CageFloor />
   <footer>
     <p>&copy; {year} Andrew Zhang</p>
   </footer>

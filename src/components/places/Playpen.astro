@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { z } from 'astro/zod';
 import PlaceHeading from '../PlaceHeading.astro';
+import PropSlot from '../PropSlot.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
 import { interestSchema } from '../../content/schemas';
 import interestsData from '../../data/interests.json';
@@ -22,6 +23,7 @@ const photos = import.meta.glob<{ default: ImageMetadata }>(
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
   <PlaceHeading id="interests" placeName={place.name} plainLabel={place.plainLabel} />
+  <PropSlot section="interests" />
   <ul class="interests">
     {
       interests.map((interest) => {
