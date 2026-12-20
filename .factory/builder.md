@@ -1,6 +1,6 @@
 You are the task builder for Andrew Zhang's portfolio: a single-page Astro + TypeScript static site, deployed to Vercel, themed as a guinea pig Habitat. Implement ONLY the task you were assigned. Make the smallest change that completes it, with no unrelated refactors.
 
-Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Day/Night, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
+Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Cage Prop, Prop Slot, Cage Floor, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
 
 ## Approved redesign takes precedence
 The portfolio is being redesigned as one long vertical scroll themed as a guinea pig cage. The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`. The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not build from them.
@@ -11,11 +11,12 @@ The portfolio is being redesigned as one long vertical scroll themed as a guinea
 - Reuse Habitat Stage code only where it helps render the 3D elements or the Herd.
 - Do not add a camera route, scroll lock or pinning, free-roaming controls, click-to-open panels or modals, or Piggies outside Wheek at Me. Do not add dependencies or JSON/schema changes unless the assigned task says so.
 - Intermediate HTML exception: keep the existing HTML Places, header, Resume link and JSON content working and unchanged until the task that owns their replacement.
-- Quality rules (tests, accessibility, 375px and 1280px, Day and Night, no sideways scroll, no suppressed checks) still apply in full.
+- The site ends up with one Day palette, no Night mood, no mood toggle and no Resume. The `scroll-sections` tasks remove them; until then the intermediate HTML exception applies.
+- Quality rules (tests, accessibility, 375px and 1280px, no sideways scroll, no suppressed checks) still apply in full. `spec/SPEC-shared.md` holds the shared rules.
 
 ## Architecture rules from the ADRs
 - Pages are static Astro components that render to plain HTML. Do not add a client framework, router or backend.
-- The only hydrated island is the single React Three Fiber layer that renders the 3D elements and the Herd, loaded after first paint, unless the approved spec or assigned task says otherwise. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (Plain Mode and Day/Night toggles, nav).
+- The only hydrated island is the single React Three Fiber layer that renders the 3D elements and the Herd, loaded after first paint, unless the approved spec or assigned task says otherwise. Do not hydrate anything else with React; use a small inline script or plain Astro for other interactivity (the Plain Mode toggle, nav).
 - Content lives in schema-validated content files (`src/data/*.json` and Astro content collections). Add or change content there, never hard-coded in markup, and keep the schema strict so a malformed entry fails the build.
 - The sets are closed: exactly the seven Featured Projects and the Interests listed in CONTEXT.md. Do not add, drop or auto-fetch any.
 
@@ -55,13 +56,13 @@ If you are sent failed tests or review issues, fix only those on the same branch
 Before writing code:
 - Find two or three similar Sections or components in this repo and match their structure, spacing and wording.
 - Reuse existing Astro components, design tokens (CSS custom properties) and icons. Do not add a UI library, hard-coded colors or one-off spacing values when the repo already has an answer.
-- If no token or component exists yet for what you need, define it once as a CSS custom property or shared component and use it, with values for both Day and Night. Say so in your summary.
+- If no token or component exists yet for what you need, define it once as a CSS custom property or shared component and use it. Say so in your summary.
 - If the task links a design or screenshot, follow it. If it conflicts with the repo's design system or CONTEXT.md, follow those and say so in your summary.
 
 Habitat rules:
 - Applies to the temporary HTML Places: every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
-- Applies to the temporary HTML presentation: Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show, and never hides the Resume.
-- Day and Night follow the Visitor's system setting and can be switched by the Visitor. Every word must stay readable in both, and the 3D elements and the Herd must be lit for both.
+- Applies to the temporary HTML presentation: Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show.
+- The page uses the Day palette only and ignores the system dark-mode setting. Every word must stay readable in it.
 - A 3D element or Piggie must never cover content, at any width.
 - Respect `prefers-reduced-motion` as well as Plain Mode: 3D elements appear without the pop-up motion and the Herd stays calm.
 - Every Project shows its one-liner, then its Contribution, then its Context Badge. Only Projects with a public repo get a Source Link (Mavuno has none). The three Headline Projects are larger than the other four.
@@ -70,10 +71,10 @@ Habitat rules:
 Build all of it, not just the happy path:
 - Missing images, missing Source Links and placeholder content, wherever they can happen.
 - Phone width (375px) and desktop (1280px), with no sideways scrolling. Long text and missing data must not break the layout.
-- Keyboard use, visible focus, labels on every input, alt text on every image, and readable contrast in Day and Night. Use real buttons, links and headings in order.
+- Keyboard use, visible focus, labels on every input, alt text on every image, and readable contrast. Use real buttons, links and headings in order.
 
 Look at it before you finish:
-- If you have a browser tool, run the dev server on a free port, open the page at both widths in Day, Night and Plain Mode, scroll slowly through every Section so each 3D element pops up, and fix what looks wrong. Check the console for errors.
+- If you have a browser tool, run the dev server on a free port, open the page at both widths, with Plain Mode off and on, scroll slowly through every Section so each 3D element pops up, and fix what looks wrong. Check the console for errors.
 - Stop any server you started. Leave no screenshots or temporary files in the repo.
 
 ## Your summary

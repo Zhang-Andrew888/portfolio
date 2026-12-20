@@ -1,152 +1,297 @@
-# Implementation Plan: Guided Route — V1
+# Implementation Plan: Immersive Scroll
 
-Status: Proposed — awaiting human review. The specification is approved; no guided-route implementation has started.
+Status: Approved by the user on December 19, 2026 (Gate 2).
 
-Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/intent/immersive-scroll.md). Do not start or resume guided-route tasks.
+- Specs (approved at Gate 1): [capability map](../spec/capability-map.md), [shared](../spec/SPEC-shared.md), [scroll-sections](../spec/SPEC-scroll-sections.md), [section-stage](../spec/SPEC-section-stage.md), [cage-props](../spec/SPEC-cage-props.md), [wheek-herd](../spec/SPEC-wheek-herd.md)
+- Tasks: [todo.md](todo.md), written in Phase 3
+- Superseded Guided Route plan and tasks: [tasks/archive/](archive/)
 
-- Module id: `guided-route`
-- Source: [approved guided-route spec](../spec/SPEC-guided-route.md)
-- Task list target: [tasks/todo.md](todo.md)
-- Foundation: [implemented Habitat Stage](../spec/SPEC-habitat-stage.md) and [verification record](../docs/reviews/habitat-stage-blockout.md)
+## Shape of the work
 
-The user confirmed the old stage plan/tasks are implemented and explicitly authorized their removal. These default paths now belong to guided-route. Stage verification findings remain in their existing report; stale stage task checkboxes are not carried into this work.
-
-## Outcome
-
-Deliver a reversible native-scroll tour through overview, Home, projects, interests, and contact using the existing cage and renderer. Include static dwell intervals, responsive camera poses, reduced-motion alternatives, a skip-tour action, and a tested hold/restore contract for the next module. Preserve the readable HTML below the tour. Stop for review of the moving blockout before detailed assets.
-
-## Architecture Decisions
-
-### One route owner inside the existing island
-
-Keep `HabitatStage` as the only Astro island. Create one route controller per mounted stage, initially inactive and safe to construct without browser globals. The host owns its lifetime and passes the same controller to the lazy scene and the DOM scroll adapter.
-
-`GuidedRouteCamera` renders beneath the existing `OverviewCamera` and stage provider. It obtains layout/presentation from `useHabitatStage()` and camera ownership from `useStageFraming()`. It attaches a camera adapter to the controller, claims ownership before its first write, and invalidates the existing demand renderer after pose changes.
-
-Do not key/remount the canvas when mode, viewport, mood, or progress changes. The route never follows the Piggies. The current `claimCamera()` release does not immediately reapply the overview: returning to overview explicitly applies `overviewPose()` once before releasing, while preserving a mid-tour static view keeps ownership until appropriate cleanup.
-
-Provide the spec's `RouteControls` through one stable context value. Place a provider around the host's DOM children and another around scene consumers, both carrying the same controller; do not assume a new context will automatically cross the renderer boundary. Internal mutation methods stay private to the host/camera adapters. Future panels receive `getSnapshot`, `subscribe`, and `hold`, not camera/GSAP/body references.
-
-### Pure route definition and pose evaluation
-
-Put route code in `src/components/habitat/route/`:
-
-| File | Responsibility |
-|---|---|
-| `contracts.ts` | Public route types plus small typed internal ports for camera and document integration. |
-| `definition.ts` | Ordered stops, segment boundaries, provisional weights, validation, and progress/stop lookup. |
-| `poses.ts` | Pure camera/target sampling from route progress, shared layout, viewport, and reserved screen space. |
-| `controller.ts` | Snapshot, mode transitions, saved logical position, nested holds, adapter attachment, and disposal. |
-| `scrollLock.ts` | Acquisition/restoration of document styles and scroll, with injected browser boundaries for tests. |
-| `scroll.ts` | GSAP loading/setup, native document progress, pinning, refresh/activation policy, and owned teardown. |
-| `GuidedRouteCamera.tsx` | Stage camera claim, viewport/presentation integration, and imperative pose updates. |
-| `RouteContext.tsx` | Stable public controls for DOM and scene consumers. |
-
-Use the approved progress allocation: `0–.08` overview, `.08–.20` travel, `.20–.30` Home, `.30–.40` travel, `.40–.65` projects, `.65–.76` travel, `.76–.85` interests, `.85–.94` travel, `.94–1` contact. Weights are tunable blockout measurements; projects must keep the longest steady interval.
-
-At a steady interval return exactly one pose, independent of elapsed time. For travel, interpolate position and look target along explicit continuous curves with endpoint tangents suitable for entering/exiting steady views. Use fixed world-up and no roll. Reverse sampling follows the identical curve; no velocity-sensitive path or temporal smoothing is required.
-
-Derive targets and framing extents from area bounds and object rest positions, preserving the shared coordinate system. Keep route-specific viewing offsets and safety margins together rather than duplicating cage dimensions or querying mesh trees. Conservative area framing includes the seven project picture placeholders and all interest tokens. Maintain camera clearance above/outside scene geometry; validate sampled travel envelopes and verify visual occlusion in the browser. Floor footprints alone are not proof of three-dimensional clearance.
-
-Validate authored segments in Vitest and from Astro's build entry. Missing areas, nonfinite samples, coincident camera/target, malformed boundaries, and a shorter project dwell must fail visibly during development/build.
-
-### Native progress and progressive pinning
-
-Use a standalone GSAP ScrollTrigger instance scoped to the stage. Its native document progress drives the pure sampler directly. No autoplay tween, timed scrub lag, snapping, ScrollSmoother, `normalizeScroll`, or custom wheel velocity layer is needed. One trigger owns the stage's pinning and spacing; avoid a second manual spacer.
-
-Load GSAP/ScrollTrigger only in the browser. The approved dependency addition is `npm install gsap`; record the exact resolved version in the lockfile during implementation. No installation occurs in this planning turn, and no additional wrapper package is proposed.
-
-The host, scene camera adapter, and scroll adapter must all be ready before activation. Default styles remain finite-height and in-flow. Activate a viewport-height stage only with the tour, keeping the same canvas. Initially try six viewport heights of scroll distance on desktop and five on phones, captured from the activation viewport and explicitly provisional for review. These are starting measurements, not a requirement to stretch a poor composition.
-
-The old header stays before the tour as intermediate HTML, then naturally scrolls out of view. It is not pinned or replicated inside the cage. Existing HTML remains after the tour with the same section ids and one `h1`.
-
-Activation checks actual stage position. If lazy startup completes after the visitor has passed it or followed an HTML hash link, remain armed without inserting tour space above their reading position. Activate only on a later return to the stage. On browser scroll restoration, synchronize with the actual location rather than scrolling to zero. Skip/focus/hash navigation is an intentional exit, not an error to correct.
-
-### Holds freeze both progress and document movement
-
-The controller implements nested, idempotent hold/release before panels exist. First acquisition captures progress, current pose, scroll coordinates, measured tour bounds, and relevant inline styles. A nested acquisition reuses that snapshot.
-
-The document adapter suspends trigger updates without reverting its visible pin state, then applies a restorable document lock. Verify the installed GSAP instance API's revert/reset flags rather than assuming default disable/enable calls preserve the pin. Preserve scrollbar space so acquiring a hold does not change framing.
-
-Use a scoped, restorable body/root lock that prevents page movement on touch browsers as well as desktop. If a fixed-body offset is required, preserve both axes and the current pinned presentation; restore the captured inline values exactly. Do not rely on a wheel handler or `overflow: hidden` alone without touch-browser evidence. Do not globally cancel touch/keyboard input: nested panel scrolling, text editing, and focus movement must remain possible.
-
-Final release restores styles and the saved scroll coordinate, reapplies the saved logical pose, then resumes trigger updates without resetting progress. Programmatic scroll and touch inertia during the hold must not create deferred advancement. In unchanged dimensions, verify the spec's 1 CSS pixel / `0.0001` progress tolerances. A resized tour restores its logical progress against the new bounds instead.
-
-Treat this as a high-risk browser integration. Exercise it during the first working-tour checkpoint, before visual tuning. A temporary development harness may acquire/release controls, but no modal-demo button or global debug API ships in production. Teardown/failure releases all owned locks and makes stale release callbacks inert.
-
-### Resize, corner space, and reduced motion
-
-Measure the actual stage viewport and the corner button's occupied rectangle; pass reserved screen-space insets to pose sampling. Reframe targets around that space in both phone orientations. Do not change the cage layout to fit the screen.
-
-Separate camera reframing from tour-distance refresh. For orientation/real layout resize, capture logical progress, refresh bounds, and restore its matching scroll coordinate only while the visitor is in the tour. If reading HTML, preserve that content's viewport anchor instead. For transient mobile toolbar height changes, update usable framing without repeatedly changing the tour span. Batch resize work to avoid refresh/scroll feedback loops.
-
-Initial reduced motion never activates the pin or traveling route; the stage uses its overview. Live reduction freezes the currently sampled pose immediately. Remove pinning/spacing while preserving the visible reading/focus anchor. If a panel holds the route, defer the structural page-flow change until final release. Re-enabling motion can re-arm the tour but cannot pull a visitor back from HTML.
-
-Mood changes flow through the existing presentation source and affect lighting only. Do not create another preference store or revive the old motion policy that disables WebGL for reduced motion. Plain Mode's final product behavior remains deferred to content-reveals.
-
-### Accessible exit and failure cleanup
-
-Add a visible `Skip habitat tour` link outside the canvas and a stable `portfolio-content` focus target immediately after the stage. The target can be a non-heading element, preserving current heading and section-order guarantees. Keep it a real hash link that works without enhancement; enhanced focus transfer must not create a second history entry.
-
-Show a brief scroll cue only when the tour is usable. Neither cue nor route state is a live per-frame announcement. Normal Tab, native page scrolling, and existing HTML anchors must remain usable. New controls appear only when functional.
-
-A route-only initialization error returns to the static stage/HTML. Stage failure or unmount also destroys route-owned triggers, spacers, observers, handlers, styles, and locks. Preserve reading position when removing a long tour span; cleanup is not complete merely because the scroll trigger was killed. Never globally kill unrelated animations or change persistent browser scroll-restoration settings.
-
-## Delivery Order and Dependencies
-
-```text
-GR01 route definition / dependency
-  → GR02 pose sampling
-  → GR03 controller
-  → GR04 document lock
-  → GR05 native-scroll adapter
-  → GR06 first working tour
-  → GR07 public hold integration
-  → GR08 responsive refresh
-  → GR09 live reduced motion
-  → GR10 late activation / navigation
-  → GR11 failure cleanup
-  → GR12 moving-blockout verification and review
+```
+foundation ──┬──→ sections ─────────────┐
+             ├──→ stage ─────────────────┤
+             ├──→ prop-home ─────────────┤
+             ├──→ prop-hay-loft ─────────┼──→ integration
+             ├──→ prop-playpen ──────────┤
+             ├──→ prop-wheek ────────────┤
+             └──→ herd ──────────────────┘
 ```
 
-The detailed, unchecked task list is [todo.md](todo.md). Each task has acceptance, executable verification, dependencies, and approximately five or fewer likely files. Initial pure contracts are limited to what the first visible tour needs; browser-risk verification at GR06 precedes further presentation work.
+The foundation is merged first.
+Seven lanes then run at the same time, and each one touches only its own files.
+Integration runs last, once every lane is merged.
 
-## Verification Checkpoints
+## 1. Contracts
 
-1. **GR01–GR03:** ordered route, reversible sampling, exact dwell poses, and hold/disposal state pass focused tests; invalid authoring is rejected.
-2. **GR04–GR06:** a native-scroll pinned tour works in the existing canvas; exercise document hold/restoration with a temporary harness and verify fallback/no-JavaScript access before continuing.
-3. **GR07–GR09:** public holds, phone framing, resize-while-held, toolbar changes, and live reduced motion satisfy the spec without remounting.
-4. **GR10–GR11:** delayed startup, restored scroll, hash/focus exit, context loss while held, and failure cleanup leave ordinary HTML access.
-5. **GR12:** production browser matrix and route review evidence are recorded. Andrew reviews the moving blockout before detailed assets; unavailable touch/device checks remain explicitly unverified.
+Every place where two lanes meet is listed here.
+The foundation lands each contract as code, so the lanes build against the same types and fixtures and never against each other's work.
 
-At checkpoints run `npm run test`, `npm run lint`, `npm run build`, and `git diff --check`. For logic changes, begin with the relevant failing test. Existing HTML/content/metadata tests remain; migrate only the static stage sizing/no-pinning assertions whose behavior intentionally changes. Do not replace actual browser hold/scroll evidence with assertions about private GSAP calls.
+### C1. Section list (`src/data/sections.ts`)
 
-## Risks and Mitigations
+This is used by `sections` (page and nav), `stage` (one view per Section), the prop lanes (registry keys) and `herd`.
 
-| Risk | Consequence | Mitigation |
+```ts
+export const SECTIONS = [
+  { id: 'home', name: 'Home', plainLabel: null, headingId: 'home-heading' },
+  { id: 'projects', name: 'The Hay Loft', plainLabel: 'Projects', headingId: 'projects-heading' },
+  { id: 'interests', name: 'The Playpen', plainLabel: 'Interests', headingId: 'interests-heading' },
+  { id: 'contact', name: 'Wheek at Me', plainLabel: 'Contact', headingId: 'contact-heading' },
+] as const;
+export type SectionId = (typeof SECTIONS)[number]['id']; // 'home' | 'projects' | 'interests' | 'contact'
+export function getSection(id: SectionId): (typeof SECTIONS)[number]; // throws on an unknown id
+export function getNavLabel(id: SectionId): string; // plainLabel ?? name: Home, Projects, Interests, Contact
+```
+
+- Home's visible heading text is `HERO.name` ("Andrew Zhang"). Its `name` is used only as the nav label.
+- `src/data/places.ts` stays until the `sections` lane deletes it.
+
+### C2. Page DOM contract
+
+This is the contract between the HTML (`sections`) and the 3D island (`stage`, and through it `herd`).
+
+| Selector or attribute | Written by | Meaning |
 |---|---|---|
-| Scroll lock changes the pinned element's coordinate system | Camera/page jumps on close, especially on phones | Prove restoration with the first working tour; separate logical progress from document offsets and preserve pin presentation during holds. |
-| Scene readiness and lazy scroll setup race | Wrong pose, long blank spacing, or lost saved scroll | Explicit host/camera/scroll readiness handshake; do not activate after the visitor has passed the stage. |
-| Resize refresh feeds another resize/scroll | Repeated jumps and unstable phone composition | Batch updates, distinguish toolbar changes from route-span changes, preserve logical progress only inside the tour. |
-| Releasing the camera does not restore overview immediately | Static/failure mode retains an unintended view | Explicitly apply the appropriate static pose before handing ownership back. |
-| Existing geometry hides targets at close range | Pictures/tokens cannot be discovered | Conservative target extents, sampled clearance checks, reserved control space, and human route review. |
-| Context loss or disposal leaves body locked | HTML becomes unusable | Idempotent teardown through one controller, including active holds and failed imports; force failures in browser checks. |
-| Stage review gaps are mistaken for route evidence | Unsupported mobile/performance claims | Keep the old findings, independently verify the moving route, and label missing device coverage. |
+| `[data-prop-slot="<SectionId>"]` | HTML | Exactly one per Section, empty, `aria-hidden="true"`, class `prop-slot habitat-decor` |
+| `[data-cage-floor]` | HTML | Exactly one, inside `#contact`, empty, `aria-hidden="true"`, class `cage-floor habitat-decor` |
+| `section#<SectionId>` | HTML | The Section whose visibility drives its slot's pop-up |
+| `html[data-plain="true"]` | Plain Mode script | Plain Mode is on (unchanged from today) |
+| `html[data-stage]` | Stage | `loading`, `ready` or `off`. Absent before hydration |
+| `[data-prop-slot][data-prop-state]` | Stage | `hidden`, `popping`, `shown` or `sinking` |
+| `[data-cage-floor][data-herd-state]` | Stage, reported by the Herd | `away`, `arriving`, `lingering`, `paused` or `still` |
+| `[data-prop-slot][data-drawn-box]`, `[data-cage-floor][data-drawn-box]` | Stage | `"left top width height"` in CSS pixels, relative to the viewport, rounded to whole pixels, from the scissor rectangle of the view's last drawn frame. Tests compare it with the element's box |
 
-## Parallelization and Scope
+CSS rules that come with the contract (written in the foundation, owned by `sections` afterwards):
+- `html[data-stage='off'] .prop-slot`, `html[data-stage='off'] .cage-floor` and the Plain Mode equivalents have zero size and no margin.
+- Slots reserve their size from first paint: the phone sizes in the scroll-sections spec, and on desktop the sticky side column.
 
-No delegation or parallel execution is requested. Execute sequentially by default. Definition/pose tests and the document-lock adapter could be developed independently after their ports exist, if later authorized; host, scroll, and controller changes require a single integration owner.
+### C3. Stage contracts (`src/components/stage/contracts.ts`)
 
-Out of scope: real dialogs/object activation, final accessible presentation replacing the old HTML, Herd behavior, detailed assets, unrelated stage follow-ups, deployment, and final hardware performance budgets. The approved spec governs those boundaries.
+```ts
+import type { ComponentType } from 'react';
+import type { SectionId } from '../../data/sections';
 
-No product question blocks this plan. Numeric poses, margins, and total scroll distance remain provisional; scroll-lock compatibility is an implementation risk to verify, not an assumption of success.
+export type StageState = 'loading' | 'ready' | 'off';
+export type PropState = 'hidden' | 'popping' | 'shown' | 'sinking';
+export type HerdState = 'away' | 'arriving' | 'lingering' | 'paused' | 'still';
 
-## Review and Handoff
+/** Every Cage Prop is modeled in this box: x and z in [-0.5, 0.5], y in [0, 1], base on y = 0, front facing +z. */
+export const PROP_UNIT_BOX = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] } as const;
 
-The plan and draft tasks await review. Do not begin application implementation until the plan/task gates are satisfied. The user previously used separate implementation chats; these files are self-contained for the same workflow, without automatically creating a thread or running a factory.
+export interface PropFraming {
+  /** Camera distance from `lookAt` along the view direction, in world units. */
+  distance: number;
+  /** Camera elevation above the horizon, in radians. 0.35 is the default. */
+  elevation: number;
+  lookAt: readonly [x: number, y: number, z: number];
+}
 
-After guided-route implementation and review, this conversation proceeds to Specify for `content-reveals`, using the implemented route-control contract.
+export interface CagePropProps {
+  /** False under reduced motion: draw the neutral pose and never animate. */
+  motion: boolean;
+  /** True while the slot is `popping` or `shown`: idle motion runs only then. */
+  shown: boolean;
+}
 
-## Official API References
+export interface CagePropDefinition {
+  id: SectionId;
+  Component: ComponentType<CagePropProps>;
+  framing: PropFraming;
+}
 
-The proposed native progress/pinning adapter follows [ScrollTrigger's documented capabilities](https://gsap.com/docs/v3/Plugins/ScrollTrigger/). Its instance [refresh](https://gsap.com/docs/v3/Plugins/ScrollTrigger/refresh()/) recalculates bounds, while [kill](https://gsap.com/docs/v3/Plugins/ScrollTrigger/kill()/) restores owned pin changes and removes its listeners. [enable](https://gsap.com/docs/v3/Plugins/ScrollTrigger/enable()/) can reset progress when requested, so restoration must deliberately avoid that reset. These APIs do not themselves guarantee the project's logical-progress, body-style, or reading-position restoration; those outcomes require the tests and browser checks above.
+export interface CageFloorSize {
+  /** The walkable rectangle on the ground plane, centered on the origin, in world units. It is always fully visible. */
+  width: number; // x from -width/2 to width/2
+  depth: number; // z from -depth/2 to depth/2
+}
+
+export interface HerdProps {
+  floor: CageFloorSize;
+  motion: boolean;
+  /** Wheek at Me is in view, by the same rule as the pop-up. */
+  inView: boolean;
+  onStateChange(state: HerdState): void;
+}
+```
+
+Rules that go with these types:
+- The stage owns the pop-up (scale and lift), lighting, cameras, frame demand and the DOM attributes.
+- A Cage Prop or the Herd only draws its model and animates it in `useFrame`. Neither ever calls `invalidate`, reads the DOM, or adds lights.
+- The stage frames the Cage Floor with a fixed camera. One world unit is a quarter of the floor's CSS height, and `depth` is always `2.5`. `width` is the floor's CSS aspect ratio × 4 × 0.9, which keeps a 5% margin on each side. A Piggie at scale 1 is then about 35% of the floor's height.
+- Each prop's `framing` must show the whole unit box inside both slot sizes, the 20rem square and the 16rem by 10rem phone slot. A shared test helper in the foundation checks this.
+
+### C4. Registry (`src/components/props/registry.ts`) and Herd entry (`src/components/herd/index.ts`)
+
+```ts
+// props/registry.ts: written once in the foundation and not edited by any lane after that
+import home from './home';
+import projects from './hay-loft';
+import interests from './playpen';
+import contact from './wheek';
+export const CAGE_PROPS: Readonly<Record<SectionId, CagePropDefinition>> = { home, projects, interests, contact };
+```
+
+- Each `props/<name>/index.ts` default-exports a `CagePropDefinition`. The foundation creates each one pointing at the shared placeholder (`props/Placeholder.tsx`: a softly rounded block filling the unit box, with no motion).
+- Each prop lane replaces only its own folder's contents.
+- `herd/index.ts` default-exports `ComponentType<HerdProps>`. The foundation points it at `herd/PlaceholderHerd.tsx`, which draws nothing and reports `still` under reduced motion and `lingering` once in view.
+- The `herd` lane replaces it.
+
+### C5. Shared 3D palette (`src/components/props/palette.ts`)
+
+- Named Day colors (`hay`, `hayShade`, `cream`, `wood`, `woodDark`, `accent`, `fabric`, `bedding`), each mapped to its source token in `src/styles/tokens.css`.
+- A foundation test fails if any value drifts from its token.
+- The Day token values that the palette and `--herd-light-*` read are frozen for this work. The `sections` lane removes only the Night block.
+
+### C6. Motion and environment helpers (frozen)
+
+- `src/scripts/motion.ts` (`isPlainMode`, `shouldRunMotion`, `REDUCED_MOTION_QUERY`) keeps its current API. No lane edits it.
+- `src/components/stage/webgl.ts` (`detectWebGL`, moved from `herd/canRenderHerd.ts`) and `src/components/stage/lighting.ts` (`parseLighting` and `readPageLighting` with no mood input, moved from `herd/lighting.ts`) are foundation files that the `stage` lane owns afterwards. No other lane imports them.
+
+### C7. End-to-end fixtures (`e2e/fixtures.ts`, `playwright.config.ts`)
+
+- Projects:
+  - `desktop`: 1280x800.
+  - `phone`: 375x812 with touch.
+  - `no-webgl`: desktop, with Chromium launched with WebGL disabled.
+  - The WebGL projects launch Chromium's software renderer (`--use-angle=swiftshader --enable-unsafe-swiftshader`).
+- `webServer`: `npm run build && npm run preview -- --port 4321`.
+- Helpers:
+  - `gotoHome(page)`: loads the page and waits for `data-stage` to be `ready` or `off`.
+  - `scrollToSection(page, id)`: native scroll, no anchor jump.
+  - `countFrames(page, ms)`: wraps `requestAnimationFrame` through an init script and counts calls.
+  - `expectNoSideScroll(page)`.
+  - `collectConsoleErrors(page)`.
+  - `boxOf(locator)`.
+  - `drawnBox(locator)`: parses `data-drawn-box`.
+- Each lane adds specs only under its own folder: `e2e/sections/`, `e2e/stage/`, `e2e/props/`, `e2e/herd/`. Integration adds `e2e/journey/`.
+
+## 2. Foundation
+
+This is the minimum every lane needs. It is three steps, merged in order. [todo.md](todo.md) splits them into six tasks, F1 to F6, to keep each one PR-sized.
+
+1. **Tooling and legacy removal**
+   - Add `@playwright/test` and the `test:e2e` script, and remove `gsap`.
+   - Delete the Guided Route (`src/components/habitat/route/**`) and the rest of `src/components/habitat/**`, plus their tests.
+   - Move `createStageLifecycle`, `classifyStageFailure` and `watchContextLoss` with their tests into `src/components/stage/lifecycle.ts`.
+   - Delete the unmounted follower-Herd modules that would otherwise break: `HerdLayer`, `HerdScene`, `canRenderHerd`, `useMotionAllowed`, `retarget`, `settleSpot`, herd `stage`, `lighting`, and their tests. Move `detectWebGL` and `parseLighting` into `src/components/stage/` first.
+   - Remove `HabitatStage` and the old layout and route validation from `index.astro`, and update the static HTML tests that asserted on the stage.
+   - The page keeps working as today's HTML Places.
+   - `Piggie`, `coat`, `idle` and `trajectory` stay for the `herd` lane.
+2. **Contracts and placeholders**
+   - Land C1, C3, C4 (registry, four placeholder prop folders, placeholder Herd), C5, and the C3 framing test helper (`src/components/stage/framing.ts`, pure) with unit tests.
+3. **Page skeleton and e2e harness**
+   - Add `PropSlot.astro` and `CageFloor.astro`, with the C2 markup and CSS, and the `--z-stage` token in `tokens.css`, between `--z-content` and `--z-header`.
+   - Place one slot in each of today's Places that maps to a Section: The Hutch for `home`, The Hay Loft, The Playpen and Wheek at Me. Place the Cage Floor after the contact links in Wheek at Me.
+   - Mount `<SectionStage client:idle />` in `index.astro`. It is a stub that sets `data-stage="off"` and renders nothing.
+   - Land C7 with one smoke e2e spec per project: page loads, no sideways scroll, no console errors, `data-stage` set.
+
+After the foundation, `index.astro` mounts the island once and the page has every slot.
+No lane needs to touch the island mount line, the registry file or the contracts.
+
+## 3. Plan per feature
+
+### scroll-sections: lane `sections`
+
+**Approach.**
+Replace `src/components/places/**` with `src/components/sections/**`, one Astro component per Section, all built from C1.
+Home composes the old Hutch, Nest and Food Bowl content as two h3 subsections.
+CSS grid gives each Section a content column and, at 64rem and up, a `20rem` side column whose slot is `position: sticky; top: calc(50vh - 10rem)`.
+The slot stays in its own grid cell, so it can never leave its Section.
+
+**Key decisions.**
+- The `sections` lane owns `index.astro`, `BaseLayout.astro`, the header, styles, `site.ts`, the Resume data, and `PropSlot.astro` and `CageFloor.astro` after the foundation. It must keep the island mount line and the C2 markup unchanged.
+- The hamburger stays an inline script plus CSS, with no React, as the ADRs require. The current Menu script's behavior is kept and only the button's content changes to an SVG.
+- The Night removal goes in one task: tokens Night block, mood scripts, `MoodToggle.astro`, `habitat-presentation.ts`, `mood.test.ts`, and `color-scheme: light`.
+- The Resume removal is one task covering data, schema, PDF and copy. It is the only JSON or schema change.
+
+**Risks.**
+- Sticky elements inside grid cells break if an ancestor has `overflow: hidden`. Today's Hutch has one, so the new Sections must not.
+- The narrower Hay Loft grid on desktop must keep the three Headline Projects larger than the other four.
+- Rewriting the static HTML tests is a large share of the work. The old Place assertions are replaced, never weakened.
+
+### section-stage: lane `stage`
+
+**Approach.**
+- `SectionStage.tsx` is the island. After hydration, it checks Plain Mode, WebGL and reduced motion, then lazily imports `StageCanvas.tsx`.
+- `StageCanvas` is one `<Canvas frameloop="demand">` in a fixed, transparent, `pointer-events: none` layer. It contains one drei `<View track={ref}>` per element found by C2's selectors. Each `ref` is `{ current: element }`.
+- Visibility comes from a pure hysteresis function, in view at 1/3 and out below 1/10, fed by `IntersectionObserver` with fine thresholds plus a scroll fallback.
+- Pop-up is a pure `popProgress(state, elapsed)` with an overshoot curve, applied to a wrapper group around each Cage Prop.
+- A small frame scheduler calls `invalidate()` only while there is a reason to draw:
+  - a pop-up or sink is running;
+  - an on-screen prop or the Herd is animating with motion allowed;
+  - a scroll or resize happened.
+
+**Key decisions.**
+- The canvas sits above the Section content in z-order but below the header and dropdown (`--z-stage` sits between `--z-content` and `--z-header`). Slots hold no content, so drawing above it never covers words, and opaque Section backgrounds can't hide the props.
+  - This means one new z-index token. The foundation adds it to `tokens.css` so the `sections` lane is not edited by `stage`.
+- `data-drawn-box` is written from the scissor rectangle the View used for its last drawn frame, so alignment can be tested without pixels.
+- Failures go through the moved `createStageLifecycle`. Every failure ends at `data-stage="off"`, with the canvas unmounted and the context released.
+
+**Risks.**
+- On demand rendering plus a fixed canvas means scroll must trigger a redraw so views track their slots. Success criterion 12 and the drawn-box checks cover this.
+- iOS URL bar resizes. The canvas uses `100lvh` and redraws on `visualViewport` resize.
+- Software WebGL in Playwright is slow, so tests assert on states with timeouts, never on frame timing alone.
+- The 350 KB budget: import drei's `View` from its deep path, avoid barrel imports, and measure in integration.
+
+### cage-props: lanes `prop-home`, `prop-hay-loft`, `prop-playpen`, `prop-wheek`
+
+**Approach.**
+Each Cage Prop is a folder:
+- `model.ts`: a pure three.js `createModel()` that returns a `Group` with named parts.
+- `motion.ts`: a pure `pose(seconds, seed)` and a `NEUTRAL` pose.
+- `<Name>.tsx`: wraps the model in `<primitive>` and applies the pose in `useFrame` when `motion && shown`.
+- `index.ts`: the definition and its framing.
+
+**Key decisions.**
+- Tests build the model in Node, with no WebGL. They count triangles, check the bounding box against `PROP_UNIT_BOX` at the neutral pose and the pose extremes, check that the geometry has no textures, and run the C3 framing helper.
+- Each prop is its own lane because the registry imports fixed folder paths. Four agents can work at once with no shared file.
+- Screenshots for Andrew's review need the real stage, so they move to integration.
+
+**Risks.**
+- The four props may drift apart in style. The shared palette and a short style checklist in each task reduce this, and the integration review settles it.
+- Thin parts like hay strands or the flag can flicker at the 10rem phone size. Each lane checks its geometry at the phone framing in the unit test and in a local dev run.
+
+### wheek-herd: lane `herd`
+
+**Approach.**
+- `behavior.ts` is a pure, seeded planner. `planHerd(seed, floor)` returns a function `at(seconds)` that gives each Piggie's position, heading and activity (`walk`, `munch`, `nap`, `idle`).
+- Arrival is the first segment of the plan.
+- Paused time is removed from the clock, so returning to view continues from where the Herd paused.
+- `CageFloorHerd.tsx` turns the planner and `HerdProps` into two `Piggie`s and reports `HerdState`.
+
+**Key decisions.**
+- No overlap is guaranteed by construction: each Piggie keeps to its own half of the floor, with a shared middle buffer.
+- Resizing is handled by mapping each Piggie's position proportionally into the new floor. The planner limits movement to one frame's walking distance, so nothing jumps.
+- `Piggie.tsx` drops the `night` and trajectory props and gains `activity` poses (munch head dip, nap). `trajectory.ts` is deleted.
+
+**Risks.**
+- The randomness must stay repeatable in tests, so it uses a seeded PRNG and never `Math.random`.
+- The success criteria cover 10 minutes of simulated time over many seeds, so the planner must be cheap. Tests sample at 60 Hz in pure code.
+
+## 4. Integration
+
+Placeholders are replaced lane by lane, because each prop and Herd lane swaps its own registry entry, so there is no separate mock-removal step.
+Integration proves everything works together:
+
+1. **Journey e2e (`e2e/journey/`)**, at `desktop` and `phone`:
+   - Load, then scroll slowly top to bottom: every slot goes to `shown` and the Herd goes `away` → `arriving` → `lingering`.
+   - Scroll back up: the props sink and pop again.
+   - Jump from the nav to `#contact`.
+   - Turn Plain Mode on and off.
+   - Repeat with reduced motion.
+   - Throughout: no sideways scroll, no console errors, and every `data-drawn-box` inside its slot.
+   - The `no-webgl` project covers the same journey with every slot collapsed and all content readable.
+2. **Bundle budget check:** a script measures the gzipped size of the lazily loaded 3D chunks in `dist/` and fails over 350 KB.
+3. **Visual review note** `docs/reviews/cage-props.md`: Playwright screenshots of each Cage Prop and the Herd at 1280x800 and 375x812, neutral and mid-motion, with Andrew's approval checklist.
+4. **Docs status:** mark the specs implemented, and remove from CONTEXT.md's "Old presentation" list and its glossary the entries that are now gone (Places, Night, the Resume, the follower Herd).
+
+## Gate 2 check: every dependency in the capability map is covered
+
+| Dependency | Covered by |
+|---|---|
+| `section-stage` → `scroll-sections` (slot markup) | C2 DOM contract, with slots placed on today's page by foundation task 3 |
+| `section-stage` → `scroll-sections` (Section ids) | C1 in the foundation |
+| `cage-props` → `section-stage` (prop contract) | C3 types, C4 registry with placeholders, C5 palette, framing helper |
+| `wheek-herd` → `section-stage` (scene contract) | C3 `HerdProps` and floor framing, C4 Herd entry with a placeholder |
+| `wheek-herd` → `scroll-sections` (Cage Floor markup) | C2 `[data-cage-floor]`, placed by foundation task 3 |
+| Shared files several lanes would edit (`package.json`, `index.astro` mount, `tokens.css` z-index, registry) | All changed once in the foundation, then owned by a single lane or frozen |

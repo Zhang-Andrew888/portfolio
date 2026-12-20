@@ -10,7 +10,7 @@ Andrew's review and blockout approval are pending; no blockout approval is impli
 - Module id: `habitat-stage`
 - Depends on: none
 - Consumers: `guided-route`, `content-reveals`, `living-herd`
-- Initiative: [approved capability map](capability-map.md)
+- Initiative: [approved capability map](archive/capability-map-2026-12-18.md)
 - Intent: [portfolio redesign](../docs/intent/portfolio-redesign.md)
 
 ## Objective

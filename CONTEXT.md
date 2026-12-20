@@ -8,19 +8,28 @@ The site is themed around guinea pigs, Andrew's spirit animal.
 The site is being redesigned as one long vertical scroll themed as a guinea pig cage, with a small 3D element per Section.
 Where this file disagrees with the approved intent, the approved intent wins:
 
-1. [Immersive scroll pivot intent](docs/intent/immersive-scroll.md), confirmed December 19, 2026.
-2. This file, for everything that intent does not change. A proposed plan/task list does not authorize implementation before its review gate.
+1. [Immersive scroll pivot intent](docs/intent/immersive-scroll.md), confirmed December 19, 2026, with its amendments.
+2. The immersive scroll specs listed in the [capability map](spec/capability-map.md), once approved, with [SPEC-shared.md](spec/SPEC-shared.md).
+3. This file, for everything those do not change. A proposed plan/task list does not authorize implementation before its review gate.
 
-Superseded and kept only as history: the [December 18 portfolio redesign intent](docs/intent/portfolio-redesign.md), the [capability map](spec/capability-map.md), the [Guided Route V1 spec](spec/SPEC-guided-route.md) with its `tasks/plan.md` and `tasks/todo.md`, and the [Habitat Stage V1 spec](spec/SPEC-habitat-stage.md), whose code is reused only where it helps render the 3D elements or the Herd.
+Superseded and kept only as history: the [December 18 portfolio redesign intent](docs/intent/portfolio-redesign.md), the [December 18 capability map](spec/archive/capability-map-2026-12-18.md), the [Guided Route V1 spec](spec/SPEC-guided-route.md) with its plan and tasks in `tasks/archive/`, and the [Habitat Stage V1 spec](spec/SPEC-habitat-stage.md), whose code is reused only where it helps render the 3D elements or the Herd.
 
-Confirmed pivot vocabulary: four cage-themed Sections, Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact), both **Day** and **Night**, the **Herd** and each **Piggie**, and every term not listed under "Old presentation" below.
+Confirmed pivot vocabulary: four cage-themed Sections, Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact), the **Herd** and each **Piggie**, **Plain Mode**, and every term not listed under "Old presentation" below.
+
+New pivot terms:
+
+- **Cage Prop**: the one small, themed 3D element that belongs to a Section, such as the hidey house in Home. _Avoid_: widget, model (in copy)
+- **Prop Slot**: the empty, fixed-size box in a Section where its Cage Prop is drawn.
+- **Cage Floor**: the empty, full-width band at the bottom of Wheek at Me where the Herd lives.
 
 Old presentation being migrated, still described below until its replacing task lands:
 
 - Six Places with a Plain Label under each, replaced by four Sections (The Hutch and The Nest become Home; The Food Bowl is no longer a visible Place and its content lives in Home).
 - The Herd following the Visitor down the page, replaced by the Herd lingering in the background of Wheek at Me only.
-- Night as a provisional mood; the redesign ships both Day and Night.
-- Plain Mode, the Resume link and the top navigation, whose future is decided in the pivot spec.
+- Day and Night, replaced by the Day palette only: no Night mood and no mood toggle.
+- The Resume, removed from the site entirely.
+- The six-link navigation, replaced by a slim nav with one link per Section that folds into a hamburger menu on phones.
+- Plain Mode stays, but now hides the Cage Props and the Herd and no longer mentions the Resume.
 
 Until the pivot spec lands, the existing HTML Places, header, Resume link and JSON content stay in the page unchanged and usable, including without JavaScript or WebGL.
 The closed sets of Projects and Interests and the existing JSON values are not changed by the redesign.
