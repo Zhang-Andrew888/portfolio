@@ -47,9 +47,9 @@ Dependencies describe ownership: the camera route belongs to guided-route, conte
 - [habitat-stage — V1](SPEC-habitat-stage.md): specification, technical plan, and task breakdown approved on December 18, 2026; implemented in the codebase per the user.
   The V1 blockout is built and verified for review, with evidence and open findings in the [blockout verification](../docs/reviews/habitat-stage-blockout.md).
   The user reports implementation/review complete and has directed this conversation to proceed to guided-route. Existing verification findings remain recorded; this note does not mark their individual acceptance items resolved.
-- [guided-route — V1](SPEC-guided-route.md): specification approved on December 18, 2026; [technical plan](../tasks/plan.md) and [draft tasks](../tasks/todo.md) proposed for review.
+- [guided-route — V1](SPEC-guided-route.md): specification approved on December 18, 2026; GR01–GR11 are present on the supplied base. [GR12 moving-blockout evidence](../docs/reviews/guided-route-blockout.md) records the production matrix, automated passes, unresolved browser failures, and missing native-setting/device coverage. Andrew's route approval remains pending; this is not full module approval.
 - content-reveals, living-herd: not yet specified.
 
 ## Resume Point for This Conversation
 
-Current phase: **guided-route — Plan review**. At the user's explicit instruction, the completed stage plan/tasks have been removed and the standard `tasks/plan.md` and `tasks/todo.md` paths now contain guided-route work. Approve the new plan/task breakdown before implementation. Do not restart stage implementation here without new user direction.
+Current phase: **guided-route — moving-blockout review pending**. GR12 verification/documentation is recorded separately from approval in the [moving-blockout review](../docs/reviews/guided-route-blockout.md). Resolve or explicitly defer its focused findings and obtain Andrew's judgment before detailed assets or later capability implementation. The existing planning/task files remain unchanged by this verification delivery.

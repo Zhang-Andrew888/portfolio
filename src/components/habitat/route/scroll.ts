@@ -72,7 +72,8 @@ export function createBrowserScrollAdapter({
   const staticDocument = documentPort ?? createBrowserDocumentPort(browser);
   detachDocument = controller.attachDocument(staticDocument);
 
-  function deactivate() {
+  /** Removes the pin and its spacer, then keeps the reader on the same HTML (or the static Habitat from inside the tour). */
+  function removePin() {
     if (!trigger) return;
     captureReadingAnchor();
     const y = browser.window.scrollY;
@@ -82,21 +83,33 @@ export function createBrowserScrollAdapter({
     const focused = browser.document.activeElement as HTMLElement | null;
     const restoreFocus = focused && stage.contains(focused) && typeof focused.focus === 'function';
     suspended = true;
-    trigger.kill(true);
+    const removed = trigger;
     trigger = null;
-    // Reverting a pin reparents the stage and can blur its focused link.
-    if (restoreFocus && browser.document.activeElement !== focused) focused.focus({ preventScroll: true });
-    onDeactivate?.();
-    const nextY = anchor ? browser.window.scrollY + anchor.element.getBoundingClientRect().top - anchor.top
-      : y > end ? y - span : Math.min(y, end - span);
-    if (Number.isFinite(nextY) && Math.abs(browser.window.scrollY - nextY) > 0.0001) {
-      browser.window.scrollTo(browser.window.scrollX, nextY);
+    try {
+      removed.kill(true);
+    } finally {
+      // Reverting a pin reparents the stage and can blur its focused link.
+      if (restoreFocus && browser.document.activeElement !== focused) focused.focus({ preventScroll: true });
+      onDeactivate?.();
+      const nextY = anchor ? browser.window.scrollY + anchor.element.getBoundingClientRect().top - anchor.top
+        : y > end ? y - span : Math.min(y, end - span);
+      if (Number.isFinite(nextY) && Math.abs(browser.window.scrollY - nextY) > 0.0001) {
+        browser.window.scrollTo(browser.window.scrollX, nextY);
+      }
     }
-    detachDocument?.();
-    detachDocument = controller.attachDocument(staticDocument);
-    suspended = false;
-    saved = null;
-    restoring = false;
+  }
+
+  function deactivate() {
+    if (!trigger) return;
+    try {
+      removePin();
+    } finally {
+      detachDocument?.();
+      detachDocument = controller.attachDocument(staticDocument);
+      suspended = false;
+      saved = null;
+      restoring = false;
+    }
   }
 
   let observedMode = controller.controls.getSnapshot().mode;
@@ -300,14 +313,20 @@ export function createBrowserScrollAdapter({
 
     dispose() {
       if (disposed) return;
-      disposed = true;
       unsubscribe();
       browser.window.removeEventListener('scroll', captureReadingAnchor);
       browser.window.removeEventListener('resize', onResize);
-      detachDocument?.();
-      detachDocument = null;
-      trigger?.kill(true);
-      trigger = null;
+      try {
+        // A held document reports no scroll position: give it back first, then measure the reader's place.
+        detachDocument?.();
+        detachDocument = null;
+        removePin();
+      } finally {
+        disposed = true;
+        trigger = null;
+        saved = null;
+        readingAnchor = null;
+      }
     },
   };
 }
