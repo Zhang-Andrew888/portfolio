@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRouteController } from './controller';
 import { canActivateRoute, createBrowserScrollAdapter, type RouteTriggerConfig, type RouteTriggerPort } from './scroll';
 
+const loading = vi.hoisted(() => {
+  let finish!: () => void;
+  const ready = new Promise<void>((resolve) => { finish = resolve; });
+  return { ready, finish: () => finish(), create: vi.fn() };
+});
+vi.mock('gsap', () => ({ gsap: { registerPlugin() {} } }));
+vi.mock('gsap/ScrollTrigger', async () => {
+  await loading.ready;
+  return { ScrollTrigger: { create: loading.create } };
+});
+
 function visit(getDistance: () => number = () => 900, phone = false, flowChange = 0) {
   const controller = createRouteController();
   controller.setMode('guided');
@@ -85,7 +96,7 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
   const focus = { activeElement: body, body };
   const skipLink = { focus: () => { focus.activeElement = skipLink; } } as unknown as HTMLElement;
   const stage = {
-    getBoundingClientRect: () => ({ top: 200 - y, bottom: 700 - y }),
+    getBoundingClientRect: () => ({ top: 240 - y, bottom: 740 - y }),
     contains: (element: Element) => element === stage || element === skipLink,
   } as unknown as HTMLElement;
   const adapter = createBrowserScrollAdapter({
@@ -132,6 +143,50 @@ function visit(getDistance: () => number = () => 900, phone = false, flowChange 
 }
 
 describe('Habitat native-scroll adapter', () => {
+  it.each(['scroll', 'focus'])('rechecks native %s after delayed GSAP loading before inserting tour spacing', async (navigation) => {
+    const habitat = visit();
+    const adapter = createBrowserScrollAdapter({
+      stage: habitat.stage,
+      controller: habitat.controller,
+      getDistance: () => 900,
+      environment: { window: habitat.windowPort as unknown as Window, document: habitat.focus as unknown as Document },
+      documentPort: habitat.documentPort,
+    });
+    const activation = adapter.activate();
+    if (navigation === 'scroll') habitat.scrollTo(1500);
+    else habitat.focus.activeElement = {} as HTMLElement;
+    loading.finish();
+    await expect(activation).resolves.toBe(false);
+    expect(loading.create).not.toHaveBeenCalled();
+    expect(habitat.position).toBe(navigation === 'scroll' ? 1500 : 240);
+    expect(habitat.spacerCount).toBe(0);
+    adapter.dispose();
+    habitat.adapter.dispose();
+  });
+
+  it.each(['inactive', 'guided'] as const)('defers late startup in %s until the Visitor returns', async (mode) => {
+    const habitat = visit();
+    habitat.controller.setMode(mode);
+    habitat.scrollTo(1500);
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.position).toBe(1500);
+    habitat.scrollTo(200);
+    await expect(habitat.adapter.activate()).resolves.toBe(true);
+    expect(habitat.position).toBe(200);
+    habitat.adapter.dispose();
+  });
+
+  it('defers startup while keyboard focus is in another Section', async () => {
+    const habitat = visit();
+    const sectionLink = {} as HTMLElement;
+    habitat.focus.activeElement = sectionLink;
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.focus.activeElement).toBe(sectionLink);
+    habitat.adapter.dispose();
+  });
+
   it('removes tour spacing on live reduction and freezes the current view', async () => {
     const habitat = visit();
     await habitat.adapter.activate();
@@ -548,6 +603,72 @@ describe('Habitat native-scroll adapter', () => {
     expect(habitat.controller.controls.getSnapshot().progress).not.toBe(1);
   });
 
+  it('keeps the visible HTML anchor when disposal removes the tour span below the tour', async () => {
+    const habitat = visit(() => 900, false, 1300);
+    await habitat.adapter.activate();
+    habitat.anchorAt(4530);
+    habitat.scrollTo(4500);
+    habitat.adapter.dispose();
+    expect(habitat.position).toBe(3200);
+    expect(habitat.spacerCount).toBe(0);
+    expect(habitat.listenerCount).toBe(0);
+    expect(habitat.scrollListenerCount).toBe(0);
+  });
+
+  it('leaves the reader at the static Habitat, not an obsolete coordinate, when disposed mid-tour', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    habitat.adapter.dispose();
+    expect(habitat.position).toBe(200);
+    expect(habitat.spacerCount).toBe(0);
+  });
+
+  it('restores the document before measuring the reading position when disposed during a hold', async () => {
+    const habitat = visit(() => 900, false, 1300);
+    await habitat.adapter.activate();
+    habitat.anchorAt(4530);
+    habitat.scrollTo(4500);
+    const release = habitat.controller.controls.hold();
+    // A locked document reports no scroll position until its lock is restored.
+    habitat.windowPort.scrollTo(0, 0);
+    habitat.adapter.dispose();
+    expect(habitat.calls.indexOf('restore')).toBeGreaterThan(-1);
+    expect(habitat.calls.indexOf('restore')).toBeLessThan(habitat.calls.indexOf('kill:true'));
+    expect(habitat.position).toBe(3200);
+    expect(habitat.spacerCount).toBe(0);
+    release();
+    expect(habitat.documentPort.lock).toHaveBeenCalledOnce();
+    expect(habitat.calls.filter((call) => call === 'document-resume')).toHaveLength(0);
+    expect(habitat.calls.filter((call) => call.startsWith('enable'))).toHaveLength(0);
+  });
+
+  it('keeps focus on the skip link when disposal moves the pinned subtree', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.focus.activeElement = habitat.skipLink;
+    habitat.onKill(() => { habitat.focus.activeElement = habitat.focus.body; });
+    habitat.adapter.dispose();
+    expect(habitat.focus.activeElement).toBe(habitat.skipLink);
+  });
+
+  it('is inert after disposal: stale scroll, resize and mode callbacks do not move or revive the route', async () => {
+    const habitat = visit();
+    await habitat.adapter.activate();
+    habitat.scrollTo(720);
+    habitat.adapter.dispose();
+    const calls = habitat.calls.length;
+    habitat.controller.setMode('reduced-motion');
+    habitat.controller.setMode('guided');
+    habitat.resizeAt(300);
+    habitat.settings.onRefresh();
+    habitat.settings.onUpdate();
+    habitat.adapter.refresh();
+    await expect(habitat.adapter.activate()).resolves.toBe(false);
+    expect(habitat.calls.slice(calls).filter((call) => /scroll|enable|refresh/.test(call))).toEqual([]);
+    expect(habitat.documentPort.lock).toHaveBeenCalledTimes(0);
+  });
+
   it('cleans up a trigger that arrives after disposal without attaching document ownership', async () => {
     const habitat = visit();
     let finish!: (trigger: RouteTriggerPort) => void;
@@ -556,7 +677,7 @@ describe('Habitat native-scroll adapter', () => {
       stage: habitat.stage,
       controller: habitat.controller,
       getDistance: () => 900,
-      environment: { window: habitat.windowPort as unknown as Window, document: {} as Document },
+      environment: { window: habitat.windowPort as unknown as Window, document: habitat.focus as unknown as Document },
       documentPort: habitat.documentPort,
       createTrigger: () => pending,
     });

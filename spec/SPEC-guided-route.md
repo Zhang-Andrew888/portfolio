@@ -1,6 +1,6 @@
 # Spec: Guided Route — V1
 
-Status: Approved by the user on December 18, 2026. The [technical plan](../tasks/plan.md) and [draft tasks](../tasks/todo.md) await review; no route implementation has started.
+Status: Specification approved on December 18, 2026. GR01–GR11 are present on the supplied implementation base. GR12 production verification is recorded in the [moving-blockout review](../docs/reviews/guided-route-blockout.md), including failures and missing native-setting/device coverage. Andrew's route approval remains pending; detailed assets and later capabilities remain gated.
 
 - Module id: `guided-route`
 - Depends on: `habitat-stage`
