@@ -22,6 +22,18 @@ describe('Section visibility', () => {
     expect(nextInView(false, 0, 200, 0)).toBe(false);
   });
 
+  it('keeps a fully visible Section shorter than one tenth in view until clipped', () => {
+    let inView = false;
+    for (let frame = 0; frame < 5; frame++) {
+      inView = nextInView(inView, 80, 80, 900);
+      expect(inView).toBe(true);
+    }
+    inView = nextInView(inView, 79, 80, 900);
+    expect(inView).toBe(false);
+    expect(nextInView(inView, 79, 80, 900)).toBe(false);
+    expect(nextInView(inView, 80, 80, 900)).toBe(true);
+  });
+
   it.each([
     [-100, 200, 200], [700, 1000, 200], [-100, 1000, 900],
     [100, 300, 200], [-300, -100, 0], [1000, 1200, 0],
