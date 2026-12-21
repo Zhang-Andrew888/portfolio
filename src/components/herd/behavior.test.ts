@@ -311,21 +311,21 @@ describe('resizeFloor', () => {
     const size = sizeAt(1280);
     const plan = planHerd(0, size);
     const previous: HerdFrame = { floor: size, scale: plan.scale, piggies: plan.at(21.05) };
-    const walked = plan.at(21.05 + FRAME_SECONDS);
-    expect(walked[1].activity).toBe('walk');
     const to = sizeAt(1281);
+    const walked = planHerd(0, to).at(21.05 + FRAME_SECONDS);
+    expect(plan.at(21.05 + FRAME_SECONDS)[1].activity).toBe('walk');
     const current = resizeFloor(previous, to, walked);
     expectInsideFloor({ ...current, floor: to });
     for (const index of [0, 1] as const) {
-      const mappedWalked = [
-        walked[index].position[0] * to.width / size.width,
+      const mapped = [
+        previous.piggies[index].position[0] * to.width / size.width,
         0,
-        walked[index].position[2] * to.depth / size.depth,
+        previous.piggies[index].position[2] * to.depth / size.depth,
       ] as const;
       expect(distance(previous.piggies[index].position, current.piggies[index].position))
         .toBeLessThanOrEqual(WALK_STEP + 1e-10);
-      expect(distance(current.piggies[index].position, mappedWalked)).toBeLessThanOrEqual(
-        Math.max(0, distance(previous.piggies[index].position, mappedWalked) - WALK_STEP) + 1e-10,
+      expect(distance(current.piggies[index].position, mapped)).toBeLessThanOrEqual(
+        distance(previous.piggies[index].position, mapped) + 1e-10,
       );
     }
   });
@@ -334,7 +334,8 @@ describe('resizeFloor', () => {
     const start = snapshot(0, sizeAt(320), 30);
     const collapsed = resizeFloor(start, { width: 0, depth: 0 });
     expect(collapsed.scale).toBe(0);
-    const restored = resizeFloor(collapsed, sizeAt(320));
+    let restored = resizeFloor(collapsed, sizeAt(320));
+    for (let frame = 0; frame < 20000; frame++) restored = resizeFloor(restored, sizeAt(320));
     expect(restored.scale).toBeCloseTo(start.scale);
     expectInsideFloor(restored);
 
@@ -366,6 +367,49 @@ describe('resizeFloor', () => {
       start.piggies[0].position[0] * next.width / start.floor.width,
       5,
     );
+  });
+
+  it('keeps the remap when resizing while walking with a plan for the new floor', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const wide = sizeAt(1920);
+    const plan = planHerd(0, wide);
+    let current = resizeFloor(start, wide, plan.at(30));
+    expect(current.piggies[0].position[0]).toBeGreaterThan(-3);
+    for (let frame = 1; frame <= 20000; frame++) {
+      current = resizeFloor(current, wide, plan.at(30 + frame / 60));
+    }
+    const walked = plan.at(30 + 20000 / 60);
+    const mappedStart = start.piggies[0].position[0] * wide.width / start.floor.width;
+    expectInsideFloor({ ...current, floor: wide });
+    expect(current.piggies[0].position[0]).toBeCloseTo(
+      mappedStart + (walked[0].position[0] - plan.at(30)[0].position[0]),
+      4,
+    );
+    expect(current.piggies[0].position[0]).toBeLessThan(-8);
+  });
+
+  it('budgets scale growth after the Cage Floor collapses and expands again', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    let current = resizeFloor(start, { width: 0, depth: 0 });
+    const tiny = resizeFloor(current, { width: 0.02, depth: 0.02 });
+    expectInsideFloor(tiny);
+    for (const index of [0, 1] as const) {
+      expect(distance(current.piggies[index].position, tiny.piggies[index].position))
+        .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+    }
+    for (let frame = 1; frame <= 400; frame++) {
+      const to = {
+        width: 0.02 + (start.floor.width - 0.02) * frame / 400,
+        depth: 0.02 + (start.floor.depth - 0.02) * frame / 400,
+      };
+      const next = resizeFloor(current, to);
+      expectInsideFloor({ ...next, floor: to });
+      for (const index of [0, 1] as const) {
+        expect(distance(current.piggies[index].position, next.piggies[index].position))
+          .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+      }
+      current = next;
+    }
   });
 
   it('preserves an unfinished remap when planned walking continues', () => {
