@@ -1,16 +1,17 @@
 ---
 import { Image } from 'astro:assets';
 import { z } from 'astro/zod';
-import PlaceHeading from '../PlaceHeading.astro';
+import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
-import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { getSection } from '../../data/sections';
+import { getLabelId } from '../../data/places';
 import { interestSchema } from '../../content/schemas';
 import interestsData from '../../data/interests.json';
 import { MISSING_PHOTO_TEXT } from '../../data/site';
 import { INTEREST_ICONS, FALLBACK_INTEREST_ICON } from '../../data/interest-icons';
 
-const place = getPlace('interests');
-const ariaLabelledBy = getAriaLabelledBy('interests');
+const section = getSection('interests');
+const ariaLabelledBy = `${section.headingId} ${getLabelId('interests')}`;
 
 // Same file and schema as the interests collection; parsing here keeps file order and fails the build on a malformed entry.
 const interests = z.array(interestSchema).parse(interestsData);
@@ -21,8 +22,8 @@ const photos = import.meta.glob<{ default: ImageMetadata }>(
 );
 ---
 
-<section id={place.id} aria-labelledby={ariaLabelledBy}>
-  <PlaceHeading id="interests" placeName={place.name} plainLabel={place.plainLabel} />
+<section id={section.id} aria-labelledby={ariaLabelledBy}>
+  <SectionHeading id="interests" />
   <PropSlot section="interests" />
   <ul class="interests">
     {

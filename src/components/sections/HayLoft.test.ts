@@ -37,6 +37,13 @@ describe('The Hay Loft', () => {
     expect(html).toMatch(/<h2 id="projects-heading">The Hay Loft<\/h2>\s*<p id="projects-label">Projects<\/p>/);
   });
 
+  it('puts its id and heading group from the Section list, with one slot right after the heading group', async () => {
+    const html = plain(await container.renderToString(HayLoft));
+    expect(html).toMatch(/<section id="projects" aria-labelledby="projects-heading projects-label">/);
+    expect(html).toMatch(/<\/hgroup>\s*<div[^>]*data-prop-slot="projects"[^>]*><\/div>/);
+    expect(html.match(/data-prop-slot=/g)).toHaveLength(1);
+  });
+
   it('shows seven Project cards in order, each with an h3 name', () => {
     expect(cards).toHaveLength(7);
     cards.forEach((card, i) => {

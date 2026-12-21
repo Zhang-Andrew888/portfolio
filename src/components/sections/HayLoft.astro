@@ -1,17 +1,18 @@
 ---
 import { getCollection } from 'astro:content';
-import PlaceHeading from '../PlaceHeading.astro';
+import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
-import { getPlace, getAriaLabelledBy } from '../../data/places';
+import { getSection } from '../../data/sections';
+import { getLabelId } from '../../data/places';
 
-const place = getPlace('projects');
-const ariaLabelledBy = getAriaLabelledBy('projects');
+const section = getSection('projects');
+const ariaLabelledBy = `${section.headingId} ${getLabelId('projects')}`;
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<section id={place.id} aria-labelledby={ariaLabelledBy}>
-  <PlaceHeading id="projects" placeName={place.name} plainLabel={place.plainLabel} />
+<section id={section.id} aria-labelledby={ariaLabelledBy}>
+  <SectionHeading id="projects" />
   <PropSlot section="projects" />
   <ol class="project-grid">
     {

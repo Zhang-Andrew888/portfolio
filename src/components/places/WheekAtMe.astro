@@ -1,5 +1,5 @@
 ---
-import PlaceHeading from '../PlaceHeading.astro';
+import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import CageFloor from '../CageFloor.astro';
 import { getPlace, getAriaLabelledBy } from '../../data/places';
@@ -17,7 +17,7 @@ const year = new Date().getFullYear();
 ---
 
 <section id={place.id} aria-labelledby={ariaLabelledBy}>
-  <PlaceHeading id="contact" placeName={place.name} plainLabel={place.plainLabel} />
+  <SectionHeading id="contact" />
   <PropSlot section="contact" />
   <p>{line}</p>
   <p class="resume">
