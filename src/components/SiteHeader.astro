@@ -7,11 +7,12 @@ import {
   RESUME_HREF,
   RESUME_LABEL,
 } from '../data/site';
-import { NAV_PLACES as PLACES } from '../data/site';
+import { SECTIONS, getNavLabel } from '../data/sections';
 
-const navLinks = PLACES.flatMap((place) =>
-  place.plainLabel ? [{ href: `#${place.id}`, label: place.plainLabel }] : [],
-);
+const navLinks = SECTIONS.map((section) => ({
+  href: `#${section.id}`,
+  label: getNavLabel(section.id),
+}));
 ---
 
 <header class="site-header" data-site-header>
@@ -19,12 +20,25 @@ const navLinks = PLACES.flatMap((place) =>
     <button
       type="button"
       class="header-control nav-toggle"
+      aria-label={NAV_MENU_LABEL}
       aria-expanded="false"
       aria-controls="site-nav-list"
       data-nav-toggle
       hidden
     >
-      {NAV_MENU_LABEL}
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
     </button>
     <ul class="nav-list" id="site-nav-list" data-nav-list>
       {
@@ -69,7 +83,8 @@ const navLinks = PLACES.flatMap((place) =>
     const toggle = document.querySelector('[data-nav-toggle]');
     const list = document.querySelector('[data-nav-list]');
     const header = document.querySelector('[data-site-header]');
-    if (!toggle || !list || !header) return;
+    const nav = toggle.closest('nav');
+    if (!toggle || !list || !header || !nav) return;
     // Without this script the list stays in the page flow and the button stays hidden.
     header.dataset.navEnhanced = '';
     toggle.hidden = false;
@@ -90,7 +105,7 @@ const navLinks = PLACES.flatMap((place) =>
       toggle.focus();
     });
     document.addEventListener('click', function (event) {
-      if (!list.hidden && !header.contains(event.target)) setOpen(false);
+      if (!list.hidden && !nav.contains(event.target)) setOpen(false);
     });
   })();
 </script>
@@ -136,14 +151,21 @@ const navLinks = PLACES.flatMap((place) =>
     color: var(--color-on-accent);
   }
 
+  .nav-toggle {
+    min-width: 2.75rem;
+    padding-inline: var(--space-2);
+  }
+
   .nav-toggle[hidden] {
     display: none;
   }
 
-  /* Default (no script): the list is plain, in-flow content and never covers the page. */
+  /* Default (no script): the list is a wrapping inline row and never covers the page. */
   .nav-list {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -171,6 +193,7 @@ const navLinks = PLACES.flatMap((place) =>
       inset-inline: var(--space-4);
       inset-block-start: 100%;
       z-index: 50;
+      flex-direction: column;
       padding: var(--space-2);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-2);
