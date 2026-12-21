@@ -18,6 +18,19 @@ const { section } = Astro.props;
     margin-inline: auto;
   }
 
+  @media (min-width: 64rem) {
+    .prop-slot {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: start;
+      inline-size: 20rem;
+      block-size: 20rem;
+      position: sticky;
+      top: calc(50vh - 10rem);
+      margin: 0;
+    }
+  }
+
   :global(html[data-stage='off']) .prop-slot,
   :global(html[data-plain='true']) .prop-slot {
     block-size: 0;

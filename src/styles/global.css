@@ -16,7 +16,6 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  overflow-x: hidden;
   background: var(--color-background);
   color: var(--color-text);
   font-size: var(--font-size-1);
@@ -38,12 +37,8 @@ main {
   position: relative;
 }
 
-/* On desktop each Place keeps to a content column and leaves its inline end free for a Piggie. */
-main > section {
-  padding-inline-end: var(--herd-gutter);
-}
-
 main > section > * {
+  min-inline-size: 0;
   position: relative;
   z-index: var(--z-content);
 }
@@ -162,5 +157,42 @@ img {
 
   h1 {
     font-size: var(--font-size-6);
+  }
+}
+
+@media (min-width: 64rem) {
+  main > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-6);
+    align-content: start;
+  }
+
+  main > section > * {
+    grid-column: 1;
+  }
+
+  #home {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+
+  #contact {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  /* Keep the Cage Floor below both columns, not beside the contact links. */
+  #contact > [data-prop-slot] {
+    grid-row-end: 4;
+  }
+
+  #contact > [data-cage-floor],
+  #contact > footer {
+    grid-column: 1 / -1;
+  }
+
+  html[data-stage='off'] main > section,
+  html[data-plain='true'] main > section {
+    display: block;
   }
 }
