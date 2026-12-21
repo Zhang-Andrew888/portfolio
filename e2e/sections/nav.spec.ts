@@ -83,6 +83,18 @@ test.describe('phone hamburger menu', () => {
     await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeHidden();
     expect(errors).toEqual([]);
   });
+
+  test('closes when a Visitor taps a header action while the menu is open', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await gotoHome(page);
+    const { nav, menu } = await openMenu(page);
+    const plain = page.getByRole('button', { name: 'Skip the hay', exact: true });
+    await plain.click();
+    await expect(plain).toHaveAttribute('aria-pressed', 'true');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeHidden();
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe('desktop nav', () => {

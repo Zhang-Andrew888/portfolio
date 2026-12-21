@@ -83,7 +83,8 @@ const navLinks = SECTIONS.map((section) => ({
     const toggle = document.querySelector('[data-nav-toggle]');
     const list = document.querySelector('[data-nav-list]');
     const header = document.querySelector('[data-site-header]');
-    if (!toggle || !list || !header) return;
+    const nav = toggle.closest('nav');
+    if (!toggle || !list || !header || !nav) return;
     // Without this script the list stays in the page flow and the button stays hidden.
     header.dataset.navEnhanced = '';
     toggle.hidden = false;
@@ -104,7 +105,7 @@ const navLinks = SECTIONS.map((section) => ({
       toggle.focus();
     });
     document.addEventListener('click', function (event) {
-      if (!list.hidden && !header.contains(event.target)) setOpen(false);
+      if (!list.hidden && !nav.contains(event.target)) setOpen(false);
     });
   })();
 </script>
