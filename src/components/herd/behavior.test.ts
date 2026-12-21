@@ -339,10 +339,67 @@ describe('resizeFloor', () => {
     expectInsideFloor(restored);
 
     let expanded = resizeFloor(start, sizeAt(1920));
-    for (let frame = 0; frame < 8; frame++) expanded = resizeFloor(expanded, sizeAt(1920));
+    for (let frame = 0; frame < 20000; frame++) expanded = resizeFloor(expanded, sizeAt(1920));
     expect(expanded.scale).toBeCloseTo(planHerd(0, sizeAt(1920)).scale);
     expectInsideFloor(expanded);
   });
+
+  it('keeps Piggie growth within one walking frame when the Cage Floor expands', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const expanded = resizeFloor(start, sizeAt(1920));
+    expectInsideFloor(expanded);
+    for (const index of [0, 1] as const) {
+      expect(distance(start.piggies[index].position, expanded.piggies[index].position))
+        .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+    }
+  });
+
+  it('preserves an unfinished remap when the Cage Floor changes again', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const wide = sizeAt(1920);
+    const next = sizeAt(1919.9);
+    let current = resizeFloor(start, wide);
+    current = resizeFloor(current, next);
+    for (let frame = 0; frame < 20000; frame++) current = resizeFloor(current, next);
+    expectInsideFloor({ ...current, floor: next });
+    expect(current.piggies[0].position[0]).toBeCloseTo(
+      start.piggies[0].position[0] * next.width / start.floor.width,
+      5,
+    );
+  });
+
+  it('preserves an unfinished remap when planned walking continues', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const wide = sizeAt(1920);
+    const plan = planHerd(0, wide);
+    let current = resizeFloor(start, wide);
+    current = resizeFloor(current, wide, plan.at(30));
+    for (let frame = 1; frame <= 20000; frame++) {
+      current = resizeFloor(current, wide, plan.at(30 + frame / 60));
+    }
+    const walked = plan.at(30 + 20000 / 60);
+    const mappedStart = start.piggies[0].position[0] * wide.width / start.floor.width;
+    expectInsideFloor({ ...current, floor: wide });
+    expect(current.piggies[0].position[0]).toBeCloseTo(
+      mappedStart + (walked[0].position[0] - plan.at(30)[0].position[0]),
+      4,
+    );
+  });
+
+  it.each([30, 60, 120])(
+    'uses the elapsed frame time as the resize walking budget at %i Hz',
+    (hz) => {
+      const frameSeconds = 1 / hz;
+      const step = WALK_SPEED * frameSeconds;
+      const from = snapshot(42, sizeAt(1280), 30);
+      const current = resizeFloor(from, sizeAt(1920), undefined, frameSeconds);
+      expectInsideFloor(current);
+      for (const index of [0, 1] as const) {
+        const jump = distance(from.piggies[index].position, current.piggies[index].position);
+        expect(jump).toBeCloseTo(step, 10);
+      }
+    },
+  );
 
   it('keeps moving toward the mapped positions after a large resize ends', () => {
     const from = snapshot(0, sizeAt(320), 30);
