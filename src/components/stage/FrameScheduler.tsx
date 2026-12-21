@@ -84,7 +84,7 @@ export default function FrameScheduler({ motion, children }: { motion: boolean; 
 
   useEffect(() => {
     if (typeof MutationObserver === 'undefined' || typeof ResizeObserver === 'undefined') return;
-    const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-prop-slot]'));
+    const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-prop-slot], [data-cage-floor]'));
     let boxes = slots.map((slot) => slot.getBoundingClientRect());
     const visible = (box: DOMRect) => box.width > 0 && box.height > 0
       && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
