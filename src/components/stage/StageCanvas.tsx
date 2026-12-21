@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CAGE_PROPS } from '../props/registry';
 import type { SectionId } from '../../data/sections';
 import { watchContextLoss, type StageLifecycle } from './lifecycle';
+import FloorView from './FloorView';
 import PropView from './PropView';
 import FrameScheduler from './FrameScheduler';
 
@@ -43,9 +44,21 @@ function findPropSlots(): PropSlot[] {
   });
 }
 
+interface CageFloorTarget {
+  floor: HTMLElement;
+  section: Element | null;
+}
+
+/** The Cage Floor in Wheek at Me, if the page has one. */
+function findCageFloor(): CageFloorTarget | null {
+  const floor = document.querySelector<HTMLElement>('[data-cage-floor]');
+  return floor ? { floor, section: floor.closest('section') } : null;
+}
+
 /** The one WebGL canvas for the page: transparent, fixed behind the header, and invisible to the pointer and to assistive tech. */
 export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
   const [slots] = useState(findPropSlots);
+  const [cageFloor] = useState(findCageFloor);
   return (
     <div
       aria-hidden="true"
@@ -64,6 +77,9 @@ export default function StageCanvas({ lifecycle, motion }: StageCanvasProps) {
           {slots.map(({ id, slot, section }) => (
             <PropView key={id} id={id} slot={slot} section={section} motion={motion} />
           ))}
+          {cageFloor && (
+            <FloorView floor={cageFloor.floor} section={cageFloor.section} motion={motion} />
+          )}
         </FrameScheduler>
       </Canvas>
     </div>
