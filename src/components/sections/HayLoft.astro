@@ -4,10 +4,9 @@ import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
 import { getSection } from '../../data/sections';
-import { getLabelId } from '../../data/places';
 
 const section = getSection('projects');
-const ariaLabelledBy = `${section.headingId} ${getLabelId('projects')}`;
+const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 

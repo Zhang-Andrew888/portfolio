@@ -4,14 +4,13 @@ import { z } from 'astro/zod';
 import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import { getSection } from '../../data/sections';
-import { getLabelId } from '../../data/places';
 import { interestSchema } from '../../content/schemas';
 import interestsData from '../../data/interests.json';
 import { MISSING_PHOTO_TEXT } from '../../data/site';
 import { INTEREST_ICONS, FALLBACK_INTEREST_ICON } from '../../data/interest-icons';
 
 const section = getSection('interests');
-const ariaLabelledBy = `${section.headingId} ${getLabelId('interests')}`;
+const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
 
 // Same file and schema as the interests collection; parsing here keeps file order and fails the build on a malformed entry.
 const interests = z.array(interestSchema).parse(interestsData);

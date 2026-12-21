@@ -7,7 +7,7 @@ import {
   RESUME_HREF,
   RESUME_LABEL,
 } from '../data/site';
-import { PLACES } from '../data/places';
+import { NAV_PLACES as PLACES } from '../data/site';
 
 const navLinks = PLACES.flatMap((place) =>
   place.plainLabel ? [{ href: `#${place.id}`, label: place.plainLabel }] : [],
