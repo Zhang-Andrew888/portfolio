@@ -68,6 +68,41 @@ function meshTransforms(piggie: Object3D) {
   return transforms;
 }
 
+function meshCenter(part: Mesh) {
+  return new Box3().setFromObject(part, true).getCenter(new Vector3());
+}
+
+/** The nose is the foremost mesh: a Piggie faces +x. */
+function noseHeight(piggie: Object3D) {
+  let nose: Mesh | undefined;
+  let foremost = -Infinity;
+  piggie.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const x = meshCenter(part).x;
+    if (x > foremost) {
+      foremost = x;
+      nose = part;
+    }
+  });
+  return meshCenter(nose!).y;
+}
+
+/** The body is the largest mesh; its centre moves with a walk bob, not with breathing. */
+function bodyHeight(piggie: Object3D) {
+  let body: Mesh | undefined;
+  let largest = 0;
+  piggie.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    const size = new Box3().setFromObject(part, true).getSize(new Vector3());
+    const volume = size.x * size.y * size.z;
+    if (volume > largest) {
+      largest = volume;
+      body = part;
+    }
+  });
+  return meshCenter(body!).y;
+}
+
 describe('Piggie activity rendering', () => {
   it('applies the full position, heading and scale each frame without easing', async () => {
     const position: [number, number, number] = [2, 0.8, -1];
@@ -103,6 +138,25 @@ describe('Piggie activity rendering', () => {
       expect(new Box3().setFromObject(still, true)).toEqual(restBounds);
       expect(meshTransforms(still)).toEqual(restTransforms);
     }
+  });
+
+  it('dips the head while munching, lowering the nose from the rest pose', async () => {
+    const rest = await draw({ animate: false, activity: 'idle' });
+    const restNose = noseHeight(rest);
+    const munching = await draw({ animate: true, activity: 'munch' }, 0.4);
+    expect(noseHeight(munching)).toBeLessThan(restNose);
+  });
+
+  it('bobs the body up and down while walking', async () => {
+    const walking = await draw({ animate: true, activity: 'walk' }, 0);
+    const startHeight = bodyHeight(walking);
+    const heights = [startHeight];
+    for (const seconds of [0.15, 0.3, 0.45]) {
+      store.getState().advance(seconds);
+      walking.updateMatrixWorld(true);
+      heights.push(bodyHeight(walking));
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.02);
   });
 
   it.each<PiggieActivity>(['idle', 'walk', 'munch', 'nap'])(
