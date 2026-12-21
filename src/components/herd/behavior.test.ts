@@ -369,6 +369,29 @@ describe('resizeFloor', () => {
     );
   });
 
+  it('keeps the proportional remap across sequential resizes with planned poses', () => {
+    const startSize = sizeAt(320);
+    const startPlan = planHerd(0, startSize);
+    let current: HerdFrame = {
+      floor: startSize,
+      scale: startPlan.scale,
+      piggies: startPlan.at(ARRIVAL_SECONDS),
+    };
+    const startX = current.piggies[0].position[0];
+    for (let frame = 1; frame <= 16000; frame++) {
+      const to = sizeAt(320 + (1920 - 320) * frame / 16000);
+      current = resizeFloor(current, to, planHerd(0, to).at(ARRIVAL_SECONDS));
+      expectInsideFloor({ ...current, floor: to });
+    }
+    const wide = sizeAt(1920);
+    for (let frame = 0; frame < 20000; frame++) {
+      current = resizeFloor(current, wide, planHerd(0, wide).at(ARRIVAL_SECONDS));
+    }
+    expectInsideFloor({ ...current, floor: wide });
+    expect(current.piggies[0].position[0]).toBeCloseTo(startX * wide.width / startSize.width, 3);
+    expect(current.piggies[0].position[0]).toBeGreaterThan(-12);
+  });
+
   it('keeps the remap when resizing while walking with a plan for the new floor', () => {
     const start = snapshot(0, sizeAt(320), 30);
     const wide = sizeAt(1920);

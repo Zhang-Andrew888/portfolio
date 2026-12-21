@@ -274,6 +274,7 @@ function scaleForStep(
  * `frameSeconds` is the elapsed frame time used for the walking budget; it defaults to 1/60.
  * Positions move proportionally, limited to one walking frame when containment allows it.
  * Unfinished remaps keep and update their targets across later resizes and planned walking.
+ * When the floor changes, planned-pose differences caused by rebuilding the plan are not treated as walking.
  * Scale grows only as far as the current footprints can move within the frame budget.
  * An abrupt shrink may jump farther so both Piggies stay inside the new box. Never throws.
  */
@@ -302,11 +303,19 @@ export function resizeFloor(
     const containedZ = clamp(point.z, box.minZ, box.maxZ);
     const walkDelta = (): Point => {
       if (!planned || !from.intent) return { x: 0, z: 0 };
-      const previous = floorChanged
-        ? mapPoint(piggiePoint(from.intent[index]), from.floor, floor)
-        : piggiePoint(from.intent[index]);
-      const next = piggiePoint(planned[index]);
-      return { x: next.x - previous.x, z: next.z - previous.z };
+      if (!floorChanged) {
+        const previous = piggiePoint(from.intent[index]);
+        const next = piggiePoint(planned[index]);
+        return { x: next.x - previous.x, z: next.z - previous.z };
+      }
+      // A rebuilt plan moves resting spots with the floor; only elapsed walking counts.
+      if (planned[index].activity !== 'walk' || from.intent[index].activity !== 'walk') {
+        return { x: 0, z: 0 };
+      }
+      return {
+        x: Math.cos(planned[index].heading) * step,
+        z: -Math.sin(planned[index].heading) * step,
+      };
     };
     let target: Point;
     if (from.targets) {
