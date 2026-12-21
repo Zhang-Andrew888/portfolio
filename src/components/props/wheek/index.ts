@@ -1,5 +1,5 @@
 import type { CagePropDefinition } from '../../stage/contracts';
 import { DEFAULT_FRAMING } from '../../stage/framing';
-import Placeholder from '../Placeholder';
+import Mailbox from './Mailbox';
 
-export default { id: 'contact', Component: Placeholder, framing: DEFAULT_FRAMING } satisfies CagePropDefinition;
+export default { id: 'contact', Component: Mailbox, framing: DEFAULT_FRAMING } satisfies CagePropDefinition;
