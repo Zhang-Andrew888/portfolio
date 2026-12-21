@@ -71,25 +71,10 @@ describe('Wheek at Me', () => {
     expect(tag).not.toContain('rel=');
   });
 
-  it('offers a downloadable Resume link', () => {
-    const tag = (html.match(/<a\b[^>]*>/g) ?? []).find((t) => t.includes('href="/resume.pdf"'));
-    expect(tag).toBeDefined();
-    expect(tag).toMatch(/\sdownload[\s>=]/);
-    expect(html).toMatch(/<a\b[^>]*href="\/resume\.pdf"[^>]*>Download Resume<\/a>/);
-  });
-
-  it('shows the placeholder note next to the Resume link while it is a stand-in', () => {
-    expect(html).toContain('Placeholder resume');
-  });
-
-  it('hides the placeholder note once the Resume is the real file', async () => {
-    const contact = contactSchema.parse({
-      ...contactData,
-      resume: { ...contactData.resume, isStandIn: false },
-    });
-    const real = await container.renderToString(WheekAtMe, { props: { contact } });
-    expect(real).not.toContain('Placeholder resume');
-    expect(real).toContain('Download Resume');
+  it('has no Resume download', () => {
+    expect(html).not.toContain('Resume');
+    expect(html).not.toContain('resume.pdf');
+    expect(html).not.toContain('Placeholder resume');
   });
 
   it('shows a footer with the current year', () => {
@@ -116,5 +101,19 @@ describe('contact schema', () => {
   it('rejects a link without an accessible name', () => {
     const links = [{ ...contactData.links[0], accessibleName: '' }];
     expect(() => contactSchema.parse({ ...contactData, links })).toThrow();
+  });
+
+  it('rejects a resume field', () => {
+    expect(() =>
+      contactSchema.parse({
+        ...contactData,
+        resume: {
+          label: 'Download Resume',
+          href: '/resume.pdf',
+          isStandIn: true,
+          standInNote: 'Placeholder resume',
+        },
+      }),
+    ).toThrow();
   });
 });

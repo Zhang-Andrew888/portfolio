@@ -4,8 +4,6 @@ import {
   NAV_MENU_LABEL,
   PLAIN_STORAGE_KEY,
   PLAIN_TOGGLE_LABEL,
-  RESUME_HREF,
-  RESUME_LABEL,
 } from '../data/site';
 import { SECTIONS, getNavLabel } from '../data/sections';
 
@@ -51,7 +49,6 @@ const navLinks = SECTIONS.map((section) => ({
     </ul>
   </nav>
   <div class="header-actions">
-    <a class="header-control" href={RESUME_HREF} type="application/pdf">{RESUME_LABEL}</a>
     <button type="button" class="header-control" aria-pressed="false" data-plain-toggle>
       {PLAIN_TOGGLE_LABEL}
     </button>

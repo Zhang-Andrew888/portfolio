@@ -13,7 +13,7 @@ interface Props {
 
 const section = getSection('contact');
 const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
-const { line, links, resume } = Astro.props.contact ?? contactSchema.parse(contactData);
+const { line, links } = Astro.props.contact ?? contactSchema.parse(contactData);
 const year = new Date().getFullYear();
 ---
 
@@ -21,10 +21,6 @@ const year = new Date().getFullYear();
   <SectionHeading id="contact" />
   <PropSlot section="contact" />
   <p>{line}</p>
-  <p class="resume">
-    <a class="resume-link" href={resume.href} download>{resume.label}</a>
-    {resume.isStandIn && <span class="resume-note">{resume.standInNote}</span>}
-  </p>
   <ul class="contact-links">
     {links.map((link) => {
       const external = link.href.startsWith('https://');
@@ -50,37 +46,6 @@ const year = new Date().getFullYear();
 </section>
 
 <style>
-  .resume {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3) var(--space-4);
-  }
-
-  .resume-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius-pill);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-family: var(--font-heading);
-    font-size: var(--font-size-2);
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: var(--shadow-1);
-  }
-
-  .resume-link:hover {
-    box-shadow: var(--shadow-2);
-  }
-
-  .resume-note {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-0);
-  }
-
   .contact-links {
     display: flex;
     flex-wrap: wrap;
