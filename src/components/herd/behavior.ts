@@ -1,0 +1,132 @@
+import type { CageFloorSize } from '../stage/contracts';
+import { createRandom } from './random';
+
+/** Ground-plane radius enclosing a Piggie at scale 1, including its nose. */
+export const PIGGIE_FOOTPRINT_RADIUS = 1.4;
+export const HERD_EDGE_MARGIN = 0.1;
+/** World units per second, independent of the floor size or chosen destination. */
+export const WALK_SPEED = 0.18;
+
+export type PiggieActivity = 'walk' | 'munch' | 'nap' | 'idle';
+
+export interface PiggieBehavior {
+  position: readonly [x: number, y: number, z: number];
+  /** Rotation around +y in radians: 0 faces +x, as on a Piggie. */
+  heading: number;
+  activity: PiggieActivity;
+}
+
+export interface HerdPlan {
+  /** Apply to both Piggies so their entire footprints fit, even on narrow floors. */
+  readonly scale: number;
+  at(seconds: number): readonly [PiggieBehavior, PiggieBehavior];
+}
+
+interface Point {
+  x: number;
+  z: number;
+}
+
+interface Segment {
+  start: number;
+  end: number;
+  from: Point;
+  to: Point;
+  heading: number;
+  activity: PiggieActivity;
+}
+
+const PAUSE_ACTIVITIES = ['munch', 'nap', 'idle'] as const;
+const MIN_TRAVEL_SPACE = 0.2;
+
+function planPiggie(seed: number, minX: number, maxX: number, maxZ: number) {
+  const random = createRandom(seed);
+  const choices: Exclude<PiggieActivity, 'walk'>[] = [];
+  const nextActivity = () => {
+    if (choices.length === 0) choices.push(...PAUSE_ACTIVITIES);
+    return choices.splice(Math.floor(random() * choices.length), 1)[0];
+  };
+  const spot = (): Point => ({
+    x: minX + random() * (maxX - minX),
+    z: (2 * random() - 1) * maxZ,
+  });
+  const pause = (start: number, at: Point, heading: number): Segment => ({
+    start,
+    end: start + 3 + random() * 5,
+    from: at,
+    to: at,
+    heading,
+    activity: nextActivity(),
+  });
+  const segments = [pause(0, spot(), random() * 2 * Math.PI)];
+
+  return (seconds: number): PiggieBehavior => {
+    // Extend only as needed; binary search also permits out-of-order sampling.
+    while (segments[segments.length - 1].end <= seconds) {
+      const previous = segments[segments.length - 1];
+      const from = previous.to;
+      let to = spot();
+      if (Math.hypot(to.x - from.x, to.z - from.z) < WALK_SPEED / 2) {
+        to = {
+          x: from.x < (minX + maxX) / 2 ? maxX : minX,
+          z: from.z < 0 ? maxZ : -maxZ,
+        };
+      }
+      const duration = Math.hypot(to.x - from.x, to.z - from.z) / WALK_SPEED;
+      const heading = Math.atan2(from.z - to.z, to.x - from.x);
+      const end = previous.end + duration;
+      segments.push(
+        { start: previous.end, end, from, to, heading, activity: 'walk' },
+        pause(end, to, heading),
+      );
+    }
+
+    let low = 0;
+    let high = segments.length - 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (segments[middle].end <= seconds) low = middle + 1;
+      else high = middle;
+    }
+    const segment = segments[low];
+    const progress = (seconds - segment.start) / (segment.end - segment.start);
+    return {
+      position: [
+        segment.from.x + (segment.to.x - segment.from.x) * progress,
+        0,
+        segment.from.z + (segment.to.z - segment.from.z) * progress,
+      ],
+      heading: segment.heading,
+      activity: segment.activity,
+    };
+  };
+}
+
+/**
+ * Plan two independent Piggies on C3's centered Cage Floor.
+ * A diameter-wide middle buffer and an edge margin enclose their scaled footprints.
+ * Sampling is repeatable regardless of call order; negative time holds the initial pose.
+ * Floors must leave travel space after the margins; non-finite time is rejected.
+ */
+export function planHerd(seed: number, floor: CageFloorSize): HerdPlan {
+  const radius = Math.min(
+    PIGGIE_FOOTPRINT_RADIUS,
+    (floor.width - 2 * HERD_EDGE_MARGIN - 2 * MIN_TRAVEL_SPACE) / 6,
+    (floor.depth - 2 * HERD_EDGE_MARGIN - MIN_TRAVEL_SPACE) / 2,
+  );
+  if (!Number.isFinite(floor.width) || !Number.isFinite(floor.depth) || radius <= 0) {
+    throw new RangeError('The Cage Floor must have finite space for both Piggies and its margins.');
+  }
+  const maxX = floor.width / 2 - HERD_EDGE_MARGIN - radius;
+  const maxZ = floor.depth / 2 - HERD_EDGE_MARGIN - radius;
+  const left = planPiggie(seed, -maxX, -2 * radius, maxZ);
+  const right = planPiggie(seed ^ 0x9e3779b9, 2 * radius, maxX, maxZ);
+  return {
+    scale: radius / PIGGIE_FOOTPRINT_RADIUS,
+    at(seconds) {
+      if (!Number.isFinite(seconds)) throw new RangeError('Herd time must be finite.');
+      const time = Math.max(0, seconds);
+      return [left(time), right(time)];
+    },
+  };
+}
