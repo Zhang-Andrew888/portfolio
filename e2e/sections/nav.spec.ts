@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectConsoleErrors, expectNoSideScroll, gotoHome } from '../fixtures';
+import { boxOf, collectConsoleErrors, expectNoSideScroll, gotoHome } from '../fixtures';
 
 const NAV_LINKS = ['Home', 'Projects', 'Interests', 'Contact'] as const;
 const SECTION_HEADINGS = [
@@ -125,6 +125,12 @@ test.describe('nav without JavaScript', () => {
     await expect(nav.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
     for (const name of NAV_LINKS) {
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+    }
+    if (isPhone(page)) {
+      const home = await boxOf(nav.getByRole('link', { name: 'Home', exact: true }));
+      const projects = await boxOf(nav.getByRole('link', { name: 'Projects', exact: true }));
+      expect(projects.x).toBeGreaterThan(home.x + home.width - 1);
+      expect(Math.abs(projects.y - home.y)).toBeLessThan(home.height);
     }
     for (const section of SECTION_HEADINGS) {
       await expect(page.locator(`#${section.id}`).getByRole('heading', { name: section.name, exact: true })).toBeVisible();
