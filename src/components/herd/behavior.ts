@@ -30,6 +30,13 @@ export interface HerdFrame {
   floor: CageFloorSize;
   scale: number;
   piggies: readonly [PiggieBehavior, PiggieBehavior];
+  /** Fitted scale for this Cage Floor, restored when the floor grows again. */
+  fitScale?: number;
+  /** Proportional targets still being approached after a resize. */
+  targets?: readonly [
+    readonly [x: number, y: number, z: number],
+    readonly [x: number, y: number, z: number],
+  ];
 }
 
 interface Point {
@@ -76,7 +83,19 @@ function planPiggie(seed: number, minX: number, maxX: number, maxZ: number, edge
     heading,
     activity: nextActivity(),
   });
-  const resting = spot();
+  const restingSpot = spot();
+  const maxTravel = WALK_SPEED * ARRIVAL_SECONDS;
+  const innerX = edgeX < 0 ? maxX : minX;
+  const room = Math.abs(innerX - edgeX);
+  const travelCap = Math.min(maxTravel, room);
+  const rawTravel = Math.abs(restingSpot.x - edgeX);
+  const travel = travelCap === 0
+    ? 0
+    : Math.min(travelCap, Math.max(rawTravel, Math.min(travelCap, 1e-6)));
+  const resting = {
+    x: edgeX + (edgeX < 0 ? travel : -travel),
+    z: restingSpot.z,
+  };
   const arrivalHeading = edgeX < resting.x ? 0 : Math.PI;
   const segments: Segment[] = [
     {
@@ -136,7 +155,7 @@ function planPiggie(seed: number, minX: number, maxX: number, maxZ: number, edge
  * Plan two independent Piggies on C3's centered Cage Floor.
  * A diameter-wide middle buffer and an edge margin enclose their scaled footprints.
  * Sampling is repeatable regardless of call order; negative time holds the initial pose.
- * The first 1.5 seconds arrive from opposite edges; later walks use WALK_SPEED.
+ * The first 1.5 seconds arrive from opposite edges at no more than WALK_SPEED; later walks use WALK_SPEED.
  * Floors must leave travel space after the margins; non-finite time is rejected.
  */
 export function planHerd(seed: number, floor: CageFloorSize): HerdPlan {
@@ -167,36 +186,61 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function fittedRadius(floor: CageFloorSize, previousScale: number): number {
-  const previous = Math.max(0, previousScale * PIGGIE_FOOTPRINT_RADIUS);
+function fittedScale(floor: CageFloorSize): number {
+  if (!Number.isFinite(floor.width) || !Number.isFinite(floor.depth) || floor.width <= 0 || floor.depth <= 0) {
+    return 0;
+  }
   const planned = floorRadius(floor);
-  if (Number.isFinite(planned) && planned > 0) return Math.min(previous, planned);
-  return Math.min(
-    previous,
+  if (Number.isFinite(planned) && planned > 0) return planned / PIGGIE_FOOTPRINT_RADIUS;
+  const radius = Math.min(
+    PIGGIE_FOOTPRINT_RADIUS,
     Math.max(0, floor.width / 4),
     Math.max(0, floor.depth / 2),
   );
+  return radius / PIGGIE_FOOTPRINT_RADIUS;
+}
+
+function mappedTarget(
+  piggie: PiggieBehavior,
+  fromFloor: CageFloorSize,
+  toFloor: CageFloorSize,
+): Point {
+  const x = Number.isFinite(piggie.position[0]) ? piggie.position[0] : 0;
+  const z = Number.isFinite(piggie.position[2]) ? piggie.position[2] : 0;
+  const scaleX = fromFloor.width > 0 ? toFloor.width / fromFloor.width : 0;
+  const scaleZ = fromFloor.depth > 0 ? toFloor.depth / fromFloor.depth : 0;
+  return { x: x * scaleX, z: z * scaleZ };
 }
 
 /**
  * Maps a Herd snapshot toward the new Cage Floor.
+ * `from` is the previous displayed frame. Pass this frame's planned poses to budget walking and resizing together.
  * Positions move proportionally, limited to one 60 Hz walking frame when containment allows it.
+ * Unfinished remaps keep their targets until later frames reach them. Scale follows the current floor.
  * An abrupt shrink may jump farther so both Piggies stay inside the new box. Never throws.
  */
-export function resizeFloor(from: HerdFrame, to: CageFloorSize): HerdFrame {
+export function resizeFloor(
+  from: HerdFrame,
+  to: CageFloorSize,
+  planned?: readonly [PiggieBehavior, PiggieBehavior],
+): HerdFrame {
   const floor = {
     width: finiteDimension(to.width, from.floor.width),
     depth: finiteDimension(to.depth, from.floor.depth),
   };
-  const radius = fittedRadius(floor, from.scale);
+  const scale = fittedScale(floor);
+  const radius = scale * PIGGIE_FOOTPRINT_RADIUS;
   const halfWidth = floor.width / 2;
   const halfDepth = floor.depth / 2;
   const step = WALK_SPEED * WALK_FRAME_SECONDS;
-  const scaleX = from.floor.width > 0 ? floor.width / from.floor.width : 0;
-  const scaleZ = from.floor.depth > 0 ? floor.depth / from.floor.depth : 0;
+  const floorChanged = floor.width !== from.floor.width || floor.depth !== from.floor.depth;
+  const source = planned ?? from.piggies;
 
-  const remap = (piggie: PiggieBehavior, side: -1 | 1): PiggieBehavior => {
-    const [rawX, , rawZ] = piggie.position;
+  const remap = (index: 0 | 1, side: -1 | 1) => {
+    const displayed = from.piggies[index];
+    const pose = planned?.[index] ?? displayed;
+    const rawX = displayed.position[0];
+    const rawZ = displayed.position[2];
     const x = Number.isFinite(rawX) ? rawX : 0;
     const z = Number.isFinite(rawZ) ? rawZ : 0;
     const minX = side < 0 ? -(halfWidth - radius) : radius;
@@ -205,23 +249,47 @@ export function resizeFloor(from: HerdFrame, to: CageFloorSize): HerdFrame {
     const maxZ = halfDepth - radius;
     const containedX = clamp(x, minX, maxX);
     const containedZ = clamp(z, minZ, maxZ);
-    const targetX = clamp(x * scaleX, minX, maxX);
-    const targetZ = clamp(z * scaleZ, minZ, maxZ);
+    let target: Point;
+    if (!floorChanged && !planned && from.targets) {
+      target = { x: from.targets[index][0], z: from.targets[index][2] };
+    } else if (!floorChanged) {
+      const plannedX = source[index].position[0];
+      const plannedZ = source[index].position[2];
+      target = {
+        x: Number.isFinite(plannedX) ? plannedX : 0,
+        z: Number.isFinite(plannedZ) ? plannedZ : 0,
+      };
+    } else {
+      target = mappedTarget(source[index], from.floor, floor);
+    }
+    const targetX = clamp(target.x, minX, maxX);
+    const targetZ = clamp(target.z, minZ, maxZ);
     const containDistance = Math.hypot(containedX - x, containedZ - z);
     const remaining = Math.max(0, step - containDistance);
     const dx = targetX - containedX;
     const dz = targetZ - containedZ;
     const distance = Math.hypot(dx, dz);
     const progress = distance === 0 ? 0 : Math.min(1, remaining / distance);
+    const nextX = containedX + dx * progress;
+    const nextZ = containedZ + dz * progress;
     return {
-      ...piggie,
-      position: [containedX + dx * progress, 0, containedZ + dz * progress],
+      piggie: {
+        ...pose,
+        position: [nextX, 0, nextZ] as const,
+      },
+      target: [targetX, 0, targetZ] as const,
+      reached: Math.hypot(targetX - nextX, targetZ - nextZ) <= 1e-12,
     };
   };
 
+  const left = remap(0, -1);
+  const right = remap(1, 1);
+  const pending = !left.reached || !right.reached;
   return {
     floor,
-    scale: radius / PIGGIE_FOOTPRINT_RADIUS,
-    piggies: [remap(from.piggies[0], -1), remap(from.piggies[1], 1)],
+    scale,
+    fitScale: scale,
+    piggies: [left.piggie, right.piggie],
+    ...(pending ? { targets: [left.target, right.target] as const } : {}),
   };
 }

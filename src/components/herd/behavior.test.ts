@@ -91,6 +91,7 @@ describe('planHerd', () => {
           } else {
             expect(current.position[0]).toBeLessThanOrEqual(previous.position[0] + 1e-12);
           }
+          expect(distance(previous.position, current.position)).toBeLessThanOrEqual(WALK_STEP + 1e-10);
           previous = current;
         }
       }
@@ -303,6 +304,77 @@ describe('resizeFloor', () => {
         expect(distance(from.piggies[index].position, current.piggies[index].position))
           .toBeLessThanOrEqual(WALK_STEP + 1e-10);
       }
+    }
+  });
+
+  it('budgets walking and a resize together against the previous displayed frame', () => {
+    const size = sizeAt(1280);
+    const plan = planHerd(0, size);
+    const previous: HerdFrame = { floor: size, scale: plan.scale, piggies: plan.at(21.05) };
+    const walked = plan.at(21.05 + FRAME_SECONDS);
+    expect(walked[1].activity).toBe('walk');
+    const to = sizeAt(1281);
+    const current = resizeFloor(previous, to, walked);
+    expectInsideFloor({ ...current, floor: to });
+    for (const index of [0, 1] as const) {
+      const mappedWalked = [
+        walked[index].position[0] * to.width / size.width,
+        0,
+        walked[index].position[2] * to.depth / size.depth,
+      ] as const;
+      expect(distance(previous.piggies[index].position, current.piggies[index].position))
+        .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+      expect(distance(current.piggies[index].position, mappedWalked)).toBeLessThanOrEqual(
+        Math.max(0, distance(previous.piggies[index].position, mappedWalked) - WALK_STEP) + 1e-10,
+      );
+    }
+  });
+
+  it('restores Piggie scale after the Cage Floor shrinks and grows again', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const collapsed = resizeFloor(start, { width: 0, depth: 0 });
+    expect(collapsed.scale).toBe(0);
+    const restored = resizeFloor(collapsed, sizeAt(320));
+    expect(restored.scale).toBeCloseTo(start.scale);
+    expectInsideFloor(restored);
+
+    let expanded = resizeFloor(start, sizeAt(1920));
+    for (let frame = 0; frame < 8; frame++) expanded = resizeFloor(expanded, sizeAt(1920));
+    expect(expanded.scale).toBeCloseTo(planHerd(0, sizeAt(1920)).scale);
+    expectInsideFloor(expanded);
+  });
+
+  it('keeps moving toward the mapped positions after a large resize ends', () => {
+    const from = snapshot(0, sizeAt(320), 30);
+    const to = sizeAt(1920);
+    const radius = planHerd(0, to).scale * PIGGIE_FOOTPRINT_RADIUS;
+    const mapped = from.piggies.map((piggie, index) => {
+      const rawX = piggie.position[0] * to.width / from.floor.width;
+      const rawZ = piggie.position[2] * to.depth / from.floor.depth;
+      const minX = index === 0 ? -(to.width / 2 - radius) : radius;
+      const maxX = index === 0 ? -radius : to.width / 2 - radius;
+      const minZ = -(to.depth / 2 - radius);
+      const maxZ = to.depth / 2 - radius;
+      return [
+        Math.max(minX, Math.min(maxX, rawX)),
+        0,
+        Math.max(minZ, Math.min(maxZ, rawZ)),
+      ] as const;
+    });
+    let current = resizeFloor(from, to);
+    expect(distance(current.piggies[0].position, mapped[0])).toBeGreaterThan(WALK_STEP);
+    for (let frame = 0; frame < 20000; frame++) {
+      const next = resizeFloor(current, to);
+      expectInsideFloor({ ...next, floor: to });
+      for (const index of [0, 1] as const) {
+        expect(distance(current.piggies[index].position, next.piggies[index].position))
+          .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+      }
+      current = next;
+    }
+    for (const index of [0, 1] as const) {
+      expect(current.piggies[index].position[0]).toBeCloseTo(mapped[index][0], 6);
+      expect(current.piggies[index].position[2]).toBeCloseTo(mapped[index][2], 6);
     }
   });
 
