@@ -1,13 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import type { CageFloorSize } from '../stage/contracts';
-import { planHerd, PIGGIE_FOOTPRINT_RADIUS, HERD_EDGE_MARGIN, WALK_SPEED } from './behavior';
+import {
+  planHerd,
+  resizeFloor,
+  PIGGIE_FOOTPRINT_RADIUS,
+  HERD_EDGE_MARGIN,
+  WALK_SPEED,
+  ARRIVAL_SECONDS,
+} from './behavior';
+import type { HerdFrame } from './behavior';
 
 const floor: CageFloorSize = { width: 12, depth: 2.5 };
+const FRAME_SECONDS = 1 / 60;
+const WALK_STEP = WALK_SPEED * FRAME_SECONDS;
+
+function sizeAt(widthPx: number): CageFloorSize {
+  return { width: widthPx / 224 * 4 * 0.9, depth: 2.5 };
+}
+
+function snapshot(seed: number, size: CageFloorSize, seconds: number): HerdFrame {
+  const plan = planHerd(seed, size);
+  return { floor: size, scale: plan.scale, piggies: plan.at(seconds) };
+}
+
+function distance(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): number {
+  return Math.hypot(a[0] - b[0], a[2] - b[2]);
+}
+
+function expectInsideFloor(frame: HerdFrame) {
+  const radius = frame.scale * PIGGIE_FOOTPRINT_RADIUS;
+  expect(Number.isFinite(frame.scale)).toBe(true);
+  expect(frame.scale).toBeGreaterThanOrEqual(0);
+  for (const piggie of frame.piggies) {
+    expect(piggie.position.every(Number.isFinite)).toBe(true);
+    expect(Math.abs(piggie.position[0]) + radius).toBeLessThanOrEqual(frame.floor.width / 2 + 1e-10);
+    expect(Math.abs(piggie.position[2]) + radius).toBeLessThanOrEqual(frame.floor.depth / 2 + 1e-10);
+  }
+}
 
 describe('planHerd', () => {
-  it('returns exactly two Piggies with positions, headings and quiet initial activities', () => {
+  it('returns exactly two Piggies with positions, headings and quiet activities after arrival', () => {
     const plan = planHerd(42, floor);
-    const piggies = plan.at(0);
+    const piggies = plan.at(ARRIVAL_SECONDS);
     expect(piggies).toHaveLength(2);
     expect(plan.scale).toBeGreaterThan(0);
     expect(plan.scale).toBeLessThanOrEqual(1);
@@ -19,6 +56,48 @@ describe('planHerd', () => {
       expect(['munch', 'nap', 'idle']).toContain(piggie.activity);
     }
   });
+
+  it.each([320, 375, 1280, 1920])(
+    'arrives from opposite Cage Floor edges to resting spots within 2 seconds at %ipx',
+    (width) => {
+      const size = sizeAt(width);
+      const plan = planHerd(42, size);
+      const radius = plan.scale * PIGGIE_FOOTPRINT_RADIUS;
+      const start = plan.at(0);
+      const resting = plan.at(ARRIVAL_SECONDS);
+      expect(ARRIVAL_SECONDS).toBeGreaterThan(0);
+      expect(ARRIVAL_SECONDS).toBeLessThanOrEqual(2);
+      expect(start[0].position[0]).toBeCloseTo(-size.width / 2 + HERD_EDGE_MARGIN + radius);
+      expect(start[1].position[0]).toBeCloseTo(size.width / 2 - HERD_EDGE_MARGIN - radius);
+      expect(start[0].activity).toBe('walk');
+      expect(start[1].activity).toBe('walk');
+      expect(start[0].position[0]).toBeLessThan(resting[0].position[0]);
+      expect(start[1].position[0]).toBeGreaterThan(resting[1].position[0]);
+      for (const index of [0, 1] as const) {
+        expect(resting[index].activity).not.toBe('walk');
+        expect(plan.at(2)[index].position).toEqual(resting[index].position);
+        expect(distance(plan.at(ARRIVAL_SECONDS - 1e-8)[index].position, resting[index].position))
+          .toBeLessThan(1e-6);
+        let previous = start[index];
+        for (let frame = 1; frame <= Math.ceil(ARRIVAL_SECONDS / FRAME_SECONDS); frame++) {
+          const current = plan.at(Math.min(ARRIVAL_SECONDS, frame * FRAME_SECONDS))[index];
+          expect(current.position[2]).toBeCloseTo(resting[index].position[2]);
+          expect(Math.abs(current.position[0]) + radius + HERD_EDGE_MARGIN)
+            .toBeLessThanOrEqual(size.width / 2 + 1e-10);
+          expect(Math.abs(current.position[2]) + radius + HERD_EDGE_MARGIN)
+            .toBeLessThanOrEqual(size.depth / 2 + 1e-10);
+          if (index === 0) {
+            expect(current.position[0]).toBeGreaterThanOrEqual(previous.position[0] - 1e-12);
+          } else {
+            expect(current.position[0]).toBeLessThanOrEqual(previous.position[0] + 1e-12);
+          }
+          previous = current;
+        }
+      }
+      expect(plan.at(0)[0].position[0] + radius).toBeLessThanOrEqual(-radius);
+      expect(plan.at(0)[1].position[0] - radius).toBeGreaterThanOrEqual(radius);
+    },
+  );
 
   it('repeats results independently of sampling order and earlier returned values', () => {
     const first = planHerd(42, floor);
@@ -79,8 +158,8 @@ describe('planHerd', () => {
       for (let seed = 0; seed < 50; seed++) {
         const plan = planHerd(seed, size);
         const radius = plan.scale * PIGGIE_FOOTPRINT_RADIUS;
-        let previous = plan.at(0);
-        const pauseStarted = [0, 0];
+        let previous = plan.at(ARRIVAL_SECONDS);
+        const pauseStarted = [ARRIVAL_SECONDS, ARRIVAL_SECONDS];
         const activities = [new Set([previous[0].activity]), new Set([previous[1].activity])];
         let minClearance = Infinity;
         let maxStep = 0;
@@ -93,7 +172,7 @@ describe('planHerd', () => {
         let completedPauses = 0;
 
         for (let frame = 1; frame <= 600 * 60; frame++) {
-          const seconds = frame / 60;
+          const seconds = ARRIVAL_SECONDS + frame / 60;
           const current = plan.at(seconds);
           if (current[0].activity === current[1].activity) matchingActivities++;
           for (const index of [0, 1] as const) {
@@ -152,4 +231,98 @@ describe('planHerd', () => {
     },
     30000,
   );
+});
+
+describe('resizeFloor', () => {
+  it('maps a tiny resize proportionally and leaves the input snapshot unchanged', () => {
+    const from = snapshot(42, floor, 30);
+    const original = structuredClone(from);
+    const to = { width: floor.width * 1.0001, depth: floor.depth * 1.0001 };
+    const resized = resizeFloor(from, to);
+    expect(from).toEqual(original);
+    expect(resized.floor).toEqual(to);
+    for (const index of [0, 1] as const) {
+      expect(resized.piggies[index].position[0]).toBeCloseTo(
+        from.piggies[index].position[0] * to.width / floor.width,
+        10,
+      );
+      expect(resized.piggies[index].position[2]).toBeCloseTo(
+        from.piggies[index].position[2] * to.depth / floor.depth,
+        10,
+      );
+      expect(resized.piggies[index].heading).toBe(from.piggies[index].heading);
+      expect(resized.piggies[index].activity).toBe(from.piggies[index].activity);
+    }
+    expectInsideFloor(resized);
+    expect(resizeFloor(from, floor).piggies.map((piggie) => piggie.position))
+      .toEqual(from.piggies.map((piggie) => piggie.position));
+  });
+
+  it('keeps a gradual resize within one frame of walking while staying inside the new box', () => {
+    for (let seed = 0; seed < 8; seed++) {
+      for (const direction of [-1, 1] as const) {
+        const startWidth = direction === -1 ? 1920 : 320;
+        let previous = snapshot(seed, sizeAt(startWidth), 30);
+        for (let frame = 1; frame <= 16000; frame++) {
+          const to = sizeAt(startWidth + direction * frame / 10);
+          const current = resizeFloor(previous, to);
+          expectInsideFloor({ ...current, floor: to });
+          for (const index of [0, 1] as const) {
+            expect(distance(previous.piggies[index].position, current.piggies[index].position))
+              .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+          }
+          previous = current;
+        }
+      }
+    }
+  }, 30000);
+
+  it('keeps both Piggies inside after an abrupt shrink, even when that jump exceeds one walking step', () => {
+    let requiredJump = false;
+    for (let seed = 0; seed < 20; seed++) {
+      for (const seconds of [0, 0.75, 30, 90]) {
+        const from = snapshot(seed, sizeAt(1920), seconds);
+        const to = sizeAt(320);
+        const current = resizeFloor(from, to);
+        expectInsideFloor({ ...current, floor: to });
+        for (const index of [0, 1] as const) {
+          const jump = distance(from.piggies[index].position, current.piggies[index].position);
+          if (jump > WALK_STEP + 1e-10) requiredJump = true;
+        }
+      }
+    }
+    expect(requiredJump).toBe(true);
+  });
+
+  it('limits growth and a shrink that still fits to one frame of walking', () => {
+    const from = snapshot(42, sizeAt(1280), 30);
+    for (const to of [sizeAt(1920), { width: from.floor.width * 0.99999, depth: from.floor.depth }]) {
+      const current = resizeFloor(from, to);
+      expectInsideFloor({ ...current, floor: to });
+      for (const index of [0, 1] as const) {
+        expect(distance(from.piggies[index].position, current.piggies[index].position))
+          .toBeLessThanOrEqual(WALK_STEP + 1e-10);
+      }
+    }
+  });
+
+  it('does not throw when the Cage Floor shrinks abruptly or collapses', () => {
+    const from = snapshot(42, floor, 30);
+    for (const to of [
+      sizeAt(320),
+      { width: 4, depth: 0.5 },
+      { width: 0, depth: 0 },
+      { width: 0.1, depth: 0.1 },
+      { width: NaN, depth: Infinity },
+      { width: -1, depth: -1 },
+    ]) {
+      expect(() => resizeFloor(from, to)).not.toThrow();
+      const current = resizeFloor(from, to);
+      expect(current.piggies[0].position.every(Number.isFinite)).toBe(true);
+      expect(current.piggies[1].position.every(Number.isFinite)).toBe(true);
+      if (Number.isFinite(to.width) && Number.isFinite(to.depth) && to.width >= 0 && to.depth >= 0) {
+        expectInsideFloor({ ...current, floor: to });
+      }
+    }
+  });
 });
