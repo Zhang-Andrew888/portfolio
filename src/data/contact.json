@@ -19,11 +19,5 @@
       "accessibleName": "Andrew on LinkedIn",
       "href": "https://www.linkedin.com/in/andrew-zhang-1888c/"
     }
-  ],
-  "resume": {
-    "label": "Download Resume",
-    "href": "/resume.pdf",
-    "isStandIn": true,
-    "standInNote": "Placeholder resume"
-  }
+  ]
 }

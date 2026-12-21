@@ -86,12 +86,10 @@ describe('navigation without scripts', () => {
   });
 });
 
-describe('Resume link', () => {
-  it('links to the PDF and is not part of the collapsible list', () => {
-    const link = header.match(/<a\b[^>]*href="\/resume\.pdf"[^>]*>([\s\S]*?)<\/a>/);
-    expect(link?.[1].trim()).toBe('Resume');
-    const list = header.match(/<ul\b[\s\S]*?<\/ul>/)?.[0] ?? '';
-    expect(list).not.toContain('/resume.pdf');
+describe('header without a Resume', () => {
+  it('has no Resume link and no resume.pdf', () => {
+    expect(header).not.toContain('Resume');
+    expect(header).not.toContain('resume.pdf');
   });
 });
 

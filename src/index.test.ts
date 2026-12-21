@@ -202,6 +202,13 @@ describe('one Day palette', () => {
   });
 });
 
+describe('Resume removal', () => {
+  it('has no Resume and no resume.pdf in the static HTML', () => {
+    expect(html).not.toContain('Resume');
+    expect(html).not.toContain('resume.pdf');
+  });
+});
+
 describe('skip link', () => {
   it('is the first focusable element and targets the main content', () => {
     const body = html.slice(html.indexOf('<body'));

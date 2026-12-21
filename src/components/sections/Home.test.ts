@@ -94,8 +94,10 @@ describe('Home', () => {
     expect(pageHtml).toMatch(/<section id="projects"/);
   });
 
-  it('keeps the Resume link until it is removed from the site', () => {
-    expect(link('Resume')).toBe('/resume.pdf');
+  it('has no Resume button', () => {
+    expect(link('Resume')).toBeUndefined();
+    expect(html).not.toContain('Resume');
+    expect(html).not.toContain('resume.pdf');
   });
 
   it('renders exactly one empty, hidden Prop Slot for home, right after the heading', () => {

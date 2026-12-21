@@ -94,12 +94,6 @@ export const contactLinkSchema = z.object({
 export const contactSchema = z.object({
   line: z.string().min(1),
   links: z.array(contactLinkSchema).min(1),
-  resume: z.object({
-    label: z.string().min(1),
-    href: z.string().regex(/^\/\S+\.pdf$/),
-    isStandIn: z.boolean(),
-    standInNote: z.string().min(1),
-  }).strict(),
 }).strict();
 
 export type Contact = z.infer<typeof contactSchema>;
