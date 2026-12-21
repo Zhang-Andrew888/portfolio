@@ -275,6 +275,7 @@ function scaleForStep(
  * Positions move proportionally, limited to one walking frame when containment allows it.
  * Unfinished remaps keep and update their targets across later resizes and planned walking.
  * When the floor changes, planned-pose differences caused by rebuilding the plan are not treated as walking.
+ * Emitted activity and heading follow the remapped movement: a Piggie that changes position is walking and faces that direction.
  * Scale grows only as far as the current footprints can move within the frame budget.
  * An abrupt shrink may jump farther so both Piggies stay inside the new box. Never throws.
  */
@@ -342,10 +343,15 @@ export function resizeFloor(
     const progress = distance === 0 ? 0 : Math.min(1, remaining / distance);
     const nextX = containedX + dx * progress;
     const nextZ = containedZ + dz * progress;
+    const moveX = nextX - point.x;
+    const moveZ = nextZ - point.z;
+    const moved = Math.hypot(moveX, moveZ);
     return {
       piggie: {
         ...pose,
         position: [nextX, 0, nextZ] as const,
+        activity: moved > 1e-12 ? 'walk' : pose.activity,
+        heading: moved > 1e-12 ? Math.atan2(-moveZ, moveX) : pose.heading,
       },
       target: [targetX, 0, targetZ] as const,
       reached: Math.hypot(targetX - nextX, targetZ - nextZ) <= 1e-12,

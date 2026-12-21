@@ -251,8 +251,13 @@ describe('resizeFloor', () => {
         from.piggies[index].position[2] * to.depth / floor.depth,
         10,
       );
-      expect(resized.piggies[index].heading).toBe(from.piggies[index].heading);
-      expect(resized.piggies[index].activity).toBe(from.piggies[index].activity);
+      const moved = distance(from.piggies[index].position, resized.piggies[index].position);
+      if (moved > 1e-12) {
+        expect(resized.piggies[index].activity).toBe('walk');
+      } else {
+        expect(resized.piggies[index].heading).toBe(from.piggies[index].heading);
+        expect(resized.piggies[index].activity).toBe(from.piggies[index].activity);
+      }
     }
     expectInsideFloor(resized);
     expect(resizeFloor(from, floor).piggies.map((piggie) => piggie.position))
@@ -390,6 +395,45 @@ describe('resizeFloor', () => {
     expectInsideFloor({ ...current, floor: wide });
     expect(current.piggies[0].position[0]).toBeCloseTo(startX * wide.width / startSize.width, 3);
     expect(current.piggies[0].position[0]).toBeGreaterThan(-12);
+  });
+
+  it('matches activity and heading to remapped movement through a pause and walk', () => {
+    const start = snapshot(0, sizeAt(320), 30);
+    const wide = sizeAt(1920);
+    const plan = planHerd(0, wide);
+    let previous = resizeFloor(start, wide, plan.at(30));
+    let sawPauseSlide = false;
+    let sawWalk = false;
+    for (let frame = 1; frame <= Math.round(8 * 60); frame++) {
+      const seconds = 30 + frame / 60;
+      const current = resizeFloor(previous, wide, plan.at(seconds));
+      for (const index of [0, 1] as const) {
+        const dx = current.piggies[index].position[0] - previous.piggies[index].position[0];
+        const dz = current.piggies[index].position[2] - previous.piggies[index].position[2];
+        const moved = Math.hypot(dx, dz);
+        if (moved > 1e-12) {
+          expect(current.piggies[index].activity).toBe('walk');
+          expect(dx / moved).toBeCloseTo(Math.cos(current.piggies[index].heading), 6);
+          expect(dz / moved).toBeCloseTo(-Math.sin(current.piggies[index].heading), 6);
+          if (plan.at(seconds)[index].activity !== 'walk') sawPauseSlide = true;
+          else sawWalk = true;
+        } else {
+          expect(current.piggies[index].activity).not.toBe('walk');
+        }
+      }
+      previous = current;
+    }
+    expect(sawPauseSlide).toBe(true);
+    expect(sawWalk).toBe(true);
+    const atPause = (() => {
+      let frame = resizeFloor(start, wide, plan.at(30));
+      for (let step = 1; step <= Math.round((35.75 - 30) * 60); step++) {
+        frame = resizeFloor(frame, wide, plan.at(30 + step / 60));
+      }
+      return frame;
+    })();
+    expect(plan.at(35.75)[0].activity).toBe('idle');
+    expect(atPause.piggies[0].activity).toBe('walk');
   });
 
   it('keeps the remap when resizing while walking with a plan for the new floor', () => {
