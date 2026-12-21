@@ -192,3 +192,21 @@ describe('Prop Slots and the Cage Floor', () => {
     expect(layer('--z-header')).toBeGreaterThan(layer('--z-stage'));
   });
 });
+
+describe('one Day palette', () => {
+  it('has no data-mood and no mood toggle in the static HTML', () => {
+    expect(html).not.toContain('data-mood');
+    expect(html).not.toContain('data-mood-toggle');
+    expect(html).not.toContain('habitat-mood');
+    expect(html).not.toMatch(/<button\b[^>]*>[\s\S]*?\bNight\b/);
+  });
+});
+
+describe('skip link', () => {
+  it('is the first focusable element and targets the main content', () => {
+    const body = html.slice(html.indexOf('<body'));
+    expect(body.indexOf('href="#main"')).toBeLessThan(body.indexOf('<button'));
+    expect(html).toMatch(/<main[^>]*id="main"/);
+    expect(html).toMatch(/<a[^>]*href="#main"[^>]*>Skip to main content<\/a>/);
+  });
+});

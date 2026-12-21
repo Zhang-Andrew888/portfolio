@@ -16,7 +16,6 @@ function blockFor(selector: string): Record<string, string> {
 }
 
 const day = blockFor(':root');
-const night = { ...day, ...blockFor("[data-mood='night']") };
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -31,9 +30,7 @@ function contrast(foreground: string, background: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const moods = { Day: day, Night: night };
-
-describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
+describe('Day palette', () => {
   it('defines every color token as a hex value', () => {
     for (const name of [
       '--color-background',
@@ -45,58 +42,89 @@ describe.each(Object.entries(moods))('%s mood', (_name, tokens) => {
       '--color-focus-ring',
       '--color-border',
     ]) {
-      expect(tokens[name]).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(day[name]).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
 
   it('defines the Herd lighting tokens', () => {
     for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
-      expect(tokens[name]).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(day[name]).toMatch(/^#[0-9a-f]{6}$/i);
     }
     for (const name of ['--herd-light-ambient', '--herd-light-key-intensity']) {
-      expect(Number.parseFloat(tokens[name])).toBeGreaterThan(0);
+      expect(Number.parseFloat(day[name])).toBeGreaterThan(0);
     }
   });
 
   it.each(['--color-background', '--color-surface'])(
     'body text on %s meets 4.5:1',
     (surface) => {
-      expect(contrast(tokens['--color-text'], tokens[surface])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(day['--color-text'], day[surface])).toBeGreaterThanOrEqual(4.5);
     },
   );
 
   it.each(['--color-background', '--color-surface'])(
     'muted text on %s meets 4.5:1',
     (surface) => {
-      expect(contrast(tokens['--color-text-muted'], tokens[surface])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(day['--color-text-muted'], day[surface])).toBeGreaterThanOrEqual(4.5);
     },
   );
 
   it.each(['--color-background', '--color-surface'])('accent links on %s meet 4.5:1', (surface) => {
-    expect(contrast(tokens['--color-accent'], tokens[surface])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(day['--color-accent'], day[surface])).toBeGreaterThanOrEqual(4.5);
   });
 
   it('text on an accent fill meets 4.5:1', () => {
-    expect(contrast(tokens['--color-on-accent'], tokens['--color-accent'])).toBeGreaterThanOrEqual(
-      4.5,
-    );
+    expect(contrast(day['--color-on-accent'], day['--color-accent'])).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(['--color-background', '--color-surface'])('focus ring on %s meets 3:1', (surface) => {
-    expect(contrast(tokens['--color-focus-ring'], tokens[surface])).toBeGreaterThanOrEqual(3);
+    expect(contrast(day['--color-focus-ring'], day[surface])).toBeGreaterThanOrEqual(3);
   });
 
   it('borders on the background meet 3:1', () => {
-    expect(contrast(tokens['--color-border'], tokens['--color-background'])).toBeGreaterThanOrEqual(
-      3,
-    );
+    expect(contrast(day['--color-border'], day['--color-background'])).toBeGreaterThanOrEqual(3);
   });
 });
 
-it('lights Night differently from Day', () => {
-  for (const name of ['--herd-light-sky', '--herd-light-ground', '--herd-light-key']) {
-    expect(night[name]).not.toBe(day[name]);
-  }
+describe('one Day palette', () => {
+  it('has no Night values', () => {
+    expect(tokensCss).not.toMatch(/\[data-mood=['"]night['"]\]/);
+    expect(tokensCss).not.toMatch(/data-mood/);
+    expect(tokensCss).not.toMatch(/color-scheme:\s*dark/);
+    for (const nightValue of [
+      '#1f1a26',
+      '#2b2433',
+      '#f6ead2',
+      '#c9b99f',
+      '#f2b655',
+      '#ffd37a',
+      '#7a6a80',
+      '#6d5f8f',
+    ]) {
+      expect(tokensCss.toLowerCase()).not.toContain(nightValue);
+    }
+  });
+
+  it('sets color-scheme to light on :root', () => {
+    const root = tokensCss.slice(tokensCss.indexOf(':root {'), tokensCss.indexOf('\n}', tokensCss.indexOf(':root {')));
+    expect(root).toMatch(/color-scheme:\s*light/);
+  });
+
+  it('keeps the frozen Day token values', () => {
+    expect(day['--color-background']).toBe('#fbf3e0');
+    expect(day['--color-surface']).toBe('#fffaf0');
+    expect(day['--color-text']).toBe('#2f2415');
+    expect(day['--color-text-muted']).toBe('#6a5738');
+    expect(day['--color-accent']).toBe('#8a4a06');
+    expect(day['--color-on-accent']).toBe('#fffaf0');
+    expect(day['--color-focus-ring']).toBe('#1c5aa6');
+    expect(day['--color-border']).toBe('#9a8150');
+    expect(day['--herd-light-sky']).toBe('#fff4d6');
+    expect(day['--herd-light-ground']).toBe('#d9b779');
+    expect(day['--herd-light-key']).toBe('#ffe3a8');
+    expect(day['--herd-light-ambient']).toBe('1.1');
+    expect(day['--herd-light-key-intensity']).toBe('0.8');
+  });
 });
 
 describe('layers', () => {
