@@ -1,17 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { View } from '@react-three/drei/web/View';
-import { CanvasTexture, PerspectiveCamera, type Group } from 'three';
+import { CanvasTexture, PerspectiveCamera, Vector2, Vector4, type Group } from 'three';
 import { CAGE_PROPS } from '../props/registry';
 import type { SectionId } from '../../data/sections';
 import type { PropFraming, PropState } from './contracts';
 import Daylight from './Daylight';
+import { useFrameActivity } from './FrameScheduler';
 import { PROP_FOV } from './framing';
 import { popStep, popTransform } from './pop';
 import { useSectionVisibility } from './useSectionVisibility';
 
 const POP_SECONDS = 0.6;
 const SINK_SECONDS = 0.4;
+
+function isOnScreen(slot: HTMLElement): boolean {
+  const box = slot.getBoundingClientRect();
+  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0
+    && box.top < window.innerHeight && box.left < window.innerWidth;
+}
 
 interface PropViewProps {
   id: SectionId;
@@ -81,7 +88,7 @@ function ContactShadow() {
 /** One Cage Prop with its lighting, shadow and pop-up. Writes the slot's `data-prop-state`. */
 function PropScene({ id, slot, section, motion }: PropViewProps) {
   const { Component, framing } = CAGE_PROPS[id];
-  const invalidate = useThree((state) => state.invalidate);
+  const { gl, scene } = useThree();
   const group = useRef<Group>(null);
   const sim = useRef<{ state: PropState; progress: number }>({ state: 'hidden', progress: 0 });
   const motionRef = useRef(motion);
@@ -89,6 +96,36 @@ function PropScene({ id, slot, section, motion }: PropViewProps) {
   const [shown, setShown] = useState(false);
   const lastTick = useRef(0);
   const settleTimer = useRef(0);
+  const markDirty = useFrameActivity(() => ({
+    popping: isOnScreen(slot) && (sim.current.state === 'popping' || sim.current.state === 'sinking'),
+    animatingOnScreen: isOnScreen(slot) && inViewRef.current
+      && (sim.current.state === 'popping' || sim.current.state === 'shown'),
+  }));
+
+  useLayoutEffect(() => {
+    const previous = scene.onAfterRender;
+    const scissor = new Vector4();
+    const size = new Vector2();
+    // Capture the renderer's actual scissor, not a second measurement of the Prop Slot.
+    // https://threejs.org/docs/pages/WebGLRenderer.html#getScissor
+    scene.onAfterRender = (...args) => {
+      previous.apply(scene, args);
+      if (!scene.visible) return;
+      gl.getScissor(scissor);
+      gl.getSize(size);
+      const canvas = gl.domElement.getBoundingClientRect();
+      slot.dataset.drawnBox = [
+        canvas.left + scissor.x * canvas.width / size.x,
+        canvas.top + (size.y - scissor.y - scissor.w) * canvas.height / size.y,
+        scissor.z * canvas.width / size.x,
+        scissor.w * canvas.height / size.y,
+      ].map(Math.round).join(' ');
+    };
+    return () => {
+      scene.onAfterRender = previous;
+      delete slot.dataset.drawnBox;
+    };
+  }, [gl, scene, slot]);
 
   // Moves the pop-up on by the real time since the last step, so slow frames do not stretch it.
   // Runs on every frame and the moment the Section enters or leaves view, so `data-prop-state`
@@ -116,13 +153,15 @@ function PropScene({ id, slot, section, motion }: PropViewProps) {
       group.current.position.y = lift;
     }
     if (slot.dataset.propState !== next.state) slot.dataset.propState = next.state;
-    setShown(next.state === 'popping' || next.state === 'shown');
+    setShown(wantShown && isOnScreen(slot) && (next.state === 'popping' || next.state === 'shown'));
     window.clearTimeout(settleTimer.current);
     if (next.state === 'popping' || next.state === 'sinking') {
-      invalidate();
       // Slow frames must not hold back the state a Visitor or a test reads: settle on time.
       const remaining = next.state === 'popping' ? (1 - next.progress) * POP_SECONDS : next.progress * SINK_SECONDS;
-      settleTimer.current = window.setTimeout(advance, remaining * 1000 + 20);
+      settleTimer.current = window.setTimeout(() => {
+        advance();
+        if (isOnScreen(slot)) markDirty();
+      }, remaining * 1000 + 20);
     }
   };
 
@@ -132,7 +171,7 @@ function PropScene({ id, slot, section, motion }: PropViewProps) {
     // Time before this moment belongs to no animation.
     lastTick.current = performance.now();
     advance();
-    invalidate();
+    if (isOnScreen(slot)) markDirty();
   });
 
   useLayoutEffect(() => {
@@ -146,21 +185,15 @@ function PropScene({ id, slot, section, motion }: PropViewProps) {
   useEffect(() => {
     lastTick.current = performance.now();
     advance();
-    invalidate();
+    markDirty();
   }, [motion]);
 
-  // The canvas is fixed, so each view must be redrawn to follow its slot as the page scrolls or resizes.
-  useEffect(() => {
-    const redraw = () => invalidate();
-    window.addEventListener('scroll', redraw, { passive: true });
-    window.addEventListener('resize', redraw);
-    return () => {
-      window.removeEventListener('scroll', redraw);
-      window.removeEventListener('resize', redraw);
-    };
-  }, [invalidate]);
-
-  useFrame(advance);
+  useFrame(() => {
+    // drei's off-screen state can trail layout by one frame. Gate geometry before its draw,
+    // so that transitional frame is empty and does not replace the last drawn box.
+    scene.visible = !document.hidden && isOnScreen(slot);
+    if (!document.hidden) advance();
+  });
 
   return (
     <>
@@ -177,8 +210,32 @@ function PropScene({ id, slot, section, motion }: PropViewProps) {
 /** A drei View tracking one Prop Slot's box, so its Cage Prop is drawn there and clipped to it. */
 export default function PropView(props: PropViewProps) {
   const track = useMemo(() => ({ current: props.slot }), [props.slot]);
+  const [onScreen, setOnScreen] = useState(() => !document.hidden && isOnScreen(props.slot));
+  useEffect(() => {
+    let previous = !document.hidden && isOnScreen(props.slot);
+    setOnScreen(previous);
+    const measure = () => {
+      const next = !document.hidden && isOnScreen(props.slot);
+      if (next === previous) return;
+      previous = next;
+      setOnScreen(next);
+    };
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(measure);
+    observer?.observe(props.slot);
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    document.addEventListener('visibilitychange', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      document.removeEventListener('visibilitychange', measure);
+    };
+  }, [props.slot]);
   return (
-    <View track={track}>
+    <View track={track} visible={onScreen}>
       <PropScene {...props} />
     </View>
   );
