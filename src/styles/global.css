@@ -28,7 +28,7 @@ main {
   padding-inline: var(--space-4);
 }
 
-/* Place content paints above the decorative Herd; the Herd can still sit over The Hutch backdrop. */
+/* Place content paints above the decorative Herd; the Herd sits over the page background. */
 .site-header {
   position: relative;
   z-index: var(--z-header);
@@ -39,11 +39,11 @@ main {
 }
 
 /* On desktop each Place keeps to a content column and leaves its inline end free for a Piggie. */
-main > section:not(.hutch) {
+main > section {
   padding-inline-end: var(--herd-gutter);
 }
 
-main > section > :not(.hutch-backdrop):not(.hutch-scrim):not([data-herd-area]) {
+main > section > * {
   position: relative;
   z-index: var(--z-content);
 }

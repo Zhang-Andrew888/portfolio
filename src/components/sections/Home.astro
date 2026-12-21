@@ -1,0 +1,353 @@
+---
+import { Image } from 'astro:assets';
+import PropSlot from '../PropSlot.astro';
+import SkillIcon from '../SkillIcon.astro';
+import { getSection } from '../../data/sections';
+import { HERO } from '../../data/site';
+import {
+  SKILL_GROUPS,
+  aboutSchema,
+  courseSchema,
+  educationSchema,
+  skillSchema,
+  type About,
+} from '../../content/schemas';
+import aboutData from '../../data/about.json';
+import coursesData from '../../data/courses.json';
+import educationData from '../../data/education.json';
+import skillsData from '../../data/skills.json';
+
+interface Props {
+  about?: About;
+}
+
+const home = getSection('home');
+// Parsed with the strict schemas, so a malformed entry fails the build.
+const about = aboutSchema.parse(Astro.props.about ?? aboutData);
+const education = educationSchema.parse(educationData);
+const courses = coursesData.map((course) => courseSchema.parse(course));
+const skills = skillsData.map((skill) => skillSchema.parse(skill));
+
+const skillGroups = SKILL_GROUPS.map((group) => ({
+  group,
+  skills: skills.filter((skill) => skill.group === group),
+})).filter(({ skills }) => skills.length > 0);
+
+const photos = import.meta.glob<{ default: ImageMetadata }>(
+  '/src/assets/*.{png,jpg,jpeg,webp}',
+  { eager: true },
+);
+const photo = photos[`/src/assets/${about.photo.file}`]?.default;
+---
+
+<section id={home.id} aria-labelledby={home.headingId}>
+  <h1 id={home.headingId}>{HERO.name}</h1>
+  <PropSlot section="home" />
+  <p class="intro">{HERO.intro}</p>
+  <p class="actions">
+    {
+      HERO.ctas.map((cta) => (
+        <a class="cta" data-kind={cta.kind} href={cta.href}>
+          {cta.label}
+        </a>
+      ))
+    }
+  </p>
+
+  <div id="about" class="subsection">
+    <h2 id="about-heading">About</h2>
+    <div class="about">
+      {
+        photo && (
+          <Image
+            class="about-photo"
+            src={photo}
+            alt={about.photo.alt}
+            width={480}
+            loading="lazy"
+          />
+        )
+      }
+      <div class="about-text">
+        <p class="about-subtitle">{about.subtitle}</p>
+        {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+        <h3>{about.experienceHeading}</h3>
+        <ul class="experience">
+          {
+            about.experience.map((entry) => (
+              <li>
+                <p class="role">
+                  <strong>{entry.role}</strong>, {entry.organization}
+                </p>
+                <p class="period">{entry.period}</p>
+                <p>{entry.description}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="education-skills" class="subsection">
+    <h2 id="education-skills-heading">Education &amp; Skills</h2>
+
+    <div class="block">
+      <p class="caption">Education</p>
+      <p class="school">{education.school}</p>
+      <dl class="education">
+        <div>
+          <dt>Degree</dt>
+          <dd>{education.degree}</dd>
+        </div>
+        <div>
+          <dt>Major</dt>
+          <dd>{education.major}</dd>
+        </div>
+        {
+          education.minors.length > 0 && (
+            <div>
+              <dt>Minors</dt>
+              <dd>{education.minors.join(', ')}</dd>
+            </div>
+          )
+        }
+        <div>
+          <dt>Expected graduation</dt>
+          <dd>{education.expectedGraduation}</dd>
+        </div>
+      </dl>
+    </div>
+
+    {
+      courses.length > 0 && (
+        <div class="block">
+          <p class="caption" id="courses-caption">Courses</p>
+          <ul class="courses" aria-labelledby="courses-caption">
+            {courses.map((course) => (
+              <li>{`${course.number} - ${course.name}`}</li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    {
+      skillGroups.length > 0 && (
+        <div class="block">
+          <p class="caption">Skills</p>
+          {skillGroups.map(({ group, skills }) => (
+            <div class="skill-group">
+              <h3>{group}</h3>
+              <ul class="skills">
+                {skills.map((skill) => (
+                  <li>
+                    <SkillIcon icon={skill.icon} />
+                    <span>{skill.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  section {
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .intro {
+    font-size: var(--font-size-3);
+    margin-block-end: var(--space-5);
+    max-inline-size: 36rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-end: 0;
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .cta[data-kind='primary'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .cta:hover {
+    box-shadow: var(--shadow-1);
+  }
+
+  .subsection {
+    margin-block-start: var(--space-7);
+    scroll-margin-block-start: var(--space-6);
+  }
+
+  .about {
+    display: grid;
+    gap: var(--space-5);
+    margin-block-start: var(--space-5);
+  }
+
+  .about > * {
+    min-width: 0;
+  }
+
+  .about-photo {
+    width: 100%;
+    max-width: 20rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border-radius: var(--radius-2);
+    box-shadow: var(--shadow-2);
+    border: 1px solid var(--color-border);
+  }
+
+  .about-subtitle {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-3);
+    line-height: var(--line-height-heading);
+    color: var(--color-accent);
+  }
+
+  .experience {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .experience li {
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+  }
+
+  .experience p {
+    margin-block-end: var(--space-2);
+  }
+
+  .experience p:last-child {
+    margin-block-end: 0;
+  }
+
+  .period {
+    font-size: var(--font-size-0);
+    color: var(--color-text-muted);
+  }
+
+  .block {
+    margin-block-start: var(--space-6);
+  }
+
+  .caption {
+    margin-block-end: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-0);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .school {
+    margin-block-end: var(--space-2);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-3);
+    font-weight: 700;
+  }
+
+  .education {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .education div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .education dt {
+    color: var(--color-text-muted);
+  }
+
+  .education dt::after {
+    content: ':';
+  }
+
+  .education dd {
+    margin: 0;
+  }
+
+  .courses,
+  .skills {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .courses {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .courses li {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+  }
+
+  .skill-group + .skill-group {
+    margin-block-start: var(--space-5);
+  }
+
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .skills li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 48rem) {
+    .about:has(.about-photo) {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-7);
+    }
+
+    .courses {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

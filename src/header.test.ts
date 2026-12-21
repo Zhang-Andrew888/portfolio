@@ -37,9 +37,9 @@ describe('section navigation', () => {
     ]);
   });
 
-  it('points every link at a Section that exists on the page', () => {
+  it('points every link at a Section or Home subsection that exists on the page', () => {
     for (const [, id] of header.matchAll(/<a\b[^>]*href="#([^"]+)"/g)) {
-      expect(html).toMatch(new RegExp(`<section id="${id}"`));
+      expect(html).toMatch(new RegExp(`<(section|div) id="${id}"`));
     }
   });
 

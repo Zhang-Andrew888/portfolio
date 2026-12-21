@@ -82,29 +82,24 @@ describe('index page', () => {
   });
 
   it('renders sections in documented order with correct ids', () => {
-    const expectedIds = [
-      'hutch',
-      'about',
-      'projects',
-      'education-skills',
-      'interests',
-      'contact',
-    ];
+    const expectedIds = ['home', 'projects', 'interests', 'contact'];
     const sectionRegex = /<section id="([^"]+)"/g;
     const matches = [...html.matchAll(sectionRegex)];
     const actualIds = matches.map((m) => m[1]);
     expect(actualIds).toEqual(expectedIds);
   });
 
-  it('heading levels are in order: one h1, five h2s, the Experience h3 under The Nest, one h3 per Project under The Hay Loft, the four Skill Group h3s under The Food Bowl and one h3 per Interest in The Playpen', () => {
+  it('heading levels are in order: one h1, then in Home About (h2) with its Experience h3 and Education & Skills (h2) with its four Skill Group h3s, then one h3 per Project under The Hay Loft and one h3 per Interest in The Playpen', () => {
     const headingRegex = /<h([1-6])[\s>]/g;
     const matches = [...html.matchAll(headingRegex)];
     const levels = matches.map((m) => parseInt(m[1], 10));
-    expect(levels).toEqual([1, 2, 3, 2, ...Array(7).fill(3), 2, ...Array(4).fill(3), 2, ...Array(10).fill(3), 2]);
+    expect(levels).toEqual([1, 2, 3, 2, ...Array(4).fill(3), 2, ...Array(7).fill(3), 2, ...Array(10).fill(3), 2]);
   });
 
   it('renders Plain Labels directly after Place names with correct ids', () => {
-    const labelsToCheck = PLACES.filter((p) => p.plainLabel !== null);
+    const sectionIds = SECTIONS.map((section) => section.id as string);
+    const labelsToCheck = PLACES.filter((p) => p.plainLabel !== null && sectionIds.includes(p.id));
+    expect(labelsToCheck).toHaveLength(3);
     for (const place of labelsToCheck) {
       if (!place.plainLabel) continue;
       const headingId = getHeadingId(place.id);
@@ -114,6 +109,22 @@ describe('index page', () => {
         `<h2 id="${headingId}">${place.name}</h2>\\s*<p id="${labelId}">${escapedLabel}`,
       );
       expect(html).toMatch(pattern);
+    }
+  });
+});
+
+describe('Home', () => {
+  it('holds About and Education & Skills as subsections with their old ids', () => {
+    const home = html.slice(html.indexOf('<section id="home"'), html.indexOf('<section id="projects"'));
+    expect(home).toMatch(/<div id="about"/);
+    expect(home).toMatch(/<div id="education-skills"/);
+    expect(html.match(/id="about"/g)).toHaveLength(1);
+    expect(html.match(/id="education-skills"/g)).toHaveLength(1);
+  });
+
+  it('no longer shows The Hutch, The Nest or The Food Bowl', () => {
+    for (const name of ['The Hutch', 'The Nest', 'The Food Bowl']) {
+      expect(html).not.toContain(name);
     }
   });
 });
@@ -142,7 +153,7 @@ describe('Prop Slots and the Cage Floor', () => {
   });
 
   it('puts each Prop Slot inside its Section, after the heading and before the content', () => {
-    const placement = { home: 'hutch', projects: 'projects', interests: 'interests', contact: 'contact' };
+    const placement = { home: 'home', projects: 'projects', interests: 'interests', contact: 'contact' };
     for (const [slotId, sectionId] of Object.entries(placement)) {
       const section = sectionHtml(sectionId);
       expect(section.match(/data-prop-slot="/g)).toHaveLength(1);
@@ -154,7 +165,7 @@ describe('Prop Slots and the Cage Floor', () => {
 
   it('puts the Prop Slot below the Plain Label where there is one', () => {
     for (const section of SECTIONS.filter((s) => s.plainLabel)) {
-      const html = sectionHtml(section.id === 'home' ? 'hutch' : section.id);
+      const html = sectionHtml(section.id);
       const labelAt = html.indexOf(`id="${section.id}-label"`);
       expect(labelAt).toBeGreaterThanOrEqual(0);
       expect(html.indexOf('data-prop-slot=')).toBeGreaterThan(labelAt);
