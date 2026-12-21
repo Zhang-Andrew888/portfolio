@@ -107,7 +107,8 @@ describe('Plain Mode toggle', () => {
   it('is applied before first paint from storage, guarded by try/catch', () => {
     const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] ?? '';
     expect(head).toMatch(/dataset\.plain\s*=\s*'true'/);
-    expect(head).toMatch(/try\s*{[\s\S]*habitat-plain[\s\S]*}\s*catch/);
+    expect(head).toContain('habitat-plain');
+    expect(head).toMatch(/try\s*{[\s\S]*localStorage\.getItem\(storageKey\)[\s\S]*}\s*catch/);
   });
 });
 
