@@ -1,5 +1,5 @@
 import type { CagePropDefinition } from '../../stage/contracts';
 import { DEFAULT_FRAMING } from '../../stage/framing';
-import Placeholder from '../Placeholder';
+import HayRack from './HayRack';
 
-export default { id: 'projects', Component: Placeholder, framing: DEFAULT_FRAMING } satisfies CagePropDefinition;
+export default { id: 'projects', Component: HayRack, framing: DEFAULT_FRAMING } satisfies CagePropDefinition;

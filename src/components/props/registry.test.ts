@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SECTIONS } from '../../data/sections';
-import { DEFAULT_FRAMING, PROP_FOV, SLOT_ASPECTS, fitsSlot } from '../stage/framing';
+import { PROP_FOV, SLOT_ASPECTS, fitsSlot } from '../stage/framing';
 import { CAGE_PROPS } from './registry';
-import Placeholder from './Placeholder';
 
 describe('CAGE_PROPS', () => {
   it('has exactly one Cage Prop per Section, keyed by Section id', () => {
@@ -14,9 +13,8 @@ describe('CAGE_PROPS', () => {
     expect(definition.id).toBe(key);
   });
 
-  it.each(Object.entries(CAGE_PROPS))('%s starts on the placeholder with the default framing', (_key, definition) => {
-    expect(definition.Component).toBe(Placeholder);
-    expect(definition.framing).toBe(DEFAULT_FRAMING);
+  it.each(Object.entries(CAGE_PROPS))('%s has a renderable Component', (_key, definition) => {
+    expect(typeof definition.Component).toBe('function');
   });
 
   it.each(Object.entries(CAGE_PROPS))('%s framing shows the whole unit box in both slots', (_key, definition) => {
