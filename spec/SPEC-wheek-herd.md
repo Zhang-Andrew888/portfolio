@@ -44,7 +44,7 @@ Rules for every behavior:
 - While Wheek at Me is out of view, the Herd pauses and the stage draws nothing for it.
 - When Wheek at Me comes back into view, they pick up from where they paused.
 - Behavior is a pure function of time, seed and floor size, in `.ts` files with no browser globals. A given seed and time always give the same positions and poses.
-- The behavior adapts to the floor's size. Resizing keeps both Piggies inside the floor and moves them smoothly, with no jump.
+- The behavior adapts to the floor's size. On an abrupt floor shrink, containment wins: both Piggies must end inside the new floor. If that requires a jump larger than one frame of walking, that jump is allowed. Gradual resizes still keep movement within one frame of walking when containment allows it.
 
 ### Reduced motion and Plain Mode
 
@@ -61,6 +61,8 @@ The Cage Floor's `data-herd-state` is one of these:
 - `paused`: out of view after arriving.
 - `still`: reduced motion.
 
+`herdState` may take visit history, such as `hasPaused`, in addition to `motion`, `inView`, `arrivedAt` and `now`. Those four fields cannot tell a first arrival from a return after an interrupted arrival. Returning during an interrupted arrival reports `lingering`, with no second arrival.
+
 ### Code retirement
 
 - The code that made the Herd follow the Visitor down the page is deleted with its tests: `trajectory`, `settleSpot`, `retarget`, `stage`, `HerdLayer`, `HerdScene`, `canRenderHerd` and `useMotionAllowed`.
@@ -75,13 +77,13 @@ The Cage Floor's `data-herd-state` is one of these:
 1. On the page, the Herd is drawn only in the Cage Floor view. No Piggie geometry exists in any Prop Slot view.
 2. At 1280x800 and 375x812, scrolling to Wheek at Me for the first time moves `data-herd-state` from `away` through `arriving` to `lingering` within 2 seconds.
 3. At 375x812, the Cage Floor's top is below the bottom of the last contact link.
-4. Leaving Wheek at Me sets `paused` and stops Herd frames. Returning sets `lingering` again with no new arrival.
+4. Leaving Wheek at Me sets `paused` and stops Herd frames. Returning sets `lingering` again with no new arrival. Returning during an interrupted arrival reports `lingering`, with no second arrival. The state function may take visit history, such as `hasPaused`, because the four fields `motion`, `inView`, `arrivedAt` and `now` cannot distinguish those cases.
 5. Unit tests prove the following for 10 minutes of simulated time, across many seeds and floor sizes from 320px to 1920px wide:
    - Both Piggies stay inside the floor box.
    - They never overlap.
    - Every pause is between 3 and 8 seconds.
    - Motion is continuous, with no jump larger than one frame's walk.
-6. Resizing the floor mid-walk keeps both Piggies inside the new box, with no jump larger than one frame's walk.
+6. Resizing the floor mid-walk keeps both Piggies inside the new box. A gradual resize moves them with no jump larger than one frame of walking. An abrupt shrink may jump farther than one frame of walking when that is required to keep them inside the new box.
 7. With reduced motion, `data-herd-state` is `still`, the poses equal the rest pose, and no frame is requested while the page is still.
 8. `herd.json` is byte-for-byte unchanged, and none of the deleted modules remain.
 9. `npm run lint`, `npm run test`, `npm run build` and `npm run test:e2e` pass.
