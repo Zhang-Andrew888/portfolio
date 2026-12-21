@@ -82,6 +82,55 @@ export default function FrameScheduler({ motion, children }: { motion: boolean; 
     };
   }, [scheduler, setFrameloop]);
 
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined' || typeof ResizeObserver === 'undefined') return;
+    const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-prop-slot]'));
+    let boxes = slots.map((slot) => slot.getBoundingClientRect());
+    const visible = (box: DOMRect) => box.width > 0 && box.height > 0
+      && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+    const measure = () => {
+      if (document.hidden) return;
+      const next = slots.map((slot) => slot.getBoundingClientRect());
+      const changed = next.some((box, index) => {
+        const previous = boxes[index];
+        return (visible(previous) || visible(box))
+          && (box.x !== previous.x || box.y !== previous.y
+            || box.width !== previous.width || box.height !== previous.height);
+      });
+      boxes = next;
+      if (changed) scheduler.markDirty();
+    };
+
+    // ResizeObserver alone misses position-only reflow inside a fixed-size ancestor.
+    // https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver/observe
+    const mutations = new MutationObserver(measure);
+    mutations.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'open'],
+    });
+    const sizes = new ResizeObserver(measure);
+    const ancestors = new Set<Element>();
+    for (const slot of slots) {
+      for (let element: Element | null = slot; element; element = element.parentElement) {
+        ancestors.add(element);
+      }
+    }
+    for (const element of ancestors) sizes.observe(element);
+    document.fonts.addEventListener('loadingdone', measure);
+    document.addEventListener('load', measure, true);
+    document.addEventListener('visibilitychange', measure);
+    return () => {
+      mutations.disconnect();
+      sizes.disconnect();
+      document.fonts.removeEventListener('loadingdone', measure);
+      document.removeEventListener('load', measure, true);
+      document.removeEventListener('visibilitychange', measure);
+    };
+  }, [scheduler]);
+
   useEffect(() => scheduler.markDirty(), [motion, scheduler]);
 
   // Views render at priority 1. Clear the previous layout first, then schedule only after drawing.

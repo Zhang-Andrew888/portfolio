@@ -103,6 +103,40 @@ test.describe('on-demand Cage Prop frames', () => {
     });
     await expectAlignedSlots(page);
   });
+
+  test('realigns after content reflow without scroll or resize and returns to stillness', async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await gotoHome(page);
+    await page.addStyleTag({ content: 'html { overflow-anchor: none; }' });
+    await page.evaluate(() => document.fonts.ready);
+    await expectAlignedSlots(page);
+    await page.waitForTimeout(500);
+    expect(await countFrames(page, 2000)).toBe(0);
+
+    const slot = page.locator('[data-prop-slot]').first();
+    const before = await boxOf(slot);
+    const viewport = page.viewportSize();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await slot.evaluate((element) => {
+      const heading = element.previousElementSibling as HTMLElement;
+      heading.style.paddingBottom = '64px';
+    });
+    const after = await boxOf(slot);
+    expect(Math.abs(after.y - before.y)).toBeGreaterThan(20);
+    expect(after.width).toBe(before.width);
+    expect(after.height).toBe(before.height);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    expect(page.viewportSize()).toEqual(viewport);
+    await expectAlignedSlots(page);
+    // A position-only change leaves every observed element's dimensions unchanged.
+    await slot.evaluate((element) => { element.style.transform = 'translateY(30px)'; });
+    await expectAlignedSlots(page);
+    await slot.evaluate((element) => { element.style.height = '128px'; });
+    await expectAlignedSlots(page);
+    await page.waitForTimeout(500);
+    expect(await countFrames(page, 2000)).toBe(0);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('stops when all Prop Slots are off screen and resumes on return', async ({ page }) => {
