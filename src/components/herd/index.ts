@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react';
 import type { HerdProps } from '../stage/contracts';
-import PlaceholderHerd from './PlaceholderHerd';
+import CageFloorHerd from './CageFloorHerd';
 
-const Herd: ComponentType<HerdProps> = PlaceholderHerd;
+export { default as CageFloorHerd } from './CageFloorHerd';
+
+const Herd: ComponentType<HerdProps> = CageFloorHerd;
 
 export default Herd;
