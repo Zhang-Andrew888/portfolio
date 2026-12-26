@@ -554,10 +554,23 @@ test('a nav jump shows the mailbox and Plain Mode off, on, then off keeps pop-up
   if (webgl) {
     const mailbox = page.locator('[data-prop-slot="contact"]');
     await expect(mailbox).toHaveAttribute('data-prop-state', 'shown', { timeout: FIRST_DRAW_MS });
-    const shown = (await journeyOf(page)).states.find(
-      (entry) => entry.id === 'contact' && entry.state === 'shown',
-    )!;
-    expect(shown.at - jumpedAt).toBeLessThanOrEqual(FIRST_DRAW_MS);
+    // A settle timer can mark shown without a later frame, and a popping draw can leave a stale box.
+    await mailbox.evaluate((slot) => {
+      delete (slot as HTMLElement).dataset.drawnBox;
+    });
+    await expect.poll(async () => {
+      const drawn = await drawnBox(mailbox);
+      const slot = await boxOf(mailbox);
+      if (!drawn || drawn.width <= 0 || drawn.height <= 0) return false;
+      return (
+        drawn.x >= slot.x - 1
+        && drawn.y >= slot.y - 1
+        && drawn.x + drawn.width <= slot.x + slot.width + 1
+        && drawn.y + drawn.height <= slot.y + slot.height + 1
+      );
+    }, { timeout: FIRST_DRAW_MS }).toBe(true);
+    const drawnAt = await page.evaluate(() => performance.now());
+    expect(drawnAt - jumpedAt).toBeLessThanOrEqual(FIRST_DRAW_MS);
     await expectDrawnInside(page);
   } else {
     await expectCollapsed(page);
