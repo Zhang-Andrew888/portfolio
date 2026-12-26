@@ -1,0 +1,19 @@
+---
+---
+
+<div class="cage-floor habitat-decor" data-cage-floor aria-hidden="true"></div>
+
+<style>
+  .cage-floor {
+    inline-size: 100%;
+    block-size: 14rem;
+  }
+
+  :global(html[data-stage='off']) .cage-floor,
+  :global(html[data-plain='true']) .cage-floor {
+    block-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+</style>

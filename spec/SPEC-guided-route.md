@@ -7,7 +7,7 @@ Superseded on December 19, 2026 by the [immersive scroll pivot intent](../docs/i
 - Module id: `guided-route`
 - Depends on: `habitat-stage`
 - Consumer: `content-reveals`
-- Initiative: [approved capability map](capability-map.md)
+- Initiative: [approved capability map](archive/capability-map-2026-12-18.md)
 - Intent: [confirmed redesign](../docs/intent/portfolio-redesign.md)
 - Baseline evidence: [stage blockout verification](../docs/reviews/habitat-stage-blockout.md)
 

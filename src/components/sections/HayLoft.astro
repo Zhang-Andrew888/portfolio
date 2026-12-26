@@ -1,0 +1,63 @@
+---
+import { getCollection } from 'astro:content';
+import SectionHeading from '../SectionHeading.astro';
+import PropSlot from '../PropSlot.astro';
+import ProjectCard from '../ProjectCard.astro';
+import { getSection } from '../../data/sections';
+
+const section = getSection('projects');
+const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<section id={section.id} aria-labelledby={ariaLabelledBy}>
+  <SectionHeading id="projects" />
+  <PropSlot section="projects" />
+  <ol class="project-grid">
+    {
+      projects.map(({ data }) => (
+        <li data-headline={data.headline ? 'true' : 'false'}>
+          <ProjectCard project={data} />
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script is:inline>
+  (function () {
+    document.querySelectorAll('[data-project-image] img').forEach(function (img) {
+      function drop() {
+        const figure = img.closest('[data-project-image]');
+        if (figure) figure.remove();
+      }
+      if (img.complete && img.naturalWidth === 0 && img.currentSrc) drop();
+      img.addEventListener('error', drop);
+    });
+  })();
+</script>
+
+<style>
+  .project-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .project-grid > li {
+    min-width: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .project-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .project-grid > li[data-headline='true'] {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderIndex } from './test/renderIndex';
-import { PLACES } from './data/places';
 
 let html: string;
 let header: string;
@@ -17,23 +16,17 @@ function decode(text: string): string {
 }
 
 describe('section navigation', () => {
-  it('links to every Section by its Plain Label, in page order', () => {
+  it('lists Home, Projects, Interests and Contact in page order', () => {
     const nav = header.match(/<nav\b[\s\S]*?<\/nav>/)?.[0] ?? '';
     const links = [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({
       href: m[1],
       text: decode(m[2].trim()),
     }));
-    const expected = PLACES.filter((p) => p.plainLabel !== null).map((p) => ({
-      href: `#${p.id}`,
-      text: p.plainLabel,
-    }));
-    expect(links).toEqual(expected);
-    expect(links.map((l) => l.text)).toEqual([
-      'About',
-      'Projects',
-      'Education & Skills',
-      'Interests',
-      'Contact',
+    expect(links).toEqual([
+      { href: '#home', text: 'Home' },
+      { href: '#projects', text: 'Projects' },
+      { href: '#interests', text: 'Interests' },
+      { href: '#contact', text: 'Contact' },
     ]);
   });
 
@@ -52,7 +45,9 @@ describe('section navigation', () => {
     expect(button).not.toBeNull();
     expect(button?.[0]).toMatch(/type="button"/);
     expect(button?.[0]).toMatch(/aria-expanded="false"/);
-    expect(button?.[1].trim()).toBe('Menu');
+    expect(button?.[0]).toMatch(/aria-label="Menu"/);
+    expect(button?.[1]).toMatch(/<svg\b[^>]*aria-hidden="true"/);
+    expect(button?.[1].replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '').trim()).toBe('');
     const controls = button?.[0].match(/aria-controls="([^"]+)"/)?.[1];
     expect(controls).toBeTruthy();
     expect(header).toMatch(new RegExp(`<ul[^>]*id="${controls}"`));
@@ -91,12 +86,10 @@ describe('navigation without scripts', () => {
   });
 });
 
-describe('Resume link', () => {
-  it('links to the PDF and is not part of the collapsible list', () => {
-    const link = header.match(/<a\b[^>]*href="\/resume\.pdf"[^>]*>([\s\S]*?)<\/a>/);
-    expect(link?.[1].trim()).toBe('Resume');
-    const list = header.match(/<ul\b[\s\S]*?<\/ul>/)?.[0] ?? '';
-    expect(list).not.toContain('/resume.pdf');
+describe('header without a Resume', () => {
+  it('has no Resume link and no resume.pdf', () => {
+    expect(header).not.toContain('Resume');
+    expect(header).not.toContain('resume.pdf');
   });
 });
 
@@ -112,7 +105,8 @@ describe('Plain Mode toggle', () => {
   it('is applied before first paint from storage, guarded by try/catch', () => {
     const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1] ?? '';
     expect(head).toMatch(/dataset\.plain\s*=\s*'true'/);
-    expect(head).toMatch(/try\s*{[\s\S]*habitat-plain[\s\S]*}\s*catch/);
+    expect(head).toContain('habitat-plain');
+    expect(head).toMatch(/try\s*{[\s\S]*localStorage\.getItem\(storageKey\)[\s\S]*}\s*catch/);
   });
 });
 

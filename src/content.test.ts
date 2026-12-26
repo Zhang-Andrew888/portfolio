@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { courseSchema, herdSchema, interestSchema, piggieSchema, projectSchema } from './content/schemas';
+import { contactSchema, courseSchema, herdSchema, interestSchema, piggieSchema, projectSchema } from './content/schemas';
+import contactData from './data/contact.json';
 import coursesData from './data/courses.json';
 import herdData from './data/herd.json';
 import interestsData from './data/interests.json';
@@ -146,6 +147,34 @@ describe('content schemas', () => {
         projectSchema.parse({ ...valid, sourceUrl: 'https://example.com/a/b' }),
       ).toThrow();
     });
+  });
+});
+
+describe('contact schema', () => {
+  it('validates contact.json', () => {
+    expect(() => contactSchema.parse(contactData)).not.toThrow();
+  });
+
+  it('has no resume field', () => {
+    expect(contactData).not.toHaveProperty('resume');
+  });
+
+  it('rejects a resume field', () => {
+    expect(() =>
+      contactSchema.parse({
+        ...contactData,
+        resume: {
+          label: 'Download Resume',
+          href: '/resume.pdf',
+          isStandIn: true,
+          standInNote: 'Placeholder resume',
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('rejects unknown keys', () => {
+    expect(() => contactSchema.parse({ ...contactData, extra: true })).toThrow();
   });
 });
 

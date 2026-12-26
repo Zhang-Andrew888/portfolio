@@ -1,6 +1,6 @@
 # Immersive scroll pivot - statement of intent
 
-Status: Confirmed by the user on December 19, 2026.
+Status: Confirmed by the user on December 19, 2026, and amended the same day during specification (see [Amendments](#amendments)).
 This supersedes the [December 18 portfolio redesign intent](portfolio-redesign.md) and the [Guided Route V1 spec](../../spec/SPEC-guided-route.md).
 
 ## Outcome
@@ -22,7 +22,7 @@ One long vertical scroll portrays Andrew's skills better than a camera route thr
 - On phones, a smaller version of the 3D element pops up below that Section's heading.
 - The Herd appears only at the bottom of the page in Wheek at Me, lingering in the background.
 - On phones, the Herd sits below the contact icons.
-- The Day/Night toggle stays.
+- The site uses one color scheme, the Day palette. There is no Day/Night toggle and no Night mood (amended).
 
 ## Success
 
@@ -42,3 +42,12 @@ The 3D elements and the Herd add personality without getting in the way of the c
 - Free-roaming game controls.
 - Click-to-open content panels and modals.
 - Guinea pigs outside Wheek at Me.
+
+## Amendments
+
+Recorded on December 19, 2026, while specifying the pivot. The specs in [spec/capability-map.md](../../spec/capability-map.md) follow these.
+
+- Day/Night is removed. The site ships the Day palette only, ignores the system dark-mode setting, and has no mood toggle. This replaces "The Day/Night toggle stays."
+- The Resume is removed from the site: the header link, the Home button, the Wheek at Me download, the PDF and its JSON field.
+- Plain Mode ("Skip the hay") stays. It hides the 3D elements and the Herd and stops motion, never changing content.
+- A slim top nav stays, with one link per Section. On phones it folds into a hamburger menu.
