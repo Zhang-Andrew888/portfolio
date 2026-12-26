@@ -235,12 +235,13 @@ function sideBounds(side: -1 | 1, floor: CageFloorSize, radius: number) {
   };
 }
 
+function contain(point: Point, box: ReturnType<typeof sideBounds>): Point {
+  return { x: clamp(point.x, box.minX, box.maxX), z: clamp(point.z, box.minZ, box.maxZ) };
+}
+
 function containDistance(point: Point, side: -1 | 1, floor: CageFloorSize, scale: number): number {
-  const box = sideBounds(side, floor, Math.max(0, scale * PIGGIE_FOOTPRINT_RADIUS));
-  return Math.hypot(
-    clamp(point.x, box.minX, box.maxX) - point.x,
-    clamp(point.z, box.minZ, box.maxZ) - point.z,
-  );
+  const inside = contain(point, sideBounds(side, floor, Math.max(0, scale * PIGGIE_FOOTPRINT_RADIUS)));
+  return Math.hypot(inside.x - point.x, inside.z - point.z);
 }
 
 function scaleForStep(
@@ -300,8 +301,7 @@ export function resizeFloor(
     const pose = planned?.[index] ?? displayed;
     const point = piggiePoint(displayed);
     const box = sideBounds(side, floor, scale * PIGGIE_FOOTPRINT_RADIUS);
-    const containedX = clamp(point.x, box.minX, box.maxX);
-    const containedZ = clamp(point.z, box.minZ, box.maxZ);
+    const contained = contain(point, box);
     const walkDelta = (): Point => {
       if (!planned || !from.intent) return { x: 0, z: 0 };
       if (!floorChanged) {
@@ -318,31 +318,23 @@ export function resizeFloor(
         z: -Math.sin(planned[index].heading) * step,
       };
     };
-    let target: Point;
-    if (from.targets) {
-      target = { x: from.targets[index][0], z: from.targets[index][2] };
-      if (floorChanged) target = mapPoint(target, from.floor, floor);
-      const delta = walkDelta();
-      target = { x: target.x + delta.x, z: target.z + delta.z };
-    } else if (planned && from.intent) {
-      const origin = floorChanged ? mapPoint(point, from.floor, floor) : point;
-      const delta = walkDelta();
-      target = { x: origin.x + delta.x, z: origin.z + delta.z };
-    } else if (floorChanged) {
-      target = mapPoint(point, from.floor, floor);
-    } else {
-      target = planned ? piggiePoint(planned[index]) : point;
-    }
-    const targetX = clamp(target.x, box.minX, box.maxX);
-    const targetZ = clamp(target.z, box.minZ, box.maxZ);
-    const jumped = Math.hypot(containedX - point.x, containedZ - point.z);
+    // An unfinished remap keeps its target. With a walking history, budget from where the Piggie is.
+    // Otherwise head for the planned pose.
+    let anchor: Point;
+    if (from.targets) anchor = { x: from.targets[index][0], z: from.targets[index][2] };
+    else if (floorChanged || from.intent) anchor = point;
+    else anchor = piggiePoint(pose);
+    if (floorChanged) anchor = mapPoint(anchor, from.floor, floor);
+    const delta = walkDelta();
+    const target = contain({ x: anchor.x + delta.x, z: anchor.z + delta.z }, box);
+    const jumped = Math.hypot(contained.x - point.x, contained.z - point.z);
     const remaining = Math.max(0, step - jumped);
-    const dx = targetX - containedX;
-    const dz = targetZ - containedZ;
+    const dx = target.x - contained.x;
+    const dz = target.z - contained.z;
     const distance = Math.hypot(dx, dz);
     const progress = distance === 0 ? 0 : Math.min(1, remaining / distance);
-    const nextX = containedX + dx * progress;
-    const nextZ = containedZ + dz * progress;
+    const nextX = contained.x + dx * progress;
+    const nextZ = contained.z + dz * progress;
     const moveX = nextX - point.x;
     const moveZ = nextZ - point.z;
     const moved = Math.hypot(moveX, moveZ);
@@ -353,21 +345,17 @@ export function resizeFloor(
         activity: moved > 1e-12 ? 'walk' : pose.activity,
         heading: moved > 1e-12 ? Math.atan2(-moveZ, moveX) : pose.heading,
       },
-      target: [targetX, 0, targetZ] as const,
-      reached: Math.hypot(targetX - nextX, targetZ - nextZ) <= 1e-12,
+      target: [target.x, 0, target.z] as const,
+      reached: Math.hypot(target.x - nextX, target.z - nextZ) <= 1e-12,
     };
   };
 
   const left = remap(0, -1);
   const right = remap(1, 1);
   const pending = !left.reached || !right.reached || scale + 1e-12 < fitted;
-  const intent = planned
-    ? planned
-    : from.intent
-      ? (floorChanged
-        ? [mapPiggie(from.intent[0], from.floor, floor), mapPiggie(from.intent[1], from.floor, floor)] as const
-        : from.intent)
-      : undefined;
+  const intent = planned ?? (from.intent && floorChanged
+    ? [mapPiggie(from.intent[0], from.floor, floor), mapPiggie(from.intent[1], from.floor, floor)] as const
+    : from.intent);
   return {
     floor,
     scale,

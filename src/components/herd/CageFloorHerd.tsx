@@ -38,11 +38,16 @@ function planFor(floor: CageFloorSize): HerdPlan | null {
   }
 }
 
-function standOnBedding(
-  position: readonly [number, number, number],
-  scale: number,
-): [number, number, number] {
-  return [position[0], position[1] + STAND_Y * scale, position[2]];
+type Spot = [number, number, number];
+
+/** Moves the spots in place to where the Piggies stand on the bedding. */
+function standOnBedding(spots: readonly [Spot, Spot], piggies: HerdFrame['piggies'], scale: number) {
+  spots.forEach((spot, index) => {
+    const [x, y, z] = piggies[index].position;
+    spot[0] = x;
+    spot[1] = y + STAND_Y * scale;
+    spot[2] = z;
+  });
 }
 
 function shownFrom(
@@ -67,10 +72,6 @@ function sameShown(left: ShownPose, right: ShownPose): boolean {
     && left.activities[1] === right.activities[1];
 }
 
-function snapshot(floor: CageFloorSize, scale: number, piggies: HerdFrame['piggies']): HerdFrame {
-  return { floor: { width: floor.width, depth: floor.depth }, scale, piggies };
-}
-
 /** The two Piggies on the Cage Floor, with a thin bedding strip under them. */
 const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStateChange }) => {
   const plan = useMemo(() => planFor(floor), [floor.width, floor.depth]);
@@ -79,14 +80,12 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
   const lastState = useRef<HerdState | null>(null);
   const lastWall = useRef(0);
   const displayed = useRef<HerdFrame | null>(null);
-  const leftSpot = useRef<[number, number, number]>([0, STAND_Y, 0]);
-  const rightSpot = useRef<[number, number, number]>([0, STAND_Y, 0]);
+  const spots = useRef<[Spot, Spot]>([[0, STAND_Y, 0], [0, STAND_Y, 0]]);
 
   const [shown, setShown] = useState<ShownPose | null>(() => {
     if (!plan) return null;
     const initial = herdFrame(plan, 0, motion);
-    leftSpot.current = standOnBedding(initial.piggies[0].position, initial.scale);
-    rightSpot.current = standOnBedding(initial.piggies[1].position, initial.scale);
+    standOnBedding(spots.current, initial.piggies, initial.scale);
     return shownFrom(initial.piggies, initial.scale, initial.animate);
   });
 
@@ -116,7 +115,7 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
   const applyFrame = (seconds: number, frameSeconds: number) => {
     if (!plan) return;
     const mapped = herdFrame(plan, seconds, motion);
-    let piggies = mapped.piggies;
+    let piggies: HerdFrame['piggies'] = mapped.piggies;
     let scale = mapped.scale;
     const previous = displayed.current;
     const floorChanged = previous !== null
@@ -124,25 +123,14 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
 
     if (motion && previous && (floorChanged || previous.targets)) {
       const resized = resizeFloor(previous, floor, plan.at(seconds), frameSeconds);
-      piggies = [
-        { ...resized.piggies[0], pose: null },
-        { ...resized.piggies[1], pose: null },
-      ];
+      piggies = resized.piggies;
       scale = resized.scale;
       displayed.current = resized;
     } else {
-      displayed.current = snapshot(floor, scale, [
-        { position: piggies[0].position, heading: piggies[0].heading, activity: piggies[0].activity },
-        { position: piggies[1].position, heading: piggies[1].heading, activity: piggies[1].activity },
-      ]);
+      displayed.current = { floor: { width: floor.width, depth: floor.depth }, scale, piggies };
     }
 
-    leftSpot.current[0] = piggies[0].position[0];
-    leftSpot.current[1] = piggies[0].position[1] + STAND_Y * scale;
-    leftSpot.current[2] = piggies[0].position[2];
-    rightSpot.current[0] = piggies[1].position[0];
-    rightSpot.current[1] = piggies[1].position[1] + STAND_Y * scale;
-    rightSpot.current[2] = piggies[1].position[2];
+    standOnBedding(spots.current, piggies, scale);
 
     const nextShown = shownFrom(piggies, scale, mapped.animate);
     setShown((current) => (current && sameShown(current, nextShown) ? current : nextShown));
@@ -177,7 +165,7 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
           key={piggie.id}
           coat={piggie.coat}
           activity={shown.activities[index]}
-          position={index === 0 ? leftSpot.current : rightSpot.current}
+          position={spots.current[index]}
           heading={shown.headings[index]}
           scale={shown.scale}
           seed={index * 2.1}

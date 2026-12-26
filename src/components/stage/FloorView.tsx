@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { View } from '@react-three/drei/web/View';
-import { OrthographicCamera, Vector2, Vector4 } from 'three';
+import { OrthographicCamera } from 'three';
 import Herd from '../herd/index';
 import type { CageFloorSize, HerdState } from './contracts';
 import { useFrameActivity } from './FrameScheduler';
 import { FLOOR_VIEW_HEIGHT, floorSize } from './floor';
 import { readPageLighting } from './lighting';
 import { useSectionVisibility } from './useSectionVisibility';
+import { isOnScreen, useDrawnBox, useOnScreen } from './viewport';
+
 
 /** Farther than the Cage Prop cameras (3.6), so the Herd reads as background. */
 const FLOOR_DISTANCE = 10;
@@ -16,12 +18,6 @@ const FLOOR_ELEVATION = 0.35;
 const FLOOR_CONTRAST = 0.75;
 
 type ManualOrtho = OrthographicCamera & { manual: boolean };
-
-function isOnScreen(floor: HTMLElement): boolean {
-  const box = floor.getBoundingClientRect();
-  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0
-    && box.top < window.innerHeight && box.left < window.innerWidth;
-}
 
 function readFloorBox(floor: HTMLElement): { cssWidth: number; cssHeight: number; size: CageFloorSize } {
   const box = floor.getBoundingClientRect();
@@ -96,7 +92,7 @@ function FloorDaylight() {
 
 /** Draws the Herd on the Cage Floor and writes `data-herd-state` from its callback. */
 function FloorScene({ floor, section, motion }: FloorViewProps) {
-  const { gl, scene } = useThree();
+  const { scene } = useThree();
   const [{ cssWidth, cssHeight, size }, setBox] = useState(() => readFloorBox(floor));
   const [inView, setInView] = useState(false);
   const herdState = useRef<HerdState | null>(null);
@@ -117,28 +113,7 @@ function FloorScene({ floor, section, motion }: FloorViewProps) {
     markDirty();
   });
 
-  useLayoutEffect(() => {
-    const previous = scene.onAfterRender;
-    const scissor = new Vector4();
-    const canvasSize = new Vector2();
-    scene.onAfterRender = (...args) => {
-      previous.apply(scene, args);
-      if (!scene.visible) return;
-      gl.getScissor(scissor);
-      gl.getSize(canvasSize);
-      const canvas = gl.domElement.getBoundingClientRect();
-      floor.dataset.drawnBox = [
-        canvas.left + scissor.x * canvas.width / canvasSize.x,
-        canvas.top + (canvasSize.y - scissor.y - scissor.w) * canvas.height / canvasSize.y,
-        scissor.z * canvas.width / canvasSize.x,
-        scissor.w * canvas.height / canvasSize.y,
-      ].map(Math.round).join(' ');
-    };
-    return () => {
-      scene.onAfterRender = previous;
-      delete floor.dataset.drawnBox;
-    };
-  }, [floor, gl, scene]);
+  useDrawnBox(floor);
 
   useEffect(() => {
     const measure = () => {
@@ -177,30 +152,7 @@ function FloorScene({ floor, section, motion }: FloorViewProps) {
 /** A drei View tracking the Cage Floor, so the Herd is drawn there and clipped to it. */
 export default function FloorView(props: FloorViewProps) {
   const track = useMemo(() => ({ current: props.floor }), [props.floor]);
-  const [onScreen, setOnScreen] = useState(() => !document.hidden && isOnScreen(props.floor));
-  useEffect(() => {
-    let previous = !document.hidden && isOnScreen(props.floor);
-    setOnScreen(previous);
-    const measure = () => {
-      const next = !document.hidden && isOnScreen(props.floor);
-      if (next === previous) return;
-      previous = next;
-      setOnScreen(next);
-    };
-    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(measure);
-    observer?.observe(props.floor);
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
-    window.visualViewport?.addEventListener('resize', measure);
-    document.addEventListener('visibilitychange', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('resize', measure);
-      document.removeEventListener('visibilitychange', measure);
-    };
-  }, [props.floor]);
+  const onScreen = useOnScreen(props.floor);
   return (
     <View track={track} visible={onScreen}>
       <FloorScene {...props} />

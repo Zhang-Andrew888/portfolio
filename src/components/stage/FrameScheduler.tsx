@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { needsFrame, type FrameActivity } from './scheduler';
+import { isBoxOnScreen } from './viewport';
 
 type ReadActivity = () => FrameActivity;
 
@@ -86,14 +87,12 @@ export default function FrameScheduler({ motion, children }: { motion: boolean; 
     if (typeof MutationObserver === 'undefined' || typeof ResizeObserver === 'undefined') return;
     const slots = Array.from(document.querySelectorAll<HTMLElement>('[data-prop-slot], [data-cage-floor]'));
     let boxes = slots.map((slot) => slot.getBoundingClientRect());
-    const visible = (box: DOMRect) => box.width > 0 && box.height > 0
-      && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
     const measure = () => {
       if (document.hidden) return;
       const next = slots.map((slot) => slot.getBoundingClientRect());
       const changed = next.some((box, index) => {
         const previous = boxes[index];
-        return (visible(previous) || visible(box))
+        return (isBoxOnScreen(previous) || isBoxOnScreen(box))
           && (box.x !== previous.x || box.y !== previous.y
             || box.width !== previous.width || box.height !== previous.height);
       });
