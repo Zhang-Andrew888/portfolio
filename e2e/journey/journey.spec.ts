@@ -232,9 +232,13 @@ async function rememberVisibleContent(page: Page): Promise<void> {
   });
 }
 
-async function expectAllContentRead(page: Page): Promise<void> {
-  const journey = await journeyOf(page);
-  const expected = await page.evaluate(() => {
+interface ContentItem {
+  key: string;
+  label: string;
+}
+
+async function listContentOccurrences(page: Page): Promise<ContentItem[]> {
+  return page.evaluate(() => {
     const root = document.querySelector('main');
     if (!root) return [];
     const items: { key: string; label: string }[] = [];
@@ -255,10 +259,17 @@ async function expectAllContentRead(page: Page): Promise<void> {
     }
     return items;
   });
-  expect(expected.length).toBeGreaterThan(0);
-  for (const item of expected) {
+}
+
+async function expectAllContentRead(page: Page, baseline: ContentItem[]): Promise<void> {
+  const journey = await journeyOf(page);
+  const live = await listContentOccurrences(page);
+  expect(live, 'fallback keeps the baseline content').toEqual(baseline);
+  expect(baseline.length).toBeGreaterThan(0);
+  for (const item of baseline) {
     const record = journey.occurrences[item.key];
     expect(record, `Visitor reads every fragment of ${item.label}`).toBeTruthy();
+    expect(record!.label).toBe(item.label);
     expect(record!.seen.slice().sort((a, b) => a - b), `Visitor reads every fragment of ${item.label}`)
       .toEqual(Array.from({ length: record!.total }, (_, fragment) => fragment));
   }
@@ -403,7 +414,13 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
   const errors = collectConsoleErrors(page);
   const webgl = webglProject(testInfo.project.name);
   await observeJourney(page);
-  await gotoHome(page);
+  await page.goto('/');
+  await expect(page.locator('main')).toBeVisible();
+  const baseline = await listContentOccurrences(page);
+  await page.waitForFunction(() => {
+    const stage = document.documentElement.dataset.stage;
+    return stage === 'ready' || stage === 'off';
+  });
   await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
   await expect(page.locator('[data-prop-slot]')).toHaveCount(SECTION_IDS.length);
   await expect(page.locator('[data-cage-floor]')).toHaveCount(1);
@@ -422,7 +439,7 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     });
   }
   const afterDown = await journeyOf(page);
-  await expectAllContentRead(page);
+  await expectAllContentRead(page, baseline);
   await expect(page.getByRole('img', { name: about.photo.alt, exact: true })).toBeVisible();
   for (const interest of interests) {
     if (interest.excerpt.kind === 'photo') {
@@ -459,9 +476,10 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
         `${id} is shown during the upward scroll: start=${start} up=${upward.join(',')}`,
       ).toBe(true);
       if (start === 'shown') {
-        expect(upward, `${id} sinks during the upward scroll`).toEqual(
-          expect.arrayContaining(['sinking', 'hidden']),
-        );
+        expect(
+          followsOrder(upward, ['sinking', 'hidden']),
+          `${id} sinks and hides during the upward scroll: ${upward.join(',')}`,
+        ).toBe(true);
       } else if (await sectionInView(page, id)) {
         expect(
           followsOrder(upward, ['popping', 'shown']),
@@ -480,16 +498,18 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     const returned = await journeyOf(page);
     expect(statesOf(returned, 'herd')).toEqual(['away', 'arriving', 'lingering', 'paused', 'lingering']);
     for (const id of SECTION_IDS) {
+      if (lastStateBefore(afterDown, id, downBoundary) !== 'shown') continue;
+      const returning = statesAfter(returned, id, downBoundary);
       expect(
-        statesOf(returned, id).filter((state) => state === 'shown').length,
-        `${id} pops up again after scrolling back`,
-      ).toBeGreaterThanOrEqual(2);
+        followsOrder(returning, ['sinking', 'hidden', 'popping', 'shown']),
+        `${id} sinks, hides, pops and shows across the return journey: ${returning.join(',')}`,
+      ).toBe(true);
     }
     expect(returned.escaped).toEqual([]);
   } else {
     await expectCollapsed(page);
     await slowScroll(page, -1, webgl);
-    await expectAllContentRead(page);
+    await expectAllContentRead(page, baseline);
     await expectProjectLinks(page);
     await scrollToSection(page, 'contact');
     await expectContactLinks(page);
