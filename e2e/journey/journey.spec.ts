@@ -1,0 +1,437 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+import projects from '../../src/data/projects.json' with { type: 'json' };
+import interests from '../../src/data/interests.json' with { type: 'json' };
+import {
+  boxOf,
+  collectConsoleErrors,
+  countFrames,
+  drawnBox,
+  expectNoSideScroll,
+  gotoHome,
+  scrollToSection,
+} from '../fixtures';
+
+const SECTION_IDS = ['home', 'projects', 'interests', 'contact'] as const;
+type SectionId = (typeof SECTION_IDS)[number];
+const DECOR = '[data-prop-slot], [data-cage-floor]';
+const CONTENT = [
+  'Andrew Zhang',
+  'About',
+  'Education & Skills',
+  'The Hay Loft',
+  'The Playpen',
+  'Wheek at Me',
+  ...projects.map((project) => project.name),
+  ...interests.map((interest) => interest.name),
+];
+// PR #80: the first Cage Prop draw compiles shaders in software WebGL.
+const FIRST_DRAW_MS = 3000;
+
+interface StateChange {
+  id: string;
+  state: string;
+  at: number;
+}
+
+interface Journey {
+  states: StateChange[];
+  contactAt: number | null;
+  escaped: string[];
+  seen: string[];
+}
+
+declare global {
+  interface Window {
+    __journey: Journey;
+  }
+}
+
+function webglProject(name: string): boolean {
+  return name !== 'no-webgl';
+}
+
+/** Records C2 state transitions and drawn-box escapes without requesting frames. */
+async function observeJourney(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const journey: Journey = { states: [], contactAt: null, escaped: [], seen: [] };
+    window.__journey = journey;
+    const idOf = (element: Element) => element.getAttribute('data-prop-slot') ?? 'herd';
+    const recordState = (element: Element, state: string | null) => {
+      if (!state) return;
+      const id = idOf(element);
+      if (journey.states.filter((entry) => entry.id === id).at(-1)?.state !== state) {
+        journey.states.push({ id, state, at: performance.now() });
+      }
+    };
+    new MutationObserver((records) => {
+      for (const [index, record] of records.entries()) {
+        const element = record.target as Element;
+        const attribute = record.attributeName!;
+        if (attribute !== 'data-drawn-box') {
+          const next = records.slice(index + 1).find((candidate) =>
+            candidate.target === element && candidate.attributeName === attribute);
+          recordState(element, next ? next.oldValue : element.getAttribute(attribute));
+          continue;
+        }
+        const value = element.getAttribute(attribute);
+        if (!value) continue;
+        const [x, y, width, height] = value.split(' ').map(Number);
+        const slot = element.getBoundingClientRect();
+        if (
+          ![x, y, width, height].every(Number.isFinite)
+          || width <= 0
+          || height <= 0
+          || x < slot.left - 1
+          || y < slot.top - 1
+          || x + width > slot.right + 1
+          || y + height > slot.bottom + 1
+        ) {
+          journey.escaped.push(`${idOf(element)}: ${value}`);
+        }
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeOldValue: true,
+      attributeFilter: ['data-prop-state', 'data-herd-state', 'data-drawn-box'],
+    });
+    const markContact = () => {
+      if (journey.contactAt !== null) return;
+      const rect = document.getElementById('contact')?.getBoundingClientRect();
+      if (!rect) return;
+      const visible = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0));
+      if (visible >= Math.min(innerHeight / 3, rect.height)) {
+        journey.contactAt = performance.now();
+      }
+    };
+    window.addEventListener('scroll', markContact, { passive: true });
+    markContact();
+  });
+}
+
+async function journeyOf(page: Page): Promise<Journey> {
+  return page.evaluate(() => window.__journey);
+}
+
+function statesOf(journey: Journey, id: string): string[] {
+  return journey.states.filter((entry) => entry.id === id).map((entry) => entry.state);
+}
+
+async function expectCollapsed(page: Page): Promise<void> {
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(
+    await page.locator(DECOR).evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().height),
+    ),
+  ).toEqual([0, 0, 0, 0, 0]);
+}
+
+async function expectDrawnInside(page: Page): Promise<void> {
+  for (const element of await page.locator(DECOR).all()) {
+    const box = await boxOf(element);
+    const viewport = page.viewportSize()!;
+    if (box.height === 0 || box.y >= viewport.height || box.y + box.height <= 0) continue;
+    await expect.poll(async () => {
+      const drawn = await drawnBox(element);
+      const slot = await boxOf(element);
+      if (!drawn || drawn.width <= 0 || drawn.height <= 0) return false;
+      return (
+        drawn.x >= slot.x - 1
+        && drawn.y >= slot.y - 1
+        && drawn.x + drawn.width <= slot.x + slot.width + 1
+        && drawn.y + drawn.height <= slot.y + slot.height + 1
+      );
+    }).toBe(true);
+  }
+}
+
+async function rememberVisibleContent(page: Page): Promise<void> {
+  await page.evaluate((needles) => {
+    const text = document.querySelector('main')?.innerText ?? '';
+    for (const needle of needles) {
+      if (text.includes(needle) && !window.__journey.seen.includes(needle)) {
+        const node = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li')]
+          .find((element) => (element.textContent ?? '').includes(needle));
+        if (!node) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < innerHeight && rect.width > 0 && rect.height > 0) {
+          window.__journey.seen.push(needle);
+        }
+      }
+    }
+  }, CONTENT);
+}
+
+async function sectionInView(page: Page, id: SectionId): Promise<boolean> {
+  return page.evaluate((sectionId) => {
+    const section = document.getElementById(sectionId);
+    if (!section) return false;
+    const rect = section.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0));
+    return visible >= Math.min(innerHeight / 3, rect.height);
+  }, id);
+}
+
+/** Slow native wheel scroll. Waits for each in-view Prop Slot to show when WebGL is on. */
+async function slowScroll(page: Page, direction: 1 | -1, webgl: boolean): Promise<Set<SectionId>> {
+  const viewport = page.viewportSize()!;
+  const step = Math.max(64, Math.round(viewport.height / 8));
+  const visited = new Set<SectionId>();
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  let previous = await page.evaluate(() => window.scrollY);
+  for (let turn = 0; turn < 320; turn++) {
+    await expectNoSideScroll(page);
+    await rememberVisibleContent(page);
+    if (webgl) {
+      for (const id of SECTION_IDS) {
+        if (!(await sectionInView(page, id))) continue;
+        visited.add(id);
+        await expect(page.locator(`[data-prop-slot="${id}"]`)).toHaveAttribute(
+          'data-prop-state',
+          'shown',
+          { timeout: FIRST_DRAW_MS },
+        );
+      }
+      await expectDrawnInside(page);
+    } else {
+      for (const id of SECTION_IDS) {
+        if (await sectionInView(page, id)) visited.add(id);
+      }
+      await expectCollapsed(page);
+    }
+    const atEnd = await page.evaluate((down) => (
+      down
+        ? Math.ceil(window.scrollY + innerHeight) >= document.documentElement.scrollHeight - 1
+        : window.scrollY === 0
+    ), direction === 1);
+    if (atEnd) {
+      expect([...visited].sort(), 'slow scroll visits every Section').toEqual([...SECTION_IDS].sort());
+      return visited;
+    }
+    await page.mouse.wheel(0, direction * step);
+    await expect.poll(async () => direction * ((await page.evaluate(() => window.scrollY)) - previous), {
+      message: 'native scrolling must keep moving',
+      timeout: FIRST_DRAW_MS,
+    }).toBeGreaterThan(0);
+    await page.waitForTimeout(160);
+    previous = await page.evaluate(() => window.scrollY);
+  }
+  throw new Error(`Native scroll did not reach the ${direction === 1 ? 'bottom' : 'top'}`);
+}
+
+async function jumpToContact(page: Page): Promise<void> {
+  const nav = page.getByRole('navigation', { name: 'Sections', exact: true });
+  const menu = nav.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await nav.getByRole('link', { name: 'Contact', exact: true }).click();
+  await expect(page).toHaveURL(/#contact$/);
+}
+
+test('the Cage Prop registry has no placeholders', async () => {
+  const registry = await readFile(new URL('../../src/components/props/registry.ts', import.meta.url), 'utf8');
+  expect(registry).toContain("from './home'");
+  expect(registry).toContain("from './hay-loft'");
+  expect(registry).toContain("from './playpen'");
+  expect(registry).toContain("from './wheek'");
+  for (const file of [
+    '../../src/components/props/home/index.ts',
+    '../../src/components/props/hay-loft/index.ts',
+    '../../src/components/props/playpen/index.ts',
+    '../../src/components/props/wheek/index.ts',
+    '../../src/components/herd/index.ts',
+  ]) {
+    const source = await readFile(new URL(file, import.meta.url), 'utf8');
+    expect(source, file).not.toMatch(/Placeholder/);
+  }
+});
+
+test('a Visitor slowly scrolls through the real Cage Props and Herd, then returns without another arrival', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  const errors = collectConsoleErrors(page);
+  const webgl = webglProject(testInfo.project.name);
+  await observeJourney(page);
+  await gotoHome(page);
+  await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
+  await expect(page.locator('[data-prop-slot]')).toHaveCount(SECTION_IDS.length);
+  await expect(page.locator('[data-cage-floor]')).toHaveCount(1);
+  if (webgl) {
+    await expect(page.locator('[data-prop-slot="home"]')).toHaveAttribute('data-prop-state', 'shown', {
+      timeout: FIRST_DRAW_MS,
+    });
+  } else {
+    await expectCollapsed(page);
+  }
+
+  await slowScroll(page, 1, webgl);
+  if (webgl) {
+    await expect(page.locator('[data-cage-floor]')).toHaveAttribute('data-herd-state', 'lingering', {
+      timeout: FIRST_DRAW_MS,
+    });
+  }
+  const afterDown = await journeyOf(page);
+  for (const needle of CONTENT) {
+    expect(afterDown.seen, `Visitor reads ${needle}`).toContain(needle);
+  }
+
+  if (webgl) {
+    const floor = page.locator('[data-cage-floor]');
+    for (const id of SECTION_IDS) {
+      expect(statesOf(afterDown, id), `${id} is shown on the way down`).toContain('shown');
+    }
+    expect(statesOf(afterDown, 'herd')).toEqual(['away', 'arriving', 'lingering']);
+    expect(afterDown.contactAt).not.toBeNull();
+    const lingering = afterDown.states.find((entry) => entry.id === 'herd' && entry.state === 'lingering')!;
+    expect(lingering.at).toBeGreaterThanOrEqual(afterDown.contactAt!);
+    expect(lingering.at - afterDown.contactAt!).toBeLessThanOrEqual(FIRST_DRAW_MS);
+    expect(afterDown.escaped).toEqual([]);
+
+    await slowScroll(page, -1, webgl);
+    await expect(floor).toHaveAttribute('data-herd-state', 'paused');
+    await expect(page.locator('[data-prop-slot="home"]')).toHaveAttribute('data-prop-state', 'shown', {
+      timeout: FIRST_DRAW_MS,
+    });
+    const afterUp = await journeyOf(page);
+    expect(
+      statesOf(afterUp, 'home').filter((state) => state === 'shown').length,
+      'Home pops up again while scrolling up',
+    ).toBeGreaterThanOrEqual(2);
+    for (const id of SECTION_IDS) {
+      const states = statesOf(afterUp, id);
+      const firstShown = states.indexOf('shown');
+      expect(firstShown, `${id} was shown on the way down`).toBeGreaterThanOrEqual(0);
+      if (!(await sectionInView(page, id))) {
+        expect(states.slice(firstShown), `${id} sinks after leaving view`).toEqual(
+          expect.arrayContaining(['sinking', 'hidden']),
+        );
+      }
+    }
+
+    await slowScroll(page, 1, webgl);
+    await expect(floor).toHaveAttribute('data-herd-state', 'lingering', { timeout: FIRST_DRAW_MS });
+    const returned = await journeyOf(page);
+    expect(statesOf(returned, 'herd')).toEqual(['away', 'arriving', 'lingering', 'paused', 'lingering']);
+    for (const id of SECTION_IDS) {
+      expect(
+        statesOf(returned, id).filter((state) => state === 'shown').length,
+        `${id} pops up again after scrolling back`,
+      ).toBeGreaterThanOrEqual(2);
+    }
+    expect(returned.escaped).toEqual([]);
+  } else {
+    await expectCollapsed(page);
+    await slowScroll(page, -1, webgl);
+    const afterUp = await journeyOf(page);
+    for (const needle of CONTENT) {
+      expect(afterUp.seen, `Visitor still reads ${needle}`).toContain(needle);
+    }
+    await expectCollapsed(page);
+  }
+
+  await expect(page.locator('main')).toContainText('Wheek at Me');
+  await expectNoSideScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test('a nav jump shows the mailbox and Plain Mode off, on, then off keeps pop-ups working', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const errors = collectConsoleErrors(page);
+  const webgl = webglProject(testInfo.project.name);
+  await observeJourney(page);
+  await gotoHome(page);
+  await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
+  const content = () => page.locator('main').innerText();
+  const original = await content();
+  const toggle = page.getByRole('button', { name: 'Skip the hay', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  const jumpedAt = await page.evaluate(() => performance.now());
+  await jumpToContact(page);
+  await expect(page.getByRole('heading', { name: 'Wheek at Me', exact: true })).toBeInViewport();
+  if (webgl) {
+    const mailbox = page.locator('[data-prop-slot="contact"]');
+    await expect(mailbox).toHaveAttribute('data-prop-state', 'shown', { timeout: FIRST_DRAW_MS });
+    const shown = (await journeyOf(page)).states.find(
+      (entry) => entry.id === 'contact' && entry.state === 'shown',
+    )!;
+    expect(shown.at - jumpedAt).toBeLessThanOrEqual(FIRST_DRAW_MS);
+    await expectDrawnInside(page);
+  } else {
+    await expectCollapsed(page);
+  }
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-plain', 'true');
+  await expectCollapsed(page);
+  expect(await content()).toBe(original);
+
+  const remountAt = (await journeyOf(page)).states.length;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
+  expect(await content()).toBe(original);
+  for (const id of SECTION_IDS) {
+    await scrollToSection(page, id);
+    if (webgl) {
+      const slot = page.locator(`[data-prop-slot="${id}"]`);
+      await expect(slot).toHaveAttribute('data-prop-state', 'shown', { timeout: FIRST_DRAW_MS });
+      await expectDrawnInside(page);
+      const states = (await journeyOf(page)).states
+        .slice(remountAt)
+        .filter((entry) => entry.id === id)
+        .map((entry) => entry.state);
+      expect(states, `${id} pops up after Plain Mode ends`).toEqual(
+        expect.arrayContaining(['popping', 'shown']),
+      );
+    } else {
+      await expectCollapsed(page);
+    }
+    await expectNoSideScroll(page);
+  }
+  expect((await journeyOf(page)).escaped).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test.describe('the journey with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('shows still Cage Props and the Herd directly and requests zero frames over two still seconds', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(120_000);
+    const errors = collectConsoleErrors(page);
+    const webgl = webglProject(testInfo.project.name);
+    await observeJourney(page);
+    await gotoHome(page);
+    await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
+
+    await slowScroll(page, 1, webgl);
+    if (webgl) {
+      const floor = page.locator('[data-cage-floor]');
+      await floor.scrollIntoViewIfNeeded();
+      await expect(floor).toHaveAttribute('data-herd-state', 'still');
+      await expectDrawnInside(page);
+      const journey = await journeyOf(page);
+      for (const id of SECTION_IDS) {
+        const states = statesOf(journey, id);
+        expect(states).toContain('shown');
+        expect(states.every((state) => state === 'hidden' || state === 'shown')).toBe(true);
+      }
+      expect(statesOf(journey, 'herd')).toEqual(['still']);
+      expect(journey.escaped).toEqual([]);
+    } else {
+      await expectCollapsed(page);
+    }
+
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    expect(await countFrames(page, 2000)).toBe(0);
+    await expectNoSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+});
