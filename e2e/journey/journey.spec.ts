@@ -1,7 +1,19 @@
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import projects from '../../src/data/projects.json' with { type: 'json' };
+import { createVitest } from 'vitest/node';
+import { CAGE_PROPS } from '../../src/components/props/registry';
+import Placeholder from '../../src/components/props/Placeholder';
+import HideyHouse from '../../src/components/props/home/HideyHouse';
+import HayRack from '../../src/components/props/hay-loft/HayRack';
+import TunnelAndBall from '../../src/components/props/playpen/TunnelAndBall';
+import Mailbox from '../../src/components/props/wheek/Mailbox';
+import about from '../../src/data/about.json' with { type: 'json' };
+import contact from '../../src/data/contact.json' with { type: 'json' };
+import courses from '../../src/data/courses.json' with { type: 'json' };
+import education from '../../src/data/education.json' with { type: 'json' };
 import interests from '../../src/data/interests.json' with { type: 'json' };
+import projects from '../../src/data/projects.json' with { type: 'json' };
+import skills from '../../src/data/skills.json' with { type: 'json' };
+import { HERO, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL } from '../../src/data/site';
 import {
   boxOf,
   collectConsoleErrors,
@@ -15,16 +27,54 @@ import {
 const SECTION_IDS = ['home', 'projects', 'interests', 'contact'] as const;
 type SectionId = (typeof SECTION_IDS)[number];
 const DECOR = '[data-prop-slot], [data-cage-floor]';
+const REAL_PROPS = {
+  home: HideyHouse,
+  projects: HayRack,
+  interests: TunnelAndBall,
+  contact: Mailbox,
+} as const;
 const CONTENT = [
-  'Andrew Zhang',
+  HERO.name,
+  HERO.intro,
+  ...HERO.ctas.map((cta) => cta.label),
   'About',
+  about.photo.alt,
+  about.subtitle,
+  ...about.paragraphs,
+  about.experienceHeading,
+  ...about.experience.flatMap((entry) => [`${entry.role}, ${entry.organization}`, entry.period, entry.description]),
   'Education & Skills',
+  education.school,
+  education.degree,
+  education.major,
+  education.minors.join(', '),
+  education.expectedGraduation,
+  ...courses.map((course) => `${course.number} - ${course.name}`),
+  'Languages',
+  'Frameworks',
+  'Infrastructure & Tools',
+  'ML',
+  ...skills.map((skill) => skill.name),
   'The Hay Loft',
+  'Projects',
+  PROJECT_CONTRIBUTION_LABEL,
+  ...projects.flatMap((project) => [
+    project.name,
+    project.oneLiner,
+    project.contribution,
+    project.contextBadge,
+  ]),
   'The Playpen',
+  'Interests',
+  ...interests.flatMap((interest) => [
+    interest.name,
+    interest.excerpt.kind === 'text' ? interest.excerpt.text : interest.excerpt.alt,
+  ]),
   'Wheek at Me',
-  ...projects.map((project) => project.name),
-  ...interests.map((interest) => interest.name),
-];
+  'Contact',
+  contact.line,
+  ...contact.links.map((link) => link.label),
+].filter((item): item is string => typeof item === 'string' && item.length > 0);
 // PR #80: the first Cage Prop draw compiles shaders in software WebGL.
 const FIRST_DRAW_MS = 3000;
 
@@ -148,16 +198,17 @@ async function expectDrawnInside(page: Page): Promise<void> {
 
 async function rememberVisibleContent(page: Page): Promise<void> {
   await page.evaluate((needles) => {
-    const text = document.querySelector('main')?.innerText ?? '';
     for (const needle of needles) {
-      if (text.includes(needle) && !window.__journey.seen.includes(needle)) {
-        const node = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li')]
-          .find((element) => (element.textContent ?? '').includes(needle));
-        if (!node) continue;
-        const rect = node.getBoundingClientRect();
-        if (rect.bottom > 0 && rect.top < innerHeight && rect.width > 0 && rect.height > 0) {
-          window.__journey.seen.push(needle);
-        }
+      if (window.__journey.seen.includes(needle)) continue;
+      const candidates = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li, main dt, main dd, main span, main a, main img, main strong')];
+      const node = candidates.find((element) => (
+        (element.textContent ?? '').trim() === needle
+        || element.getAttribute('alt') === needle
+      ));
+      if (!node) continue;
+      const rect = node.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < innerHeight && rect.width > 0 && rect.height > 0) {
+        window.__journey.seen.push(needle);
       }
     }
   }, CONTENT);
@@ -228,22 +279,54 @@ async function jumpToContact(page: Page): Promise<void> {
   await expect(page).toHaveURL(/#contact$/);
 }
 
-test('the Cage Prop registry has no placeholders', async () => {
-  const registry = await readFile(new URL('../../src/components/props/registry.ts', import.meta.url), 'utf8');
-  expect(registry).toContain("from './home'");
-  expect(registry).toContain("from './hay-loft'");
-  expect(registry).toContain("from './playpen'");
-  expect(registry).toContain("from './wheek'");
-  for (const file of [
-    '../../src/components/props/home/index.ts',
-    '../../src/components/props/hay-loft/index.ts',
-    '../../src/components/props/playpen/index.ts',
-    '../../src/components/props/wheek/index.ts',
-    '../../src/components/herd/index.ts',
-  ]) {
-    const source = await readFile(new URL(file, import.meta.url), 'utf8');
-    expect(source, file).not.toMatch(/Placeholder/);
+async function expectContactLinks(page: Page): Promise<void> {
+  const region = page.locator('#contact');
+  for (const link of contact.links) {
+    const anchor = region.getByRole('link', { name: link.accessibleName, exact: true });
+    await expect(anchor).toBeVisible();
+    await expect(anchor).toHaveAttribute('href', link.href);
+    await expect(anchor).toContainText(link.label);
   }
+}
+
+async function expectProjectLinks(page: Page): Promise<void> {
+  for (const project of projects) {
+    const article = page.getByRole('article').filter({
+      has: page.getByRole('heading', { name: project.name, exact: true }),
+    });
+    if (project.sourceUrl) {
+      await expect(article.getByRole('link', { name: `${PROJECT_SOURCE_LABEL} code for ${project.name}` }))
+        .toHaveAttribute('href', project.sourceUrl);
+    } else {
+      await expect(article.getByRole('link')).toHaveCount(0);
+    }
+  }
+}
+
+async function expectHerdEntry(): Promise<void> {
+  const vitest = await createVitest({
+    watch: false,
+    config: false,
+    include: ['e2e/journey/herd-entry-check.ts'],
+  });
+  try {
+    await vitest.start();
+    const files = vitest.state.getFiles();
+    expect(files.length).toBe(1);
+    expect(files[0]?.result?.state).toBe('pass');
+  } finally {
+    await vitest.close();
+  }
+}
+
+test('the Cage Prop registry has no placeholders', async () => {
+  expect(Object.keys(CAGE_PROPS).sort()).toEqual([...SECTION_IDS].sort());
+  for (const id of SECTION_IDS) {
+    expect(CAGE_PROPS[id].id).toBe(id);
+    expect(CAGE_PROPS[id].Component).toBe(REAL_PROPS[id]);
+    expect(CAGE_PROPS[id].Component).not.toBe(Placeholder);
+  }
+  await expectHerdEntry();
 });
 
 test('a Visitor slowly scrolls through the real Cage Props and Herd, then returns without another arrival', async ({
@@ -275,6 +358,14 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
   for (const needle of CONTENT) {
     expect(afterDown.seen, `Visitor reads ${needle}`).toContain(needle);
   }
+  await expect(page.getByRole('img', { name: about.photo.alt, exact: true })).toBeVisible();
+  for (const interest of interests) {
+    if (interest.excerpt.kind === 'photo') {
+      await expect(page.getByRole('img', { name: interest.excerpt.alt, exact: true })).toBeVisible();
+    }
+  }
+  await expectProjectLinks(page);
+  await expectContactLinks(page);
 
   if (webgl) {
     const floor = page.locator('[data-cage-floor]');
@@ -327,6 +418,9 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     for (const needle of CONTENT) {
       expect(afterUp.seen, `Visitor still reads ${needle}`).toContain(needle);
     }
+    await expectProjectLinks(page);
+    await scrollToSection(page, 'contact');
+    await expectContactLinks(page);
     await expectCollapsed(page);
   }
 
