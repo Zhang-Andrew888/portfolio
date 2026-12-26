@@ -5,11 +5,14 @@ Read `CONTEXT.md` before reviewing.
 Load the `code-review-and-quality` skill first with your own skill tool. If it is not there, read `~/.agents/skills/code-review-and-quality/SKILL.md`. If you cannot load it, follow the rules here. For auth, user input or secrets, also load `security-and-hardening`. Where a skill says something different, the rules here win. Do not start other agents, and ask no questions: nobody can answer.
 
 ## Approved redesign takes precedence
-The portfolio is being redesigned as one long vertical scroll themed as a guinea pig cage. Review against the approved documents first: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`. They win over `CONTEXT.md` and over the older presentation rules below wherever they conflict. The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not review against them. `CONTEXT.md` lists the confirmed vocabulary and the old presentation being migrated.
+The portfolio is one long vertical scroll themed as a guinea pig cage.
+Review against the approved documents first: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`.
+They win over `CONTEXT.md` and over the rules below wherever they conflict.
+The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not review against them.
+`CONTEXT.md` describes the current presentation and vocabulary.
 - The Sections are Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact), and all content is readable directly on the page.
 - Each Section has one small themed 3D element: at the side on desktop while its Section is in view, smaller and below the Section heading on phones.
 - The Herd appears only in the background of Wheek at Me, and below the contact icons on phones.
-- Intermediate HTML exception: the existing HTML Places, header, Resume link and JSON content must stay present and usable until the task that owns their replacement. Do not ask for them to be removed early.
 - Do not approve work that adds a camera route, scroll lock or pinning, free-roaming controls, click-to-open panels or modals, Piggies outside Wheek at Me, or dependencies or JSON/schema changes that the assigned task does not authorize.
 - Every other quality check below still applies.
 
@@ -24,9 +27,12 @@ Read the task and its acceptance criteria, then the tests, then the code. Check:
 
 ## When the change touches the UI, also check
 - It reuses the repo's Astro components and design tokens (CSS custom properties), and matches similar Sections. New colors or spacing are tokens, not one-off values.
-- For the temporary HTML Places, every Place except The Hutch has its Plain Label beneath it, and page metadata stays plain.
-- For the temporary HTML, Plain Mode only turns down illustrations and motion, never changes content. `prefers-reduced-motion` is respected.
-- Every word is readable in the Day palette. Once the `scroll-sections` task that removes them lands, there is no Night mood, mood toggle or Resume.
+- The Hay Loft, The Playpen and Wheek at Me show their Plain Label beneath the Section heading.
+  Home uses Andrew's name as its heading, and page metadata stays plain.
+- Plain Mode hides the Cage Props and Herd, collapses their Prop Slots and Cage Floor, and stops their motion, never changing content.
+  `prefers-reduced-motion` is respected.
+- Every word is readable in the Day palette.
+  There is no Night mood, mood toggle or Resume.
 - No 3D element or Piggie covers content at any width, and with `prefers-reduced-motion` they appear without the pop-up motion.
 - The page is fully readable before the 3D layer loads and without WebGL.
 - Projects show one-liner, Contribution and Context Badge in that order, Source Links only where the repo is public, and Headline Projects larger than the rest.

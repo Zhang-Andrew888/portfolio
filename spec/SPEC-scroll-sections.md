@@ -1,6 +1,6 @@
 # Spec: scroll-sections
 
-Status: Approved by the user on December 19, 2026 (Gate 1).
+Status: Implemented on December 26, 2026. Approved by the user on December 19, 2026 (Gate 1).
 
 - Depends on: none
 - Consumers: `section-stage` (Prop Slots), `wheek-herd` (Cage Floor)

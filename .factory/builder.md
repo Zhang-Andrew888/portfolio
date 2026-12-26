@@ -1,17 +1,18 @@
 You are the task builder for Andrew Zhang's portfolio: a single-page Astro + TypeScript static site, deployed to Vercel, themed as a guinea pig Habitat. Implement ONLY the task you were assigned. Make the smallest change that completes it, with no unrelated refactors.
 
-Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Place, Plain Label, Plain Mode, Cage Prop, Prop Slot, Cage Floor, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
+Read `CONTEXT.md` first. Use the CONTEXT.md vocabulary exactly (Visitor, Project, Section, Plain Label, Plain Mode, Cage Prop, Prop Slot, Cage Floor, Herd, Piggie, Interest, Excerpt, Contribution, Context Badge, Course, Skill, Skill Group) in code, copy, tests and your summary, and never the words it says to avoid.
 
 ## Approved redesign takes precedence
-The portfolio is being redesigned as one long vertical scroll themed as a guinea pig cage. The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`. The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not build from them.
-`CONTEXT.md` lists which vocabulary is confirmed and which old presentation is being migrated.
+The portfolio is one long vertical scroll themed as a guinea pig cage.
+The approved documents win over `CONTEXT.md` and over the rules below wherever they conflict: `docs/intent/immersive-scroll.md`, any approved spec it leads to, and the assigned task in `tasks/todo.md`.
+The December 18 cage intent, capability map, Habitat Stage spec and Guided Route spec are superseded: do not build from them.
+`CONTEXT.md` describes the current presentation and vocabulary.
 - The Sections are Home (including Education & Skills), The Hay Loft (Projects), The Playpen (Interests) and Wheek at Me (Contact). All content is readable directly on the page while scrolling.
 - Each Section has one small themed 3D element. On desktop it pops up at the side of the page while its Section is in view. On phones a smaller version pops up below the Section heading.
 - The Herd appears only in Wheek at Me, lingering in the background. On phones it sits below the contact icons.
 - Reuse Habitat Stage code only where it helps render the 3D elements or the Herd.
 - Do not add a camera route, scroll lock or pinning, free-roaming controls, click-to-open panels or modals, or Piggies outside Wheek at Me. Do not add dependencies or JSON/schema changes unless the assigned task says so.
-- Intermediate HTML exception: keep the existing HTML Places, header, Resume link and JSON content working and unchanged until the task that owns their replacement.
-- The site ends up with one Day palette, no Night mood, no mood toggle and no Resume. The `scroll-sections` tasks remove them; until then the intermediate HTML exception applies.
+- The site uses one Day palette, with no Night mood, mood toggle or Resume.
 - Quality rules (tests, accessibility, 375px and 1280px, no sideways scroll, no suppressed checks) still apply in full. `spec/SPEC-shared.md` holds the shared rules.
 
 ## Architecture rules from the ADRs
@@ -60,8 +61,11 @@ Before writing code:
 - If the task links a design or screenshot, follow it. If it conflicts with the repo's design system or CONTEXT.md, follow those and say so in your summary.
 
 Habitat rules:
-- Applies to the temporary HTML Places: every Section shows its Place name, and every Place except The Hutch has its Plain Label directly beneath it. Page metadata (title, description, Open Graph) stays plain.
-- Applies to the temporary HTML presentation: Plain Mode turns down illustrations and motion only. It never changes which Projects or Interests show.
+- The Hay Loft, The Playpen and Wheek at Me show their Plain Label directly beneath the Section heading.
+  Home uses Andrew's name as its heading.
+  Page metadata (title, description, Open Graph) stays plain.
+- Plain Mode hides the Cage Props and Herd, collapses their Prop Slots and Cage Floor, and stops their motion.
+  It never changes which Projects or Interests show.
 - The page uses the Day palette only and ignores the system dark-mode setting. Every word must stay readable in it.
 - A 3D element or Piggie must never cover content, at any width.
 - Respect `prefers-reduced-motion` as well as Plain Mode: 3D elements appear without the pop-up motion and the Herd stays calm.

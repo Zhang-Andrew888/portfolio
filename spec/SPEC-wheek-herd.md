@@ -1,6 +1,6 @@
 # Spec: wheek-herd
 
-Status: Approved by the user on December 19, 2026 (Gate 1).
+Status: Implemented on December 26, 2026. Approved by the user on December 19, 2026 (Gate 1).
 
 - Depends on: `section-stage` (Herd contract), `scroll-sections` (Cage Floor markup)
 - Consumers: none
