@@ -287,6 +287,15 @@ function lastStateBefore(journey: Journey, id: string, boundary: number): string
   return journey.states.slice(0, boundary).filter((entry) => entry.id === id).at(-1)?.state;
 }
 
+function followsOrder(states: string[], expected: string[]): boolean {
+  let index = 0;
+  for (const state of states) {
+    if (state === expected[index]) index += 1;
+    if (index === expected.length) return true;
+  }
+  return false;
+}
+
 async function sectionInView(page: Page, id: SectionId): Promise<boolean> {
   return page.evaluate((sectionId) => {
     const section = document.getElementById(sectionId);
@@ -471,10 +480,16 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
         expect(upward, `${id} sinks during the upward scroll`).toEqual(
           expect.arrayContaining(['sinking', 'hidden']),
         );
+      } else if (await sectionInView(page, id)) {
+        expect(
+          followsOrder(upward, ['popping', 'shown']),
+          `${id} pops up again and stays shown at the top: ${upward.join(',')}`,
+        ).toBe(true);
       } else {
-        expect(upward, `${id} pops up again during the upward scroll`).toEqual(
-          expect.arrayContaining(['popping', 'shown']),
-        );
+        expect(
+          followsOrder(upward, ['popping', 'shown', 'sinking', 'hidden']),
+          `${id} pops, shows, sinks and hides during the upward scroll: ${upward.join(',')}`,
+        ).toBe(true);
       }
     }
 
