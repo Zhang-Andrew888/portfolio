@@ -1,6 +1,6 @@
 # Spec: section-stage
 
-Status: Approved by the user on December 19, 2026 (Gate 1).
+Status: Implemented on December 26, 2026. Approved by the user on December 19, 2026 (Gate 1).
 
 - Depends on: `scroll-sections` (Prop Slot and Cage Floor markup)
 - Consumers: `cage-props` (draws each Cage Prop through this stage), `wheek-herd` (draws the Herd through this stage)

@@ -1,6 +1,6 @@
 # Spec: wheek-herd
 
-Status: Approved by the user on December 19, 2026 (Gate 1).
+Status: Implemented on December 26, 2026. Approved by the user on December 19, 2026 (Gate 1). Criterion 8 remains incomplete: `herd.json` matches `main`, but `settleSpot`, `stage` and their tests remain; removing them is outside I4's allowed files.
 
 - Depends on: `section-stage` (Herd contract), `scroll-sections` (Cage Floor markup)
 - Consumers: none

@@ -1,6 +1,6 @@
 # Spec: cage-props
 
-Status: Approved by the user on December 19, 2026 (Gate 1).
+Status: Implemented on December 26, 2026. Approved by the user on December 19, 2026 (Gate 1). Andrew's visual approval remains pending in the [Cage Prop and Herd review](../docs/reviews/cage-props.md).
 
 - Depends on: `section-stage` (Cage Prop contract)
 - Consumers: none
