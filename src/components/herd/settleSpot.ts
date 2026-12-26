@@ -44,16 +44,9 @@ export interface PiggieTarget {
   scale: number;
   visible: boolean;
   column?: Rect;
-  trajectory?: TrajectoryPoint[];
   /** Jump straight to this spot: no safe route exists, so there must be no in-flight path to draw. */
   snap?: boolean;
   placeId?: string;
-}
-
-export interface TrajectoryPoint {
-  x: number;
-  y: number;
-  scale: number;
 }
 
 /** Replace one Piggie's destination while preserving the other Piggie's settled position. */
