@@ -1,23 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
   collectConsoleErrors,
   countFrames,
+  drawnBox,
   expectNoSideScroll,
   gotoHome,
   scrollToSection,
-  type Box,
 } from '../fixtures';
-
-async function drawnBox(slot: Locator): Promise<Box | null> {
-  const value = await slot.getAttribute('data-drawn-box');
-  if (value === null) return null;
-  const parts = value.split(' ').map(Number);
-  expect(parts).toHaveLength(4);
-  expect(parts.every(Number.isFinite)).toBe(true);
-  const [x, y, width, height] = parts;
-  return { x, y, width, height };
-}
 
 /** Collapse Prop Slots so only the Cage Floor can keep frames running. */
 async function isolateFloorFromPropSlots(page: Page): Promise<void> {
@@ -90,7 +80,7 @@ test.describe('the Cage Floor view', () => {
     await page.waitForTimeout(500);
     expect(await countFrames(page, 1000)).toBeGreaterThan(0);
 
-    await scrollToSection(page, 'hutch');
+    await scrollToSection(page, 'home');
     await expect.poll(() => floorOnScreen(page)).toBe(false);
     await page.waitForTimeout(700);
     expect(await countFrames(page, 2000)).toBe(0);
