@@ -84,11 +84,17 @@ interface StateChange {
   at: number;
 }
 
+interface FragmentRead {
+  total: number;
+  seen: number[];
+}
+
 interface Journey {
   states: StateChange[];
   contactAt: number | null;
   escaped: string[];
   seen: string[];
+  fragments: Record<string, FragmentRead>;
 }
 
 declare global {
@@ -104,7 +110,7 @@ function webglProject(name: string): boolean {
 /** Records C2 state transitions and drawn-box escapes without requesting frames. */
 async function observeJourney(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const journey: Journey = { states: [], contactAt: null, escaped: [], seen: [] };
+    const journey: Journey = { states: [], contactAt: null, escaped: [], seen: [], fragments: {} };
     window.__journey = journey;
     const idOf = (element: Element) => element.getAttribute('data-prop-slot') ?? 'herd';
     const recordState = (element: Element, state: string | null) => {
@@ -198,27 +204,17 @@ async function expectDrawnInside(page: Page): Promise<void> {
 
 async function rememberVisibleContent(page: Page): Promise<void> {
   await page.evaluate((needles) => {
-    const exposed = (element: Element) => {
-      if (!(element instanceof HTMLElement) && !(element instanceof SVGElement)) return false;
-      if (!element.checkVisibility({
-        opacityProperty: true,
-        visibilityProperty: true,
-        contentVisibilityAuto: true,
-      })) {
-        return false;
-      }
-      const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return false;
-      let left = Math.max(rect.left, 0);
-      let top = Math.max(rect.top, 0);
-      let right = Math.min(rect.right, innerWidth);
-      let bottom = Math.min(rect.bottom, innerHeight);
-      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-        const style = getComputedStyle(parent);
+    const clipBox = (element: Element) => {
+      let left = 0;
+      let top = 0;
+      let right = innerWidth;
+      let bottom = innerHeight;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
         const clipsX = style.overflowX !== 'visible';
         const clipsY = style.overflowY !== 'visible';
         if (!clipsX && !clipsY) continue;
-        const clip = parent.getBoundingClientRect();
+        const clip = node.getBoundingClientRect();
         if (clipsX) {
           left = Math.max(left, clip.left);
           right = Math.min(right, clip.right);
@@ -228,18 +224,59 @@ async function rememberVisibleContent(page: Page): Promise<void> {
           bottom = Math.min(bottom, clip.bottom);
         }
       }
-      return right - left > 1 && bottom - top > 1;
+      return { left, top, right, bottom };
     };
+    const fullyExposed = (rect: DOMRect, clip: { left: number; top: number; right: number; bottom: number }) => (
+      rect.width > 0
+      && rect.height > 0
+      && rect.left >= clip.left - 0.5
+      && rect.top >= clip.top - 0.5
+      && rect.right <= clip.right + 0.5
+      && rect.bottom <= clip.bottom + 0.5
+    );
     for (const needle of needles) {
-      if (window.__journey.seen.includes(needle)) continue;
       const candidates = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li, main dt, main dd, main span, main a, main img, main strong')];
       const node = candidates.find((element) => (
         (element.textContent ?? '').trim() === needle
         || element.getAttribute('alt') === needle
       ));
-      if (node && exposed(node)) window.__journey.seen.push(needle);
+      if (!node) continue;
+      if (!(node instanceof HTMLElement) && !(node instanceof SVGElement)) continue;
+      // https://developer.mozilla.org/en-US/docs/Web/API/Element/checkVisibility
+      if (!node.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+        contentVisibilityAuto: true,
+      })) {
+        continue;
+      }
+      const clip = clipBox(node);
+      // https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rects = [...(node instanceof HTMLImageElement ? node.getClientRects() : range.getClientRects())]
+        .filter((rect) => rect.width > 0 && rect.height > 0);
+      if (rects.length === 0) continue;
+      const record = window.__journey.fragments[needle] ?? { total: rects.length, seen: [] };
+      record.total = Math.max(record.total, rects.length);
+      rects.forEach((rect, index) => {
+        if (fullyExposed(rect, clip) && !record.seen.includes(index)) record.seen.push(index);
+      });
+      window.__journey.fragments[needle] = record;
+      if (record.seen.length === record.total && !window.__journey.seen.includes(needle)) {
+        window.__journey.seen.push(needle);
+      }
     }
   }, CONTENT);
+}
+
+function expectAllFragmentsRead(journey: Journey): void {
+  for (const needle of CONTENT) {
+    const record = journey.fragments[needle];
+    expect(record, `Visitor reads every fragment of ${needle}`).toBeTruthy();
+    expect(record!.seen.slice().sort((a, b) => a - b), `Visitor reads every fragment of ${needle}`)
+      .toEqual(Array.from({ length: record!.total }, (_, index) => index));
+  }
 }
 
 function statesAfter(journey: Journey, id: string, boundary: number): string[] {
@@ -394,6 +431,7 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
   for (const needle of CONTENT) {
     expect(afterDown.seen, `Visitor reads ${needle}`).toContain(needle);
   }
+  expectAllFragmentsRead(afterDown);
   await expect(page.getByRole('img', { name: about.photo.alt, exact: true })).toBeVisible();
   for (const interest of interests) {
     if (interest.excerpt.kind === 'photo') {
@@ -458,6 +496,7 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     for (const needle of CONTENT) {
       expect(afterUp.seen, `Visitor still reads ${needle}`).toContain(needle);
     }
+    expectAllFragmentsRead(afterUp);
     await expectProjectLinks(page);
     await scrollToSection(page, 'contact');
     await expectContactLinks(page);
