@@ -198,6 +198,38 @@ async function expectDrawnInside(page: Page): Promise<void> {
 
 async function rememberVisibleContent(page: Page): Promise<void> {
   await page.evaluate((needles) => {
+    const exposed = (element: Element) => {
+      if (!(element instanceof HTMLElement) && !(element instanceof SVGElement)) return false;
+      if (!element.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+        contentVisibilityAuto: true,
+      })) {
+        return false;
+      }
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      let left = Math.max(rect.left, 0);
+      let top = Math.max(rect.top, 0);
+      let right = Math.min(rect.right, innerWidth);
+      let bottom = Math.min(rect.bottom, innerHeight);
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        const clipsX = style.overflowX !== 'visible';
+        const clipsY = style.overflowY !== 'visible';
+        if (!clipsX && !clipsY) continue;
+        const clip = parent.getBoundingClientRect();
+        if (clipsX) {
+          left = Math.max(left, clip.left);
+          right = Math.min(right, clip.right);
+        }
+        if (clipsY) {
+          top = Math.max(top, clip.top);
+          bottom = Math.min(bottom, clip.bottom);
+        }
+      }
+      return right - left > 1 && bottom - top > 1;
+    };
     for (const needle of needles) {
       if (window.__journey.seen.includes(needle)) continue;
       const candidates = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li, main dt, main dd, main span, main a, main img, main strong')];
@@ -205,13 +237,17 @@ async function rememberVisibleContent(page: Page): Promise<void> {
         (element.textContent ?? '').trim() === needle
         || element.getAttribute('alt') === needle
       ));
-      if (!node) continue;
-      const rect = node.getBoundingClientRect();
-      if (rect.bottom > 0 && rect.top < innerHeight && rect.width > 0 && rect.height > 0) {
-        window.__journey.seen.push(needle);
-      }
+      if (node && exposed(node)) window.__journey.seen.push(needle);
     }
   }, CONTENT);
+}
+
+function statesAfter(journey: Journey, id: string, boundary: number): string[] {
+  return journey.states.slice(boundary).filter((entry) => entry.id === id).map((entry) => entry.state);
+}
+
+function lastStateBefore(journey: Journey, id: string, boundary: number): string | undefined {
+  return journey.states.slice(0, boundary).filter((entry) => entry.id === id).at(-1)?.state;
 }
 
 async function sectionInView(page: Page, id: SectionId): Promise<boolean> {
@@ -379,23 +415,27 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     expect(lingering.at - afterDown.contactAt!).toBeLessThanOrEqual(FIRST_DRAW_MS);
     expect(afterDown.escaped).toEqual([]);
 
+    const downBoundary = afterDown.states.length;
     await slowScroll(page, -1, webgl);
     await expect(floor).toHaveAttribute('data-herd-state', 'paused');
     await expect(page.locator('[data-prop-slot="home"]')).toHaveAttribute('data-prop-state', 'shown', {
       timeout: FIRST_DRAW_MS,
     });
     const afterUp = await journeyOf(page);
-    expect(
-      statesOf(afterUp, 'home').filter((state) => state === 'shown').length,
-      'Home pops up again while scrolling up',
-    ).toBeGreaterThanOrEqual(2);
     for (const id of SECTION_IDS) {
-      const states = statesOf(afterUp, id);
-      const firstShown = states.indexOf('shown');
-      expect(firstShown, `${id} was shown on the way down`).toBeGreaterThanOrEqual(0);
-      if (!(await sectionInView(page, id))) {
-        expect(states.slice(firstShown), `${id} sinks after leaving view`).toEqual(
+      const start = lastStateBefore(afterDown, id, downBoundary);
+      const upward = statesAfter(afterUp, id, downBoundary);
+      expect(
+        start === 'shown' || upward.includes('shown'),
+        `${id} is shown during the upward scroll: start=${start} up=${upward.join(',')}`,
+      ).toBe(true);
+      if (start === 'shown') {
+        expect(upward, `${id} sinks during the upward scroll`).toEqual(
           expect.arrayContaining(['sinking', 'hidden']),
+        );
+      } else {
+        expect(upward, `${id} pops up again during the upward scroll`).toEqual(
+          expect.arrayContaining(['popping', 'shown']),
         );
       }
     }
