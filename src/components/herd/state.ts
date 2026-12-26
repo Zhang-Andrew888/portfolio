@@ -13,7 +13,7 @@ export interface HerdVisit {
 }
 
 /**
- * Reports C3 `HerdState` for the current visit.
+ * Reports the `HerdState` for the current visit.
  * Arrival happens only once: after a pause, returning is `lingering` even if the first arrival was interrupted.
  */
 export function herdState({ motion, inView, arrivedAt, now, hasPaused }: HerdVisit): HerdState {

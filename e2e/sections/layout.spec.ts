@@ -5,7 +5,7 @@ const sectionIds = ['home', 'projects', 'interests', 'contact'];
 
 async function showPropSlots(page: Page) {
   await gotoHome(page);
-  // Mock the C2 stage boundary independently of the island's implementation.
+  // Mock the stage boundary independently of the island's implementation.
   await page.evaluate(() => { document.documentElement.dataset.stage = 'ready'; });
 }
 

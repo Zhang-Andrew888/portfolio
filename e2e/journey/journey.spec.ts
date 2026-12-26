@@ -62,7 +62,7 @@ function webglProject(name: string): boolean {
   return name !== 'no-webgl';
 }
 
-/** Records C2 state transitions and drawn-box escapes without requesting frames. */
+/** Records stage state transitions and drawn-box escapes without requesting frames. */
 async function observeJourney(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const journey: Journey = { states: [], contactAt: null, escaped: [], occurrences: {} };

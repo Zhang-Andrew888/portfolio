@@ -154,7 +154,7 @@ function planPiggie(seed: number, minX: number, maxX: number, maxZ: number, edge
 }
 
 /**
- * Plan two independent Piggies on C3's centered Cage Floor.
+ * Plan two independent Piggies on the centered Cage Floor.
  * A diameter-wide middle buffer and an edge margin enclose their scaled footprints.
  * Sampling is repeatable regardless of call order; negative time holds the initial pose.
  * The first 1.5 seconds arrive from opposite edges at no more than WALK_SPEED; later walks use WALK_SPEED.

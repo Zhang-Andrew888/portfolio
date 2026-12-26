@@ -153,7 +153,7 @@ describe('planHerd', () => {
   it.each([320, 375, 480, 768, 1024, 1280, 1600, 1920])(
     'keeps the Herd calm and separated for 10 minutes at 60 Hz, 50 seeds, and %ipx',
     (width) => {
-      // C3: four world units per floor height, with 5% horizontal camera margins.
+      // Four world units per floor height, with 5% horizontal camera margins.
       const size: CageFloorSize = { width: width / 224 * 4 * 0.9, depth: 2.5 };
       const frameSeconds = 1 / 60;
       for (let seed = 0; seed < 50; seed++) {

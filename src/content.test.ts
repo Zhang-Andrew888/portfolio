@@ -48,7 +48,7 @@ describe('content schemas', () => {
       ).toThrow();
     });
 
-    it('interests collection has exactly the ten from CONTEXT.md in file order', () => {
+    it('interests collection has exactly the ten Interests in file order', () => {
       const expectedEntries = [
         { id: 'reading', name: 'Reading' },
         { id: 'cooking', name: 'Cooking' },
