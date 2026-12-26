@@ -8,12 +8,9 @@ import TunnelAndBall from '../../src/components/props/playpen/TunnelAndBall';
 import Mailbox from '../../src/components/props/wheek/Mailbox';
 import about from '../../src/data/about.json' with { type: 'json' };
 import contact from '../../src/data/contact.json' with { type: 'json' };
-import courses from '../../src/data/courses.json' with { type: 'json' };
-import education from '../../src/data/education.json' with { type: 'json' };
 import interests from '../../src/data/interests.json' with { type: 'json' };
 import projects from '../../src/data/projects.json' with { type: 'json' };
-import skills from '../../src/data/skills.json' with { type: 'json' };
-import { HERO, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL } from '../../src/data/site';
+import { PROJECT_SOURCE_LABEL } from '../../src/data/site';
 import {
   boxOf,
   collectConsoleErrors,
@@ -33,48 +30,6 @@ const REAL_PROPS = {
   interests: TunnelAndBall,
   contact: Mailbox,
 } as const;
-const CONTENT = [
-  HERO.name,
-  HERO.intro,
-  ...HERO.ctas.map((cta) => cta.label),
-  'About',
-  about.photo.alt,
-  about.subtitle,
-  ...about.paragraphs,
-  about.experienceHeading,
-  ...about.experience.flatMap((entry) => [`${entry.role}, ${entry.organization}`, entry.period, entry.description]),
-  'Education & Skills',
-  education.school,
-  education.degree,
-  education.major,
-  education.minors.join(', '),
-  education.expectedGraduation,
-  ...courses.map((course) => `${course.number} - ${course.name}`),
-  'Languages',
-  'Frameworks',
-  'Infrastructure & Tools',
-  'ML',
-  ...skills.map((skill) => skill.name),
-  'The Hay Loft',
-  'Projects',
-  PROJECT_CONTRIBUTION_LABEL,
-  ...projects.flatMap((project) => [
-    project.name,
-    project.oneLiner,
-    project.contribution,
-    project.contextBadge,
-  ]),
-  'The Playpen',
-  'Interests',
-  ...interests.flatMap((interest) => [
-    interest.name,
-    interest.excerpt.kind === 'text' ? interest.excerpt.text : interest.excerpt.alt,
-  ]),
-  'Wheek at Me',
-  'Contact',
-  contact.line,
-  ...contact.links.map((link) => link.label),
-].filter((item): item is string => typeof item === 'string' && item.length > 0);
 // PR #80: the first Cage Prop draw compiles shaders in software WebGL.
 const FIRST_DRAW_MS = 3000;
 
@@ -84,7 +39,8 @@ interface StateChange {
   at: number;
 }
 
-interface FragmentRead {
+interface OccurrenceRead {
+  label: string;
   total: number;
   seen: number[];
 }
@@ -93,8 +49,7 @@ interface Journey {
   states: StateChange[];
   contactAt: number | null;
   escaped: string[];
-  seen: string[];
-  fragments: Record<string, FragmentRead>;
+  occurrences: Record<string, OccurrenceRead>;
 }
 
 declare global {
@@ -110,7 +65,7 @@ function webglProject(name: string): boolean {
 /** Records C2 state transitions and drawn-box escapes without requesting frames. */
 async function observeJourney(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const journey: Journey = { states: [], contactAt: null, escaped: [], seen: [], fragments: {} };
+    const journey: Journey = { states: [], contactAt: null, escaped: [], occurrences: {} };
     window.__journey = journey;
     const idOf = (element: Element) => element.getAttribute('data-prop-slot') ?? 'herd';
     const recordState = (element: Element, state: string | null) => {
@@ -203,7 +158,7 @@ async function expectDrawnInside(page: Page): Promise<void> {
 }
 
 async function rememberVisibleContent(page: Page): Promise<void> {
-  await page.evaluate((needles) => {
+  await page.evaluate(() => {
     const clipBox = (element: Element) => {
       let left = 0;
       let top = 0;
@@ -234,13 +189,23 @@ async function rememberVisibleContent(page: Page): Promise<void> {
       && rect.right <= clip.right + 0.5
       && rect.bottom <= clip.bottom + 0.5
     );
-    for (const needle of needles) {
-      const candidates = [...document.querySelectorAll('main h1, main h2, main h3, main p, main li, main dt, main dd, main span, main a, main img, main strong')];
-      const node = candidates.find((element) => (
-        (element.textContent ?? '').trim() === needle
-        || element.getAttribute('alt') === needle
-      ));
-      if (!node) continue;
+    const root = document.querySelector('main');
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    let index = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Element;
+      if (node.closest('script, style, noscript, template, .habitat-decor, [aria-hidden="true"]')) continue;
+      const image = node instanceof HTMLImageElement ? node : null;
+      const ownText = [...node.childNodes]
+        .filter((child) => child.nodeType === Node.TEXT_NODE)
+        .map((child) => child.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (!image && !ownText) continue;
+      const key = `occ-${index}`;
+      index += 1;
+      const label = image ? image.alt : ownText;
       if (!(node instanceof HTMLElement) && !(node instanceof SVGElement)) continue;
       // https://developer.mozilla.org/en-US/docs/Web/API/Element/checkVisibility
       if (!node.checkVisibility({
@@ -248,34 +213,54 @@ async function rememberVisibleContent(page: Page): Promise<void> {
         visibilityProperty: true,
         contentVisibilityAuto: true,
       })) {
+        window.__journey.occurrences[key] ??= { label, total: 1, seen: [] };
         continue;
       }
       const clip = clipBox(node);
       // https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects
       const range = document.createRange();
-      range.selectNodeContents(node);
-      const rects = [...(node instanceof HTMLImageElement ? node.getClientRects() : range.getClientRects())]
+      if (!image) range.selectNodeContents(node);
+      const rects = [...(image ? image.getClientRects() : range.getClientRects())]
         .filter((rect) => rect.width > 0 && rect.height > 0);
-      if (rects.length === 0) continue;
-      const record = window.__journey.fragments[needle] ?? { total: rects.length, seen: [] };
-      record.total = Math.max(record.total, rects.length);
-      rects.forEach((rect, index) => {
-        if (fullyExposed(rect, clip) && !record.seen.includes(index)) record.seen.push(index);
+      const record = window.__journey.occurrences[key] ?? { label, total: Math.max(rects.length, 1), seen: [] };
+      record.total = Math.max(record.total, rects.length, 1);
+      rects.forEach((rect, fragment) => {
+        if (fullyExposed(rect, clip) && !record.seen.includes(fragment)) record.seen.push(fragment);
       });
-      window.__journey.fragments[needle] = record;
-      if (record.seen.length === record.total && !window.__journey.seen.includes(needle)) {
-        window.__journey.seen.push(needle);
-      }
+      window.__journey.occurrences[key] = record;
     }
-  }, CONTENT);
+  });
 }
 
-function expectAllFragmentsRead(journey: Journey): void {
-  for (const needle of CONTENT) {
-    const record = journey.fragments[needle];
-    expect(record, `Visitor reads every fragment of ${needle}`).toBeTruthy();
-    expect(record!.seen.slice().sort((a, b) => a - b), `Visitor reads every fragment of ${needle}`)
-      .toEqual(Array.from({ length: record!.total }, (_, index) => index));
+async function expectAllContentRead(page: Page): Promise<void> {
+  const journey = await journeyOf(page);
+  const expected = await page.evaluate(() => {
+    const root = document.querySelector('main');
+    if (!root) return [];
+    const items: { key: string; label: string }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    let index = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Element;
+      if (node.closest('script, style, noscript, template, .habitat-decor, [aria-hidden="true"]')) continue;
+      const image = node instanceof HTMLImageElement ? node : null;
+      const ownText = [...node.childNodes]
+        .filter((child) => child.nodeType === Node.TEXT_NODE)
+        .map((child) => child.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (!image && !ownText) continue;
+      items.push({ key: `occ-${index}`, label: image ? image.alt : ownText });
+      index += 1;
+    }
+    return items;
+  });
+  expect(expected.length).toBeGreaterThan(0);
+  for (const item of expected) {
+    const record = journey.occurrences[item.key];
+    expect(record, `Visitor reads every fragment of ${item.label}`).toBeTruthy();
+    expect(record!.seen.slice().sort((a, b) => a - b), `Visitor reads every fragment of ${item.label}`)
+      .toEqual(Array.from({ length: record!.total }, (_, fragment) => fragment));
   }
 }
 
@@ -437,10 +422,7 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
     });
   }
   const afterDown = await journeyOf(page);
-  for (const needle of CONTENT) {
-    expect(afterDown.seen, `Visitor reads ${needle}`).toContain(needle);
-  }
-  expectAllFragmentsRead(afterDown);
+  await expectAllContentRead(page);
   await expect(page.getByRole('img', { name: about.photo.alt, exact: true })).toBeVisible();
   for (const interest of interests) {
     if (interest.excerpt.kind === 'photo') {
@@ -507,11 +489,7 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
   } else {
     await expectCollapsed(page);
     await slowScroll(page, -1, webgl);
-    const afterUp = await journeyOf(page);
-    for (const needle of CONTENT) {
-      expect(afterUp.seen, `Visitor still reads ${needle}`).toContain(needle);
-    }
-    expectAllFragmentsRead(afterUp);
+    await expectAllContentRead(page);
     await expectProjectLinks(page);
     await scrollToSection(page, 'contact');
     await expectContactLinks(page);
@@ -591,7 +569,7 @@ test.describe('the journey with reduced motion', () => {
   test('shows still Cage Props and the Herd directly and requests zero frames over two still seconds', async ({
     page,
   }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const errors = collectConsoleErrors(page);
     const webgl = webglProject(testInfo.project.name);
     await observeJourney(page);
@@ -600,10 +578,6 @@ test.describe('the journey with reduced motion', () => {
 
     await slowScroll(page, 1, webgl);
     if (webgl) {
-      const floor = page.locator('[data-cage-floor]');
-      await floor.scrollIntoViewIfNeeded();
-      await expect(floor).toHaveAttribute('data-herd-state', 'still');
-      await expectDrawnInside(page);
       const journey = await journeyOf(page);
       for (const id of SECTION_IDS) {
         const states = statesOf(journey, id);
@@ -616,9 +590,24 @@ test.describe('the journey with reduced motion', () => {
       await expectCollapsed(page);
     }
 
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(500);
-    expect(await countFrames(page, 2000)).toBe(0);
+    for (const id of SECTION_IDS) {
+      await scrollToSection(page, id);
+      if (webgl) {
+        await expect(page.locator(`[data-prop-slot="${id}"]`)).toHaveAttribute('data-prop-state', 'shown');
+        await expectDrawnInside(page);
+        if (id === 'contact') {
+          const floor = page.locator('[data-cage-floor]');
+          await floor.scrollIntoViewIfNeeded();
+          await expect(floor).toHaveAttribute('data-herd-state', 'still');
+          await expectDrawnInside(page);
+        }
+      } else {
+        await expectCollapsed(page);
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      expect(await countFrames(page, 2000), `${id} stays still`).toBe(0);
+    }
     await expectNoSideScroll(page);
     expect(errors).toEqual([]);
   });
