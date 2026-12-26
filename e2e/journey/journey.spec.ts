@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { createVitest } from 'vitest/node';
 import { CAGE_PROPS } from '../../src/components/props/registry';
 import Placeholder from '../../src/components/props/Placeholder';
@@ -261,6 +261,23 @@ async function listContentOccurrences(page: Page): Promise<ContentItem[]> {
   });
 }
 
+/** Static HTML inventory from a page that never runs scripts or the WebGL fallback. */
+async function captureStaticBaseline(browser: Browser, testInfo: TestInfo): Promise<ContentItem[]> {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: testInfo.project.use.viewport,
+    baseURL: testInfo.project.use.baseURL,
+  });
+  const staticPage = await context.newPage();
+  try {
+    await staticPage.goto('/');
+    await expect(staticPage.locator('main')).toBeVisible();
+    return await listContentOccurrences(staticPage);
+  } finally {
+    await context.close();
+  }
+}
+
 async function expectAllContentRead(page: Page, baseline: ContentItem[]): Promise<void> {
   const journey = await journeyOf(page);
   const live = await listContentOccurrences(page);
@@ -409,18 +426,14 @@ test('the Cage Prop registry has no placeholders', async () => {
 
 test('a Visitor slowly scrolls through the real Cage Props and Herd, then returns without another arrival', async ({
   page,
+  browser,
 }, testInfo) => {
   test.setTimeout(240_000);
   const errors = collectConsoleErrors(page);
   const webgl = webglProject(testInfo.project.name);
+  const baseline = await captureStaticBaseline(browser, testInfo);
   await observeJourney(page);
-  await page.goto('/');
-  await expect(page.locator('main')).toBeVisible();
-  const baseline = await listContentOccurrences(page);
-  await page.waitForFunction(() => {
-    const stage = document.documentElement.dataset.stage;
-    return stage === 'ready' || stage === 'off';
-  });
+  await gotoHome(page);
   await expect(page.locator('html')).toHaveAttribute('data-stage', webgl ? 'ready' : 'off');
   await expect(page.locator('[data-prop-slot]')).toHaveCount(SECTION_IDS.length);
   await expect(page.locator('[data-cage-floor]')).toHaveCount(1);
