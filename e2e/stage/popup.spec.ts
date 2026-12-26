@@ -4,7 +4,8 @@ import { gotoHome, scrollToSection } from '../fixtures';
 const SLOTS = ['home', 'projects', 'interests', 'contact'] as const;
 type SlotId = (typeof SLOTS)[number];
 
-const PROP_STATE_TIMEOUT = 1000;
+// The first draw of a prop compiles shaders, which alone takes about a second under software WebGL.
+const PROP_STATE_TIMEOUT = 3000;
 
 test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name === 'no-webgl', 'the pop-up needs WebGL');

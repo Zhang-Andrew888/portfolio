@@ -83,11 +83,11 @@ export async function boxOf(locator: Locator): Promise<Box> {
   return box;
 }
 
-/** Parses the `data-drawn-box` attribute ("x,y,width,height") the stage sets on a drawn element. */
+/** Parses the `data-drawn-box` attribute ("x y width height") the stage sets on a drawn element. */
 export async function drawnBox(locator: Locator): Promise<Box | null> {
   const value = await locator.getAttribute('data-drawn-box');
   if (value === null) return null;
-  const parts = value.split(',').map((part) => Number(part.trim()));
+  const parts = value.split(' ').map(Number);
   if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part))) {
     throw new Error(`Malformed data-drawn-box: "${value}"`);
   }

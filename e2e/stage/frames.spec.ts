@@ -1,24 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
   collectConsoleErrors,
   countFrames,
+  drawnBox,
   expectNoSideScroll,
   gotoHome,
   scrollToSection,
-  type Box,
 } from '../fixtures';
-
-// C2 uses spaces, unlike the older shared fixture's comma-separated format.
-async function drawnBox(slot: Locator): Promise<Box | null> {
-  const value = await slot.getAttribute('data-drawn-box');
-  if (value === null) return null;
-  const parts = value.split(' ').map(Number);
-  expect(parts).toHaveLength(4);
-  expect(parts.every(Number.isFinite)).toBe(true);
-  const [x, y, width, height] = parts;
-  return { x, y, width, height };
-}
 
 async function expectAlignedSlots(page: Page): Promise<void> {
   let visible = 0;
@@ -117,9 +106,9 @@ test.describe('on-demand Cage Prop frames', () => {
     const before = await boxOf(slot);
     const viewport = page.viewportSize();
     const scrollY = await page.evaluate(() => window.scrollY);
+    // Padding above the pinned Prop Slot has to exceed its sticky offset to move it.
     await slot.evaluate((element) => {
-      const heading = element.previousElementSibling as HTMLElement;
-      heading.style.paddingBottom = '64px';
+      element.closest('section')!.style.paddingTop = '200px';
     });
     const after = await boxOf(slot);
     expect(Math.abs(after.y - before.y)).toBeGreaterThan(20);
@@ -141,13 +130,15 @@ test.describe('on-demand Cage Prop frames', () => {
 
 test('stops when all Prop Slots are off screen and resumes on return', async ({ page }) => {
   await gotoHome(page);
+  // A pinned Prop Slot follows its whole Section, so unpin it to have a place with none on screen.
+  await page.addStyleTag({ content: '[data-prop-slot] { position: static !important; }' });
   await expectAlignedSlots(page);
   const firstSlot = page.locator('[data-prop-slot]').first();
   await expect(firstSlot).toHaveAttribute('data-prop-state', 'shown');
   expect(await countFrames(page, 1000)).toBeGreaterThan(0);
   const firstSection = await firstSlot.evaluate((element) => element.closest('section')!.id);
   const before = await firstSlot.getAttribute('data-drawn-box');
-  await scrollToSection(page, 'about');
+  await scrollToSection(page, 'education-skills');
   await expect.poll(async () => {
     const boxes = await page.locator('[data-prop-slot]').evaluateAll((slots) =>
       slots.map((slot) => {
