@@ -2,17 +2,9 @@ import type { Interest } from '../../../content/schemas';
 import { serve } from '../../../data/menu';
 import type { Vec3 } from '../models/kit';
 
-/** A photo sized for the web when the site was built. */
-export interface Photo {
-  src: string;
-  width: number;
-  height: number;
-}
-
 export interface Dish {
   interest: Interest;
   course: string;
-  photo?: Photo;
   /** Where it stands on its table. */
   at: Vec3;
   /** The same spot, in the room. */
@@ -49,7 +41,7 @@ const PLACES: Record<string, Place> = {
 const TROLLEY: Place = { at: [2.9, 0, 1.5], turn: -0.5, width: 1.5, depth: 0.8, top: 0.7, scale: 0.6 };
 
 /** Every interest gets exactly one dish, on its course's table. Dishes shrink when a table gets crowded. */
-export function lay(interests: readonly Interest[], photos: Readonly<Record<string, Photo>> = {}): Table[] {
+export function lay(interests: readonly Interest[]): Table[] {
   return serve(interests).map(({ id, label, dishes }) => {
     const place = PLACES[id] ?? TROLLEY;
     const pitch = place.width / dishes.length;
@@ -66,7 +58,6 @@ export function lay(interests: readonly Interest[], photos: Readonly<Record<stri
         return {
           interest,
           course: label,
-          photo: interest.excerpt.kind === 'photo' ? photos[interest.excerpt.src] : undefined,
           at,
           gaze: [place.at[0] + at[0] * cos + at[2] * sin, at[1], place.at[2] - at[0] * sin + at[2] * cos] as const,
           raised,

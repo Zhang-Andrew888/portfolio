@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets';
 import { z } from 'astro/zod';
 import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
@@ -8,7 +7,6 @@ import Tablecloth from '../scenery/Tablecloth.astro';
 import { getSection } from '../../data/sections';
 import { interestSchema } from '../../content/schemas';
 import interestsData from '../../data/interests.json';
-import { MISSING_PHOTO_TEXT } from '../../data/site';
 import { INTEREST_ICONS, FALLBACK_INTEREST_ICON } from '../../data/interest-icons';
 
 const section = getSection('interests');
@@ -19,7 +17,7 @@ const interests = z.array(interestSchema).parse(interestsData);
 
 const MENU = [
   { id: 'kitchen', label: 'From the Kitchen', ids: ['cooking', 'baking'] },
-  { id: 'fresh-air', label: 'Fresh Air', ids: ['hiking', 'weightlifting', 'side-quests'] },
+  { id: 'fresh-air', label: 'Fresh Air', ids: ['hiking', 'weightlifting', 'exploring'] },
   { id: 'quiet-table', label: 'Quiet Table', ids: ['reading', 'classical-music'] },
   { id: 'specials', label: "Chef's Specials", ids: ['cats', 'guinea-pigs', 'photography'] },
 ];
@@ -32,11 +30,6 @@ const menu = [
   })),
   { id: 'more', label: 'Also Serving', dishes: interests.filter((i) => !listed.includes(i.id)) },
 ].filter((course) => course.dishes.length > 0);
-
-const photos = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/assets/interests/*.{jpg,jpeg,png,webp,avif}',
-  { eager: true },
-);
 ---
 
 <section id={section.id} class="scene" aria-labelledby={ariaLabelledBy}>
@@ -53,11 +46,8 @@ const photos = import.meta.glob<{ default: ImageMetadata }>(
             {course.label}
           </p>
           <ul class="interests" aria-labelledby={`menu-${course.id}`}>
-            {course.dishes.map((interest) => {
-              const { excerpt } = interest;
-              const photo = excerpt.kind === 'photo' ? photos[excerpt.src]?.default : undefined;
-              return (
-                <li class="interest">
+            {course.dishes.map(({ id, name, text, link }) => (
+              <li class="interest">
                 <svg
                   class="interest-icon"
                   aria-hidden="true"
@@ -70,27 +60,19 @@ const photos = import.meta.glob<{ default: ImageMetadata }>(
                   stroke-width="1.75"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  set:html={INTEREST_ICONS[interest.id] ?? FALLBACK_INTEREST_ICON}
+                  set:html={INTEREST_ICONS[id] ?? FALLBACK_INTEREST_ICON}
                 />
-                <h3>{interest.name}</h3>
-                {excerpt.kind === 'text' ? (
-                  <p>{excerpt.text}</p>
-                ) : photo ? (
-                  <Image
-                    class="interest-photo"
-                    src={photo}
-                    alt={excerpt.alt}
-                    widths={[320, 480, 640]}
-                    sizes="16rem"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <p>{MISSING_PHOTO_TEXT}</p>
-                )}
+                <h3>{name}</h3>
+                <p>
+                  {text}{link && ' '}
+                  {link && (
+                    <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.accessibleName}>
+                      {link.label}
+                    </a>
+                  )}
+                </p>
               </li>
-              );
-            })}
+            ))}
           </ul>
         </div>
       ))
@@ -183,17 +165,9 @@ const photos = import.meta.glob<{ default: ImageMetadata }>(
     font-size: var(--font-size-0);
   }
 
-  .interest-photo {
-    grid-column: 1 / -1;
-    justify-self: center;
-    inline-size: min(100%, 16rem);
-    margin-block-start: var(--space-3);
-    padding: var(--space-2);
-    background: var(--bistro-photo);
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    box-shadow: var(--shadow-2);
-    transform: rotate(2deg);
+  .interest a {
+    color: var(--bistro-red);
+    font-weight: 700;
   }
 
   @media (min-width: 48rem) {

@@ -28,10 +28,10 @@ test.describe('restaurant', () => {
     await expect(page.getByRole('button', { name: /^(Cats|Guinea Pigs)$/ })).toHaveCount(0);
 
     for (const [dish, course, words] of [
-      ['Cooking', 'From the Kitchen', 'Italian food at the Statler'],
-      ['Hiking', 'Fresh Air', 'A good trail clears my head'],
-      ['Reading', 'Quiet Table', 'changes how I see something'],
-      ['Film', 'Quiet Table', 'I love watching movies'],
+      ['Cooking', 'From the Kitchen', 'French, Korean and Japanese food'],
+      ['Hiking', 'Fresh Air', 'I love to explore nature'],
+      ['Reading', 'Quiet Table', 'Pachinko'],
+      ['Film', 'Quiet Table', 'I love watching anime'],
     ]) {
       await page.getByRole('button', { name: dish }).press('Enter');
       await expect(card(page).getByRole('heading', { name: dish })).toBeVisible();
@@ -42,9 +42,7 @@ test.describe('restaurant', () => {
 
     await page.getByRole('button', { name: 'Photography' }).press('Enter');
     await expect(card(page)).toContainText('Quiet Table');
-    await expect(card(page)).toContainText('Lookout over San Juan, photographed by Andrew');
-    const photo = card(page).locator('img');
-    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(card(page).getByRole('link', { name: 'photogenicguineapig888 on Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/photogenicguineapig888/');
     await expect(card(page)).toBeInViewport({ ratio: 1 });
     await expectNoSideScroll(page);
 
@@ -63,7 +61,7 @@ test.describe('restaurant', () => {
     await enterButton(page).click();
     await expect(page.locator('html[data-restaurant="ready"]')).toBeAttached({ timeout: 20_000 });
     const { width, height } = page.viewportSize()!;
-    // The bread stands on the counter, right of the middle.
+    // The croissants stand on the counter, right of the middle.
     const model = await findPointer(page, Array.from({ length: 8 }, (_, i) => [width / 2 + 90, height * (0.46 + i * 0.01)]));
     await page.mouse.click(...model);
     await expect(card(page).getByRole('heading', { name: 'Baking' })).toBeVisible();
@@ -108,7 +106,7 @@ test('interests are read without WebGL', async ({ page }, info) => {
   }
   await expect(record.getByRole('listitem')).toHaveCount(9);
   await expect(record).not.toContainText(/cats|guinea pigs/i);
-  await expect(record).toContainText('Italian food at the Statler');
-  await expect(record.getByRole('img', { name: 'Lookout over San Juan' })).toBeVisible();
+  await expect(record).toContainText('French, Korean and Japanese food');
+  await expect(record.getByRole('link', { name: 'photogenicguineapig888 on Instagram' })).toBeVisible();
   await expect(enterButton(page)).toHaveCount(0);
 });

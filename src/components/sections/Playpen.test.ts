@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { experimental_AstroContainer } from 'astro/container';
 import Playpen from './Playpen.astro';
-import interestsData from '../../data/interests.json';
-import { interestSchema } from '../../content/schemas';
 
 // Menu order: From the Kitchen, Fresh Air, Quiet Table, Chef's Specials.
 const EXPECTED_NAMES = [
@@ -12,7 +8,7 @@ const EXPECTED_NAMES = [
   'Baking',
   'Hiking',
   'Weightlifting',
-  'Side Questing & Exploring',
+  'Exploring',
   'Reading',
   'Classical Music',
   'Photography',
@@ -46,14 +42,13 @@ describe('The Playpen', () => {
     expect(names).toEqual(EXPECTED_NAMES);
   });
 
-  it('gives every Interest one hidden icon and one Excerpt', () => {
+  it('gives every Interest one hidden icon and one paragraph', () => {
     expect(cards).toHaveLength(10);
     for (const card of cards) {
       expect(card.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(1);
       expect(card.match(/<svg/g)).toHaveLength(1);
-      const paragraphs = card.match(/<p[\s>]/g) ?? [];
-      const photos = card.match(/<img[\s>]/g) ?? [];
-      expect(paragraphs.length + photos.length).toBe(1);
+      expect(card.match(/<p[\s>]/g)).toHaveLength(1);
+      expect(card).not.toMatch(/<img/);
     }
   });
 
@@ -62,36 +57,10 @@ describe('The Playpen', () => {
     expect(new Set(drawings).size).toBe(10);
   });
 
-  it('renders text Excerpts as a short paragraph', () => {
-    const reading = cards[EXPECTED_NAMES.indexOf('Reading')];
-    expect(reading).toMatch(/<p[^>]*>I like a book that changes how I see something/);
-    expect(reading).not.toMatch(/<img/);
-  });
-
-  it('renders the Photography Excerpt as a photo with its alt text', () => {
-    const photography = cards[EXPECTED_NAMES.indexOf('Photography')];
-    expect(photography).toMatch(/<img[^>]*alt="Lookout over San Juan, photographed by Andrew"/);
-    expect(photography).toMatch(/<img[^>]*src="[^"]+"/);
-    expect(photography).not.toMatch(/<p[\s>]/);
-  });
-});
-
-describe('Interest photos', () => {
-  it('point at image files that exist, so a card never loses its photo', () => {
-    for (const { excerpt } of interestSchema.array().parse(interestsData)) {
-      if (excerpt.kind !== 'photo') continue;
-      expect(existsSync(join(__dirname, '../../..', excerpt.src))).toBe(true);
-    }
-  });
-
-  it('are rejected by the schema unless they live in src/assets/interests', () => {
-    const photo = (src: string) => ({
-      id: 'x',
-      name: 'X',
-      excerpt: { kind: 'photo', src, alt: 'A photo' },
-    });
-    expect(() => interestSchema.parse(photo('/src/assets/interests/a.jpg'))).not.toThrow();
-    expect(() => interestSchema.parse(photo('https://example.com/a.jpg'))).toThrow();
-    expect(() => interestSchema.parse(photo('/src/assets/interests/../../a.jpg'))).toThrow();
+  it('links Cooking and Photography to their Instagram accounts, and nothing else', () => {
+    const links = cards.map((card) => card.match(/<a [^>]*href="([^"]+)"/)?.[1]);
+    expect(links.filter(Boolean)).toHaveLength(2);
+    expect(links[EXPECTED_NAMES.indexOf('Cooking')]).toBe('https://www.instagram.com/hungryguineapig888/');
+    expect(links[EXPECTED_NAMES.indexOf('Photography')]).toBe('https://www.instagram.com/photogenicguineapig888/');
   });
 });

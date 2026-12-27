@@ -150,25 +150,6 @@ html[data-room] {
   margin-right: 0;
 }
 
-.room-photo {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-}
-
-.room-photo img {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 34vh;
-  border-radius: var(--radius-1);
-}
-
-.room-photo figcaption {
-  color: var(--color-text-muted);
-}
-
 .room-skills {
   display: flex;
   flex-wrap: wrap;

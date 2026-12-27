@@ -454,10 +454,8 @@ test('a Visitor slowly scrolls through the real Cage Props and Herd, then return
   const afterDown = await journeyOf(page);
   await expectAllContentRead(page, baseline);
   await expect(page.getByRole('img', { name: about.photo.alt, exact: true })).toBeVisible();
-  for (const interest of interests) {
-    if (interest.excerpt.kind === 'photo') {
-      await expect(page.getByRole('img', { name: interest.excerpt.alt, exact: true })).toBeVisible();
-    }
+  for (const { link } of interests) {
+    if (link) await expect(page.getByRole('link', { name: link.accessibleName, exact: true })).toHaveAttribute('href', link.href);
   }
   await expectProjectLinks(page);
   await expectContactLinks(page);
