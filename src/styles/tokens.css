@@ -136,6 +136,12 @@
   --night-postbox: #8c3f30;
   --night-postbox-slot: #2a1712;
 
+  /* The town in the clouds */
+  --town-sky-top: #5aa7e0;
+  --town-sky-low: #cfe8f5;
+  --town-cloud: #fbfdff;
+  --town-cloud-shadow: rgb(52 108 160 / 0.22);
+
   /* Scene shadow */
   --shadow-scene: 0 12px 28px rgb(20 14 8 / 0.3);
 

@@ -9,6 +9,12 @@ import {
   PLAIN_STORAGE_KEY,
   SKIP_LINK_LABEL,
 } from '../data/site';
+
+interface Props {
+  showHeader?: boolean;
+}
+
+const { showHeader = true } = Astro.props;
 ---
 
 <!doctype html>
@@ -35,7 +41,7 @@ import {
   </head>
   <body>
     <a class="skip-link" href="#main">{SKIP_LINK_LABEL}</a>
-    <SiteHeader />
+    {showHeader && <SiteHeader />}
     <slot />
   </body>
 </html>
