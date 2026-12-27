@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // Software WebGL is CPU-bound, so more local workers miss the first-draw time limits.
+  workers: process.env.CI ? undefined : 3,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {

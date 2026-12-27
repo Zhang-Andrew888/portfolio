@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
+import { REST, type Stage } from '../src/components/town/journey';
 
 export interface Box {
   x: number;
@@ -24,6 +25,27 @@ export async function scrollToSection(page: Page, id: string): Promise<void> {
     if (!section) throw new Error(`No Section with id "${sectionId}"`);
     section.scrollIntoView({ behavior: 'instant', block: 'start' });
   }, id);
+}
+
+/** Opens the town and scrolls to where a stage is best seen. */
+export async function flyTo(page: Page, stage: Stage): Promise<void> {
+  if (new URL(page.url()).pathname !== '/town') await page.goto('/town');
+  await expect(page.locator('html[data-town="ready"]')).toBeAttached({ timeout: 20_000 });
+  await page.evaluate((progress) => {
+    const root = document.documentElement;
+    window.scrollTo(0, progress * (root.scrollHeight - window.innerHeight));
+  }, REST[stage]);
+  await expect(page.locator(`html[data-stage="${stage}"]`)).toBeAttached({ timeout: 20_000 });
+}
+
+/** The first of these points where the mouse turns into a pointer. */
+export async function findPointer(page: Page, points: number[][]): Promise<[number, number]> {
+  for (const [x, y] of points) {
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(250);
+    if ((await page.evaluate(() => document.body.style.cursor)) === 'pointer') return [x, y];
+  }
+  throw new Error('Nothing to click was found');
 }
 
 function installFrameCounter(): void {
