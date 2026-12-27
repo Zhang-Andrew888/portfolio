@@ -1,13 +1,17 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
+  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   ExtrudeGeometry,
   InstancedMesh,
   MeshStandardMaterial,
+  type Material,
   Object3D,
   Shape,
   SphereGeometry,
+  TubeGeometry,
+  Vector3,
   type BufferGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -41,16 +45,16 @@ export function cylinder(top: number, bottom: number, height: number, sides = 24
   return cached(geometries, `cyl:${top}:${bottom}:${height}:${sides}`, () => new CylinderGeometry(top, bottom, height, sides));
 }
 
-/** A flat shape pushed out by `depth` with softened edges, centred on z. */
-export function extruded(key: string, depth: number, draw: (shape: Shape) => void): BufferGeometry {
-  return cached(geometries, `ex:${key}:${depth}`, () => {
+/** A flat shape pushed out by `depth` with softened edges, centred on z. The edges add `soft` to the front and back. */
+export function extruded(key: string, depth: number, draw: (shape: Shape) => void, soft = 0.03): BufferGeometry {
+  return cached(geometries, `ex:${key}:${depth}:${soft}`, () => {
     const shape = new Shape();
     draw(shape);
     const geometry = new ExtrudeGeometry(shape, {
       depth,
-      bevelThickness: 0.03,
-      bevelSize: 0.03,
-      bevelOffset: -0.03,
+      bevelThickness: soft,
+      bevelSize: soft,
+      bevelOffset: -soft,
       bevelSegments: 3,
       curveSegments: 24,
     });
@@ -70,6 +74,10 @@ export function arch(width: number, height: number, depth: number): BufferGeomet
     shape.lineTo(-half, 0);
   });
 }
+
+/** A round cord through the points. Not cached, so make it once, outside a component. */
+export const tube = (points: readonly Vec3[], radius: number, steps = 40, sides = 10) =>
+  new TubeGeometry(new CatmullRomCurve3(points.map((point) => new Vector3(...point))), steps, radius, sides);
 
 interface PartProps {
   at?: Vec3;
@@ -140,7 +148,7 @@ export function Scatter({
   geometry: BufferGeometry;
   items: Placement[];
   roughness?: number;
-  material?: MeshStandardMaterial;
+  material?: Material;
 }) {
   const ref = useRef<InstancedMesh>(null);
 

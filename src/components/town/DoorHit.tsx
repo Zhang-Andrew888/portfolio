@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
+import { PLACES, type PlaceId } from './buildings';
 import { arch } from './models/kit';
 
-/** The library door's place in the town. */
-export const DOOR = [0.1, 0.23, -0.57] as const;
-
-const atLibrary = () => document.documentElement.dataset.stage === 'library' && !('room' in document.documentElement.dataset);
-
-/** Lights the library door under the pointer and enters on a click. */
-export default function DoorHit({ onEnter }: { onEnter(): void }) {
+/** Lights a building's door under the pointer and enters on a click. */
+export default function DoorHit({ place, onEnter }: { place: PlaceId; onEnter(place: PlaceId): void }) {
   const [hover, setHover] = useState(false);
+  const { at, width, height } = PLACES[place].door;
+  const isNear = () => document.documentElement.dataset.stage === place && !('room' in document.documentElement.dataset);
 
   useEffect(() => {
     if (!hover) return;
@@ -20,14 +18,14 @@ export default function DoorHit({ onEnter }: { onEnter(): void }) {
 
   return (
     <mesh
-      geometry={arch(0.74, 1.32, 0.04)}
-      position={DOOR as unknown as [number, number, number]}
-      onPointerMove={() => setHover(atLibrary())}
+      geometry={arch(width, height, 0.04)}
+      position={at as unknown as [number, number, number]}
+      onPointerMove={() => setHover(isNear())}
       onPointerOut={() => setHover(false)}
       onClick={() => {
-        if (!atLibrary()) return;
+        if (!isNear()) return;
         setHover(false);
-        onEnter();
+        onEnter(place);
       }}
     >
       <meshBasicMaterial color="#ffe9a8" transparent opacity={hover ? 0.55 : 0} depthWrite={false} />

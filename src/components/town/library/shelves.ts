@@ -15,8 +15,6 @@ export interface Book extends Course {
   id: number;
 }
 
-export type Item = number | 'diploma';
-
 export interface Shelf {
   label: string;
   books: Book[];

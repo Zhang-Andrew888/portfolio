@@ -1,0 +1,181 @@
+.town-enter,
+.room button,
+.room-hint,
+.room-card {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-2);
+}
+
+.town-enter,
+.room button {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: var(--space-3) var(--space-5);
+  font: inherit;
+  cursor: pointer;
+}
+
+.town-enter {
+  position: fixed;
+  left: 50%;
+  bottom: 8.5rem;
+  z-index: 2;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+html[data-room] .town-enter {
+  visibility: hidden;
+}
+
+.town-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: var(--color-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The town keeps its scroll position underneath. */
+html[data-room] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.room-leave {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 3;
+}
+
+.room-index {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.room-foot {
+  position: fixed;
+  inset: auto var(--space-4) var(--space-5);
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.room-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  text-align: center;
+}
+
+.room-card {
+  width: min(26rem, 100%);
+  padding: var(--space-5);
+  border-radius: var(--radius-2);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.room-card h2 {
+  margin-block: var(--space-1) var(--space-3);
+  font-size: var(--font-size-3);
+}
+
+.room-card p {
+  margin: 0 0 var(--space-2);
+  text-wrap: balance;
+}
+
+.room-card .room-kicker {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.room-card button {
+  margin-top: var(--space-2);
+  border: 1px solid var(--color-border);
+  box-shadow: none;
+}
+
+.room-card .room-label {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.room-card .room-link {
+  display: inline-block;
+  margin: var(--space-2) var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  text-decoration: none;
+}
+
+.room-card .room-address {
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-2);
+  font-weight: 700;
+  user-select: all;
+}
+
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-3);
+}
+
+.room-actions .room-link {
+  margin-right: 0;
+}
+
+.room-photo {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.room-photo img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 34vh;
+  border-radius: var(--radius-1);
+}
+
+.room-photo figcaption {
+  color: var(--color-text-muted);
+}
+
+.room-skills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.room-skills li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.room-skills svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}

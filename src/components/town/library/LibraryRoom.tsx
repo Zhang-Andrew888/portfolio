@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { MathUtils, NeutralToneMapping, type Group as ThreeGroup } from 'three';
-import { Moving, useMotionSetting, useMoving } from '../moving';
+import { useFrame } from '@react-three/fiber';
+import { MathUtils, type Group as ThreeGroup } from 'three';
+import { useMoving } from '../moving';
 import { GuineaPig, type Resident } from '../models/GuineaPigs';
-import { Ball, Box, Group, Rod, Scatter, arch, Part, roundedBox, type Placement, type Vec3 } from '../models/kit';
-import { Pot, TRIM, WOOD } from '../models/parts';
-import { Gloss, isSoftware } from '../TownScene';
-import type { Book, Item, Shelf } from './shelves';
-import { lettering } from './textures';
+import { Ball, Box, Group, Rod, Scatter, roundedBox, type Placement } from '../models/kit';
+import { Pot, WOOD } from '../models/parts';
+import LookAround from '../room/LookAround';
+import RoomCanvas from '../room/RoomCanvas';
+import Shell from '../room/Shell';
+import type { Selection } from '../room/items';
+import { reading } from '../room/reading';
+import { lettering } from '../room/textures';
+import type { Book, Shelf } from './shelves';
 
-const WALL = '#f3dcae';
 const DARK_WOOD = '#7a4a2e';
 const SPINES = ['#c0473a', '#2f6f8f', '#e0a93b', '#4f8a5b', '#7b4f8c', '#d9713c', '#8fb7c9', '#f1e3c2'];
 
@@ -20,86 +23,9 @@ const ROWS = [1.62, 2.4, 0.84, 0.06];
 const BOARDS = [0.02, 0.8, 1.58, 2.36, 3.02];
 const CASE_WIDTH = 2.7;
 
-interface Props {
+interface Props extends Selection {
   school: string;
   shelves: Shelf[];
-  focus: Item | null;
-  open: Item | null;
-  onFocus(item: Item | null): void;
-  onOpen(item: Item | null): void;
-}
-
-/** Drag turns the view, held inside the room. */
-function LookAround() {
-  const { camera, gl, size } = useThree();
-  const look = useRef({ yaw: 0, pitch: 0 });
-  const eased = useRef({ yaw: 0, pitch: 0, enter: 0 });
-  const moving = useMoving();
-  const narrow = size.width / size.height < 1;
-
-  useEffect(() => {
-    const element = gl.domElement;
-    let last: [number, number] | null = null;
-    const down = (event: PointerEvent) => {
-      // Stops the drag from selecting the words over the room.
-      event.preventDefault();
-      last = [event.clientX, event.clientY];
-    };
-    const move = (event: PointerEvent) => {
-      if (!last) return;
-      const limit = narrow ? 0.42 : 0.5;
-      const rate = 1.8 / element.clientWidth;
-      look.current.yaw = MathUtils.clamp(look.current.yaw + (event.clientX - last[0]) * rate, -limit, limit);
-      look.current.pitch = MathUtils.clamp(look.current.pitch + (event.clientY - last[1]) * rate, -0.22, 0.2);
-      last = [event.clientX, event.clientY];
-    };
-    const up = () => {
-      last = null;
-    };
-    element.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    return () => {
-      element.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-  }, [gl, narrow]);
-
-  useFrame((_, delta) => {
-    const now = eased.current;
-    const k = moving ? 1 - Math.exp(-delta * 10) : 1;
-    now.yaw += (look.current.yaw - now.yaw) * k;
-    now.pitch += (look.current.pitch - now.pitch) * k;
-    // Walks in a few steps from the doorway.
-    now.enter = moving ? Math.min(1, now.enter + delta / 1.4) : 1;
-    const step = 1 - (1 - now.enter) ** 3;
-    camera.position.set(0, 2.05, (narrow ? 6.2 : 5.2) + (1 - step) * 1.6);
-    camera.rotation.set(-0.07 + now.pitch, now.yaw, 0, 'YXZ');
-  });
-  return null;
-}
-
-/** Pointer handlers for something that can be read. */
-function reading(item: Item, { open, onFocus, onOpen }: Pick<Props, 'open' | 'onFocus' | 'onOpen'>) {
-  return {
-    onPointerOver: (event: ThreeEvent<PointerEvent>) => {
-      event.stopPropagation();
-      document.body.style.cursor = 'pointer';
-      onFocus(item);
-    },
-    onPointerOut: () => {
-      document.body.style.cursor = '';
-      onFocus(null);
-    },
-    onClick: (event: ThreeEvent<MouseEvent>) => {
-      event.stopPropagation();
-      // A drag to look around is not a click.
-      if (event.delta < 6) onOpen(open === item ? null : item);
-    },
-  };
 }
 
 function CourseBook({ book, x, y, color, ...props }: Props & { book: Book; x: number; y: number; color: string }) {
@@ -205,44 +131,19 @@ function Diploma({ school, ...props }: Props & { school: string }) {
   );
 }
 
-/** An arched window onto the bright sky. */
-function Window({ at, turn }: { at: Vec3; turn: number }) {
-  return (
-    <Group at={at} turn={[0, turn, 0]}>
-      <Part geometry={arch(1.5, 2.4, 0.08)} color={TRIM} />
-      <mesh geometry={arch(1.24, 2.22, 0.04)} position={[0, 0.1, 0.05]}>
-        <meshBasicMaterial color="#a8dcf5" />
-      </mesh>
-      <Box size={[0.07, 2.2, 0.05]} at={[0, 1.2, 0.09]} color={TRIM} />
-      <Box size={[1.24, 0.07, 0.05]} at={[0, 1.1, 0.09]} color={TRIM} />
-      <Box size={[1.7, 0.12, 0.3]} at={[0, -0.02, 0.1]} color={WOOD} />
-    </Group>
-  );
-}
-
-const planks: Placement[] = Array.from({ length: 26 * 3 }, (_, i) => {
-  const column = i % 26;
-  const row = Math.floor(i / 26);
-  return {
-    at: [-6.25 + column * 0.5, -0.05, -1.6 + row * 3.8 - (column % 2) * 0.9],
-    scale: [0.49, 0.1, 3.76],
-    color: ['#c98d58', '#bd8250', '#d39a63'][(column * 7 + row * 3) % 3],
-  };
-});
+const COLORS = {
+  background: '#2f2415',
+  wall: '#f3dcae',
+  sides: '#efd39c',
+  ceiling: '#f7e8c6',
+  skirting: WOOD,
+  beams: DARK_WOOD,
+  planks: ['#c98d58', '#bd8250', '#d39a63'],
+} as const;
 
 function Furnishings() {
   return (
     <group>
-      <Scatter geometry={roundedBox([1, 1, 1], 0.01)} items={planks} roughness={0.55} />
-      <Box size={[13, 6.4, 0.3]} at={[0, 3.2, -3.35]} color={WALL} />
-      {[-5.6, 5.6].map((x) => (
-        <Box key={x} size={[0.3, 6.4, 13]} at={[x, 3.2, 3]} color="#efd39c" />
-      ))}
-      <Box size={[13, 0.24, 0.12]} at={[0, 0.12, -3.14]} color={WOOD} />
-      <Box size={[13, 0.3, 13]} at={[0, 6.4, 3]} color="#f7e8c6" />
-      {[-2.4, 0.4, 3.2].map((z) => (
-        <Box key={z} size={[12, 0.24, 0.3]} at={[0, 5.55, z]} color={DARK_WOOD} />
-      ))}
       {[-3, 3].map((x) => (
         <Group key={x} at={[x, 0, -1.2]}>
           <Rod r={0.015} h={1.2} at={[0, 5, 0]} color={DARK_WOOD} />
@@ -254,9 +155,6 @@ function Furnishings() {
           <pointLight position={[0, 4, 0.2]} color="#ffd38a" intensity={7} distance={8} />
         </Group>
       ))}
-      <Window at={[-5.42, 1.3, 0.6]} turn={Math.PI / 2} />
-      <Window at={[5.42, 1.3, 0.6]} turn={-Math.PI / 2} />
-
       <Rod r={2.3} h={0.04} sides={48} at={[0, 0.02, 0.2]} color="#b5473c" />
       <Rod r={1.85} h={0.05} sides={48} at={[0, 0.025, 0.2]} color="#f1e3c2" />
       <Rod r={1.55} h={0.06} sides={48} at={[0, 0.03, 0.2]} color="#2f7d78" />
@@ -302,25 +200,10 @@ const READERS: readonly Resident[] = [
   { coat: 'tortoiseshell-white', scale: 0.55, from: [-1.6, 0.06, 0.4], to: [1.5, 0.06, 0.1], rest: 5, pastime: 'idle' },
 ];
 
-function Room(props: Props & { software: boolean }) {
+function Room(props: Props) {
   return (
     <>
-      <color attach="background" args={['#2f2415']} />
-      <Gloss />
-      <hemisphereLight args={['#fff2d8', '#8a5a38', 1.1]} />
-      <directionalLight
-        position={[3, 7, 6]}
-        color="#ffe7c0"
-        intensity={1.4}
-        castShadow={!props.software}
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-3}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-      />
+      <Shell {...COLORS} />
       <LookAround />
       <Furnishings />
       {props.shelves.map((shelf, i) => (
@@ -334,49 +217,10 @@ function Room(props: Props & { software: boolean }) {
   );
 }
 
-function World({ onLost, ...props }: Props & { onLost(): void }) {
-  const gl = useThree((state) => state.gl);
-  const setDpr = useThree((state) => state.setDpr);
-  const software = useMemo(() => isSoftware(gl), [gl]);
-
-  // Removed with the room, because unmounting a canvas drops its context on purpose.
-  useEffect(() => {
-    const canvas = gl.domElement;
-    canvas.addEventListener('webglcontextlost', onLost);
-    return () => canvas.removeEventListener('webglcontextlost', onLost);
-  }, [gl, onLost]);
-
-  useEffect(() => {
-    if (software) setDpr(0.5);
-  }, [software, setDpr]);
-  useEffect(
-    () => () => {
-      document.body.style.cursor = '';
-    },
-    [],
-  );
-
-  return <Room {...props} software={software} />;
-}
-
 export default function LibraryRoom({ onLost, ...props }: Props & { onLost(): void }) {
-  const moving = useMotionSetting();
-
   return (
-    <Canvas
-      aria-hidden="true"
-      shadows="percentage"
-      dpr={[1, 1.75]}
-      camera={{ fov: 52, near: 0.1, far: 60 }}
-      style={{ position: 'fixed', inset: 0, zIndex: 2, touchAction: 'none' }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = NeutralToneMapping;
-        document.documentElement.dataset.library = 'ready';
-      }}
-    >
-      <Moving.Provider value={moving}>
-        <World {...props} onLost={onLost} />
-      </Moving.Provider>
-    </Canvas>
+    <RoomCanvas place="library" onLost={onLost}>
+      <Room {...props} />
+    </RoomCanvas>
   );
 }

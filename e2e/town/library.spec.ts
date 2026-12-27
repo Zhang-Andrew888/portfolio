@@ -1,26 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectConsoleErrors, expectNoSideScroll } from '../fixtures';
-
-async function walkToLibrary(page: Page) {
-  await page.goto('/town');
-  await expect(page.locator('html[data-town="ready"]')).toBeAttached({ timeout: 20_000 });
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('html[data-stage="library"]')).toBeAttached();
-}
+import { collectConsoleErrors, expectNoSideScroll, findPointer, flyTo } from '../fixtures';
 
 const enterButton = (page: Page) => page.getByRole('button', { name: 'Enter the library' });
 const leaveButton = (page: Page) => page.getByRole('button', { name: 'Leave' });
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
-
-/** The first of these points where the mouse turns into a pointer. */
-async function findPointer(page: Page, points: number[][]): Promise<[number, number]> {
-  for (const [x, y] of points) {
-    await page.mouse.move(x, y);
-    await page.waitForTimeout(250);
-    if ((await page.evaluate(() => document.body.style.cursor)) === 'pointer') return [x, y];
-  }
-  throw new Error('Nothing to click was found');
-}
 
 test.describe('library', () => {
   // The software renderer draws both scenes slowly.
@@ -33,18 +16,18 @@ test.describe('library', () => {
 
   test('enter, read a book and the diploma, and leave by button', async ({ page }) => {
     const errors = collectConsoleErrors(page);
-    await walkToLibrary(page);
+    await flyTo(page, 'library');
     const before = await scrollY(page);
 
     await enterButton(page).click();
     await expect(leaveButton(page)).toBeFocused();
     await page.getByRole('button', { name: /^CS 3110:/ }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.library-card')).toContainText('CS 3110');
+    await expect(page.locator('.room-card')).toContainText('CS 3110');
     await page.getByRole('button', { name: 'Diploma' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.library-card')).toContainText('Cornell University');
-    await expect(page.locator('.library-card')).toContainText('Law & Society');
+    await expect(page.locator('.room-card')).toContainText('Cornell University');
+    await expect(page.locator('.room-card')).toContainText('Law & Society');
     await expectNoSideScroll(page);
 
     await leaveButton(page).click();
@@ -58,11 +41,11 @@ test.describe('library', () => {
   });
 
   test('the mouse opens a book, and a drag only turns the view', async ({ page }) => {
-    await walkToLibrary(page);
+    await flyTo(page, 'library');
     await enterButton(page).click();
     await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 20_000 });
     const { width, height } = page.viewportSize()!;
-    const card = page.locator('.library-card');
+    const card = page.locator('.room-card');
 
     const book = await findPointer(page, Array.from({ length: 30 }, (_, i) => [width * (0.1 + i * 0.027), height * 0.43]));
     await page.mouse.click(...book);
@@ -81,12 +64,12 @@ test.describe('library', () => {
   });
 
   test('Escape closes the card, then leaves', async ({ page }) => {
-    await walkToLibrary(page);
+    await flyTo(page, 'library');
     await enterButton(page).press('Enter');
     await page.getByRole('button', { name: 'Diploma' }).press('Enter');
-    await expect(page.locator('.library-card')).toBeVisible();
+    await expect(page.locator('.room-card')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.library-card')).toHaveCount(0);
+    await expect(page.locator('.room-card')).toHaveCount(0);
     await expect(leaveButton(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(leaveButton(page)).toHaveCount(0);
@@ -94,7 +77,7 @@ test.describe('library', () => {
   });
 
   test('the door leads in and Back leads out', async ({ page }) => {
-    await walkToLibrary(page);
+    await flyTo(page, 'library');
     const before = await scrollY(page);
     const { width, height } = page.viewportSize()!;
     const leave = leaveButton(page);

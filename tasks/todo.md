@@ -81,3 +81,27 @@ Plan: [plan.md](plan.md)
 - [x] Task 10: The room, with a book per course on three shelves and a diploma, read by click or keyboard.
 - [x] Task 11: Education and courses readable without WebGL, and final verification.
 - [x] Andrew approves the room.
+
+## Workstation
+
+- [x] Task 12: Door, visit, room and overlay code shared by every building, with the library on it.
+- [x] Task 13: The exterior, and the flight there and back.
+- [x] Task 14: The room, with a model per project and a board per skill group, read by click or keyboard.
+- [x] Task 15: Projects and skills readable without WebGL, and final verification.
+- [x] Andrew approves the workstation.
+
+## Restaurant
+
+- [x] Task 16: Shared menu data, and fire, tablecloths and bulbs that both sides of the door use.
+- [x] Task 17: The exterior, and the flight there and back.
+- [x] Task 18: The room, with a dish per interest on three course tables, read by click or keyboard.
+- [x] Task 19: Interests readable without WebGL, and final verification.
+- [x] Andrew approves the restaurant.
+
+## Post office
+
+- [x] Task 20: Contact logos and actions shared with the home page, and mail models that both sides of the door use.
+- [x] Task 21: The exterior, and the flight there and back.
+- [x] Task 22: The room, with a letter, a parcel and postcards for the three links, read by click or keyboard.
+- [x] Task 23: Contact readable without WebGL, and final verification.
+- [x] Andrew approves the post office.

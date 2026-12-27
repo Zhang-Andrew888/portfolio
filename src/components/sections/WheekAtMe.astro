@@ -5,6 +5,7 @@ import CageFloor from '../CageFloor.astro';
 import ContactIcon from '../ContactIcon.astro';
 import { getSection } from '../../data/sections';
 import { contactSchema, type Contact } from '../../content/schemas';
+import { CONTACT_ACTIONS } from '../../data/contact-links';
 import contactData from '../../data/contact.json';
 
 interface Props {
@@ -22,12 +23,6 @@ const STARS = [
 ];
 // Enough courses of brick for the tallest (single column) post office.
 const MORTAR = Array.from({ length: 48 }, (_, course) => course * 17 + 15);
-// Envelope flourishes, drawn by CSS so each link's text stays its label.
-const ACTIONS: Record<string, string> = {
-  email: 'Send a letter',
-  github: 'See my code',
-  linkedin: 'Connect',
-};
 ---
 
 <section id={section.id} aria-labelledby={ariaLabelledBy}>
@@ -57,7 +52,7 @@ const ACTIONS: Record<string, string> = {
             href={link.href}
             aria-label={link.accessibleName}
             data-contact={link.id}
-            data-action={ACTIONS[link.id]}
+            data-action={CONTACT_ACTIONS[link.id]}
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
           >

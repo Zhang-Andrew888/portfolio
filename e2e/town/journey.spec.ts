@@ -1,20 +1,41 @@
 import { expect, test } from '@playwright/test';
-import { collectConsoleErrors } from '../fixtures';
+import { collectConsoleErrors, flyTo } from '../fixtures';
 
 test.describe('town journey', () => {
-  test('scrolls from the sky down to the library and back', async ({ page }, info) => {
+  test('flies from the sky to each building and back', async ({ page }, info) => {
     test.skip(info.project.name === 'no-webgl', 'the journey needs WebGL');
+    // The software renderer takes seconds to fly between stops.
+    test.slow();
     const errors = collectConsoleErrors(page);
     const html = page.locator('html');
     const heading = page.getByRole('heading', { level: 1, name: 'Andrew Zhang' });
 
     await page.goto('/town');
-    await expect(html).toHaveAttribute('data-stage', 'sky');
+    await expect(html).toHaveAttribute('data-stage', 'sky', { timeout: 20_000 });
     await expect(heading).toBeInViewport();
 
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(html).toHaveAttribute('data-stage', 'library', { timeout: 20_000 });
+    const enter = page.getByRole('button', { name: /^Enter the/ });
+    await flyTo(page, 'library');
     await expect(heading).not.toBeInViewport();
+    await expect(enter).toHaveText('Enter the library');
+    await flyTo(page, 'to-workstation');
+    await expect(enter).toHaveCount(0);
+    await flyTo(page, 'workstation');
+    await expect(enter).toHaveText('Enter the workstation');
+    await flyTo(page, 'to-restaurant');
+    await expect(enter).toHaveCount(0);
+    await flyTo(page, 'restaurant');
+    await expect(enter).toHaveText('Enter the restaurant');
+    await flyTo(page, 'to-post-office');
+    await expect(enter).toHaveCount(0);
+    await flyTo(page, 'post-office');
+    await expect(enter).toHaveText('Enter the post office');
+    await flyTo(page, 'restaurant');
+    await expect(enter).toHaveText('Enter the restaurant');
+    await flyTo(page, 'workstation');
+    await expect(enter).toHaveText('Enter the workstation');
+    await flyTo(page, 'library');
+    await expect(enter).toHaveText('Enter the library');
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(html).toHaveAttribute('data-stage', 'sky', { timeout: 20_000 });
@@ -28,10 +49,7 @@ test.describe('town journey', () => {
       // Software rendering takes several seconds per screenshot.
       test.slow();
       await page.emulateMedia({ reducedMotion });
-      await page.goto('/town');
-      await expect(page.locator('html')).toHaveAttribute('data-town', 'ready');
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await expect(page.locator('html')).toHaveAttribute('data-stage', 'library', { timeout: 20_000 });
+      await flyTo(page, 'library');
 
       const shot = async () => {
         await page.waitForTimeout(1500);

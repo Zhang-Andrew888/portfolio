@@ -9,6 +9,8 @@ export interface Route {
   /** What it does while stopped. */
   pastime: MochiActivity;
   offset?: number;
+  /** The way it faces if it never walks. 0 faces +x. */
+  facing?: number;
 }
 
 export interface Step {
@@ -22,7 +24,7 @@ export interface Step {
 export const WALK_SPEED = 0.45;
 
 /** Where a guinea pig walking back and forth along its route is at `time` seconds. */
-export function stroll({ from, to, rest, pastime, offset = 0 }: Route, time: number): Step {
+export function stroll({ from, to, rest, pastime, offset = 0, facing = 0 }: Route, time: number): Step {
   const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
   const walk = length / WALK_SPEED;
   const leg = walk + rest;
@@ -33,7 +35,7 @@ export function stroll({ from, to, rest, pastime, offset = 0 }: Route, time: num
   const along = walk ? Math.min(1, into / walk) : 1;
   return {
     position: [start[0] + (end[0] - start[0]) * along, start[1], start[2] + (end[2] - start[2]) * along],
-    heading: Math.atan2(-(end[2] - start[2]), end[0] - start[0]),
+    heading: walk ? Math.atan2(-(end[2] - start[2]), end[0] - start[0]) : facing,
     activity: into < walk ? 'walk' : pastime,
   };
 }

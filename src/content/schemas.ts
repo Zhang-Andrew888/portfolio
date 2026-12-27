@@ -30,6 +30,7 @@ export const interestSchema = z.object({
       .strict(),
   ]),
 }).strict();
+export type Interest = z.infer<typeof interestSchema>;
 
 export const contextBadges = [
   'Hackathon',

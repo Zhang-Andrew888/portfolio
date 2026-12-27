@@ -49,3 +49,26 @@ Spec: `docs/specs/library-interior.md`, approved 2026-12-26.
 The room is a second canvas mounted over the town, so the town stops rendering while the visitor is inside and the room has its own lights.
 Visiting is driven by the `#library` hash, so Back works without extra code paths.
 All text is HTML over the canvas.
+
+## Workstation
+
+Spec: `docs/specs/workstation.md`, approved 2026-12-26.
+The route is measured in screens scrolled, so a new stop adds keys at the end and never changes the part before it.
+Every building shares one door, visit, room shell and overlay, and only supplies its place, its room and its guide.
+
+## Restaurant
+
+Spec: `docs/specs/restaurant.md`, approved 2026-12-26.
+Which interest goes on which course lives in `src/data/menu.ts`, and the home page keeps its own menu.
+An interest that no course lists still gets a dish, on a trolley.
+
+## Post office
+
+Spec: `docs/specs/post-office.md`, approved 2026-12-26.
+Each link's logo and action live in `src/data/contact-links.ts`, which the home page and the town share.
+A link that has no model of its own still gets a plain letter on the counter.
+
+## Where the town lives
+
+Andrew decided on 2026-12-27 to keep the town at `/town` for now, so `/` stays as it is.
+Before the town ever replaces `/`, `check:bundle` must cover its chunks.

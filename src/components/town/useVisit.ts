@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { shouldRunMotion } from '../../../scripts/motion';
+import { shouldRunMotion } from '../../scripts/motion';
+import { PLACE_IDS, type PlaceId } from './buildings';
 
-const HASH = '#library';
+const requestedPlace = () => PLACE_IDS.find((id) => location.hash === `#${id}`) ?? null;
+
+/** How far the town camera has gone from the route (0) to a place's doorway (1). */
+export interface Approach {
+  place: PlaceId;
+  value: number;
+}
 
 /**
- * Going into the library and out again. The address bar holds the request, so Back leaves.
- * `door` runs from 0 (on the route) to 1 (at the doorway) for the town camera to follow.
+ * Going into a building and out again. The address bar holds the request, so Back leaves.
  */
 export function useVisit() {
-  const [requested, setRequested] = useState(false);
-  const [inside, setInside] = useState(false);
+  const [requested, setRequested] = useState<PlaceId | null>(null);
+  const [inside, setInside] = useState<PlaceId | null>(null);
   // True from the first step in until the town is back and can be used again.
   const [away, setAway] = useState(false);
-  const door = useRef({ value: 0 });
+  const door = useRef<Approach>({ place: 'library', value: 0 });
   const veil = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // A reload starts outside, where leaving has somewhere to return to.
-    if (location.hash === HASH) history.replaceState(null, '', location.pathname + location.search);
-    const sync = () => setRequested(location.hash === HASH);
+    if (requestedPlace()) history.replaceState(null, '', location.pathname + location.search);
+    const sync = () => setRequested(requestedPlace());
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
@@ -28,6 +34,7 @@ export function useVisit() {
     if (requested) {
       document.documentElement.dataset.room = '';
       setAway(true);
+      door.current.place = requested;
     }
     const settle = () => {
       if (requested) return;
@@ -47,12 +54,12 @@ export function useVisit() {
       timeline
         .to(door.current, { value: 1, duration: 0.9, ease: 'power2.in' })
         .to(veil.current, { opacity: 1, duration: 0.3 }, '-=0.3')
-        .call(() => setInside(true))
+        .call(() => setInside(requested))
         .to(veil.current, { opacity: 0, duration: 0.5 }, '+=0.3');
     } else if (door.current.value > 0) {
       timeline
         .to(veil.current, { opacity: 1, duration: 0.3 })
-        .call(() => setInside(false))
+        .call(() => setInside(null))
         .to(veil.current, { opacity: 0, duration: 0.4 })
         .to(door.current, { value: 0, duration: 0.9, ease: 'power2.out' }, '<');
     }
@@ -61,10 +68,10 @@ export function useVisit() {
     };
   }, [requested]);
 
-  const enter = useCallback(() => {
-    if (location.hash === HASH) return;
-    history.pushState(null, '', HASH);
-    setRequested(true);
+  const enter = useCallback((place: PlaceId) => {
+    if (requestedPlace()) return;
+    history.pushState(null, '', `#${place}`);
+    setRequested(place);
   }, []);
   const leave = useCallback(() => history.back(), []);
 
