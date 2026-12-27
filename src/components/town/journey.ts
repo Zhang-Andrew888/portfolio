@@ -114,6 +114,9 @@ export const REST: Record<Stage, number> = {
   'post-office': 1,
 };
 
+/** How many times further away the camera stands on a narrow screen, so the same things stay in view. */
+export const backAway = (aspect: number) => (aspect < 1.4 ? 1 + (1.4 / aspect - 1) * 0.6 : 1);
+
 /** A still view of the current stage, so scrolling cuts between stages. */
 export function restingAt(progress: number): JourneyFrame {
   return journeyAt(REST[journeyAt(progress).stage]);

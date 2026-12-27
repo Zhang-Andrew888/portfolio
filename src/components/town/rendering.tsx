@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { PMREMGenerator, type WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-/** Software renderers cannot afford shadows and blur. */
+/** Software renderers cannot afford shadows and post-processing. */
 export function isSoftware(gl: WebGLRenderer): boolean {
   const context = gl.getContext();
   const info = context.getExtension('WEBGL_debug_renderer_info');

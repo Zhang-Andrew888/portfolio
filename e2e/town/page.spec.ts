@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test';
 import { collectConsoleErrors, expectNoSideScroll } from '../fixtures';
 
 test.describe('town page', () => {
-  test('shows About and the buildings, without the site header', async ({ page }) => {
+  test('shows the name, the welcome and the buildings, without the site header', async ({ page }) => {
     await page.goto('/town');
     await expect(page.getByRole('heading', { level: 1, name: 'Andrew Zhang' })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Andrew Zhang' })).toBeVisible();
+    await expect(page.getByText('Welcome to my portfolio')).toBeVisible();
+    await expect(page.getByText('Scroll to explore')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Buildings' }).getByRole('listitem')).toHaveText([
       'Library',
       'Workstation',

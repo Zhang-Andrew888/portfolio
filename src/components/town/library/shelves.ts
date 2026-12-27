@@ -11,6 +11,13 @@ export interface Education {
   expectedGraduation: string;
 }
 
+export interface AboutMe {
+  subtitle: string;
+  text: string;
+  /** The built photo's address, if there is one. */
+  photo?: string;
+}
+
 export interface Book extends Course {
   id: number;
 }

@@ -19,3 +19,5 @@ export const HERO = {
   ],
 } as const;
 export const MISSING_PHOTO_TEXT = 'Placeholder: this photo is not available yet.';
+export const TOWN_WELCOME = 'Welcome to my portfolio';
+export const TOWN_CUE = 'Scroll to explore';

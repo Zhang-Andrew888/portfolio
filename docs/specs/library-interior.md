@@ -22,7 +22,8 @@ A visitor who reaches the library can go inside, look around, click things to le
    A course from any other department goes on the Liberal Studies shelf.
 5. Pointing at a book shows the full name of its course.
    Clicking a book pulls it out and shows its course number and name on a card.
-6. A framed diploma on the wall shows the school, degree, major, minors and graduation year when clicked.
+6. A framed diploma on the reading table shows the school, degree, major, minors and graduation year when clicked.
+   Andrew's portrait hangs alone above the bookcases, and clicking it opens a card with the first paragraph of the bio.
 7. Guinea pigs read and nap in the room.
 8. A "Leave" button, the Escape key, or the browser's Back button returns to the same spot outside.
    Escape closes an open card first.
@@ -30,17 +31,17 @@ A visitor who reaches the library can go inside, look around, click things to le
 ## Rules
 
 - Scrolling does nothing inside the room, and the town keeps its scroll position.
-- Every book and the diploma can also be reached with the keyboard.
+- Every book, the diploma and About me can also be reached with the keyboard.
 - Cards are real HTML, so they stay sharp and selectable.
 - With reduced motion, entering and leaving are cuts, and books open without animation.
-- Without WebGL, the page lists the education details and every course as text.
+- Without WebGL, the page shows the portrait and bio, and lists the education details and every course as text.
 - The town is not drawn while the visitor is inside, so the room can afford more detail.
 - Adding a course to `courses.json` adds a book with no other change.
 
 ## Testing
 
 - Vitest: every course lands on exactly one shelf.
-- Playwright: enter, open a book, open the diploma, leave by button, Escape and Back, and repeat with the keyboard only.
+- Playwright: enter, open a book, open the diploma, open About me from the portrait, leave by button, Escape and Back, and repeat with the keyboard only.
 - Visual: screenshots of the room and each card are checked before Andrew sees it.
 
 ## Boundaries

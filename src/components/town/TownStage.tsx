@@ -4,7 +4,7 @@ import type { Contact, Interest, Project } from '../../content/schemas';
 import { PLACE_IDS, type PlaceId } from './buildings';
 import type { Stage } from './journey';
 import { libraryGuide } from './library/guide';
-import { shelve, type Course, type Education } from './library/shelves';
+import { shelve, type AboutMe, type Course, type Education } from './library/shelves';
 import { postOfficeGuide } from './post-office/guide';
 import { sort } from './post-office/mail';
 import { lay, type Photo } from './restaurant/dishes';
@@ -24,6 +24,7 @@ const RestaurantRoom = lazy(() => import('./restaurant/RestaurantRoom'));
 const PostOfficeRoom = lazy(() => import('./post-office/PostOfficeRoom'));
 
 interface Props {
+  about: AboutMe;
   education: Education;
   courses: Course[];
   projects: Project[];
@@ -51,7 +52,7 @@ class SceneBoundary extends Component<{ onError(): void; children: ReactNode }, 
 }
 
 /** Mounts the 3D town when WebGL works. Without it the page stays plain readable HTML. */
-export default function TownStage({ education, courses, projects, skills, interests, photos, contact }: Props) {
+export default function TownStage({ about, education, courses, projects, skills, interests, photos, contact }: Props) {
   const [on, setOn] = useState(false);
   const { requested, inside, away, door, veil, enter, leave } = useVisit();
   const shelves = useMemo(() => shelve(courses), [courses]);
@@ -61,12 +62,12 @@ export default function TownStage({ education, courses, projects, skills, intere
   const mail = useMemo(() => sort(contact.links), [contact]);
   const guides = useMemo(
     () => ({
-      library: libraryGuide(education, shelves),
+      library: libraryGuide(about, education, shelves),
       workstation: workstationGuide(stands, boards),
       restaurant: restaurantGuide(tables),
       'post-office': postOfficeGuide(mail),
     }),
-    [education, shelves, stands, boards, tables, mail],
+    [about, education, shelves, stands, boards, tables, mail],
   );
   const [stage, setStage] = useState<Stage>('sky');
   // What the pointer or keyboard is on, and what is open.
@@ -98,7 +99,7 @@ export default function TownStage({ education, courses, projects, skills, intere
   };
   const selection = { focus, open, onFocus: setFocus, onOpen: setOpen };
   const rooms: Record<PlaceId, ReactNode> = {
-    library: <LibraryRoom school={education.school} shelves={shelves} onLost={off} {...selection} />,
+    library: <LibraryRoom photo={about.photo} school={education.school} shelves={shelves} onLost={off} {...selection} />,
     workstation: <WorkstationRoom stands={stands} boards={boards} onLost={off} {...selection} />,
     restaurant: <RestaurantRoom tables={tables} onLost={off} {...selection} />,
     'post-office': <PostOfficeRoom line={contact.line} mail={mail} onLost={off} {...selection} />,

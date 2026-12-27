@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { MathUtils, type Group as ThreeGroup } from 'three';
+import { MathUtils, SRGBColorSpace, TextureLoader, type Group as ThreeGroup, type Texture } from 'three';
 import { useMoving } from '../moving';
 import { GuineaPig, type Resident } from '../models/GuineaPigs';
 import { Ball, Box, Group, Rod, Scatter, roundedBox, type Placement } from '../models/kit';
@@ -24,6 +24,7 @@ const BOARDS = [0.02, 0.8, 1.58, 2.36, 3.02];
 const CASE_WIDTH = 2.7;
 
 interface Props extends Selection {
+  photo?: string;
   school: string;
   shelves: Shelf[];
 }
@@ -119,14 +120,59 @@ function Diploma({ school, ...props }: Props & { school: string }) {
   useEffect(() => () => paper.dispose(), [paper]);
   const lit = props.focus === 'diploma' || props.open === 'diploma';
 
+  // Stands at the back of the reading table.
   return (
-    <group position={[0, 4.25, -3.05]} scale={lit ? 1.08 : 1} {...reading('diploma', props)}>
+    <group position={[-1.92, 1.11, 0]} rotation={[0, 0.35, 0]} scale={lit ? 0.68 : 0.64} {...reading('diploma', props)}>
       <Box size={[1.46, 0.96, 0.08]} color="#e0a93b" roughness={0.25} />
       <mesh position={[0, 0, 0.045]}>
         <planeGeometry args={[1.28, 0.8]} />
         <meshStandardMaterial map={paper} emissive="#ffffff" emissiveMap={paper} emissiveIntensity={lit ? 0.3 : 0.05} />
       </mesh>
       <Ball r={0.09} scale={[1, 1, 0.4]} at={[0, -0.24, 0.07]} color="#c0473a" />
+    </group>
+  );
+}
+
+/** The part of the photo with the face and shoulders, from its bottom left, as fractions of its size. */
+const CROP = { x: 0.16, y: 0.19, width: 0.59, height: 0.5575 };
+
+/** The photo, or null until it arrives. The frame stays empty if it never does. */
+function usePhoto(src?: string): Texture | null {
+  const [photo, setPhoto] = useState<Texture | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    let gone = false;
+    const texture = new TextureLoader().load(src, () => {
+      if (!gone) setPhoto(texture);
+    });
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    texture.offset.set(CROP.x, CROP.y);
+    texture.repeat.set(CROP.width, CROP.height);
+    return () => {
+      gone = true;
+      texture.dispose();
+    };
+  }, [src]);
+  return photo;
+}
+
+/** My portrait. It opens the card about me. */
+function Portrait({ photo: src, ...props }: Props) {
+  const photo = usePhoto(src);
+  const lit = props.focus === 'about' || props.open === 'about';
+
+  return (
+    <group position={[0, 4.53, -3.05]} scale={lit ? 1.05 : 1} {...reading('about', props)}>
+      <Box size={[1.24, 1.5, 0.1]} color="#e0a93b" roughness={0.25} />
+      <Box size={[1.08, 1.34, 0.1]} at={[0, 0, 0.02]} color={DARK_WOOD} />
+      {photo && (
+        <mesh position={[0, 0, 0.075]}>
+          <planeGeometry args={[1, 1.26]} />
+          {/* Unlit, so the room does not wash the face out. */}
+          <meshBasicMaterial map={photo} toneMapped={false} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -160,12 +206,12 @@ function Furnishings() {
       <Rod r={1.55} h={0.06} sides={48} at={[0, 0.03, 0.2]} color="#2f7d78" />
 
       {/* Reading table. */}
-      <Group at={[-3.1, 0, 0]}>
-        <Rod r={0.9} h={0.12} at={[0, 0.74, 0]} color={WOOD} />
-        <Rod r={0.14} h={0.7} at={[0, 0.35, 0]} color={DARK_WOOD} />
-        <Rod r={0.45} h={0.08} at={[0, 0.04, 0]} color={DARK_WOOD} />
+      <Group at={[-2.82, 0, 0]}>
+        <Rod r={1.35} h={0.12} at={[0, 0.74, 0]} color={WOOD} />
+        <Rod r={0.18} h={0.7} at={[0, 0.35, 0]} color={DARK_WOOD} />
+        <Rod r={0.6} h={0.08} at={[0, 0.04, 0]} color={DARK_WOOD} />
         {[-1, 1].map((side) => (
-          <Box key={side} size={[0.36, 0.05, 0.48]} at={[side * 0.18 + 0.1, 0.83, 0.3]} turn={[0, 0, side * 0.12]} color="#fffaf0" />
+          <Box key={side} size={[0.36, 0.05, 0.48]} at={[side * 0.18 - 0.2, 0.83, 0.3]} turn={[0, 0, side * 0.12]} color="#fffaf0" />
         ))}
         <Rod r={0.03} h={0.5} at={[-0.45, 1.05, -0.2]} color="#f3c85b" />
         <Rod r={0.24} top={0.1} h={0.22} at={[-0.45, 1.36, -0.2]} color="#4f8a5b" />
@@ -195,9 +241,9 @@ function Furnishings() {
 }
 
 const READERS: readonly Resident[] = [
-  { coat: 'original', scale: 0.55, from: [-3.05, 0.8, 0.15], to: [-3.05, 0.8, 0.15], rest: 9, pastime: 'munch' },
-  { coat: 'cream', scale: 0.5, from: [3.5, 0.72, -0.35], to: [3.5, 0.72, -0.35], rest: 9, pastime: 'nap' },
-  { coat: 'tortoiseshell-white', scale: 0.55, from: [-1.6, 0.06, 0.4], to: [1.5, 0.06, 0.1], rest: 5, pastime: 'idle' },
+  { coat: 'original', scale: 0.55, from: [-3.07, 0.8, 0.15], to: [-3.07, 0.8, 0.15], rest: 9, pastime: 'idle', facing: -Math.PI / 2 + 0.55 },
+  { coat: 'cream', scale: 0.5, from: [3.5, 0.72, -0.35], to: [3.5, 0.72, -0.35], rest: 9, pastime: 'nap', facing: -Math.PI / 2 - 0.55 },
+  { coat: 'tortoiseshell-white', scale: 0.55, from: [-0.9, 0.06, 0.4], to: [1.5, 0.06, 0.1], rest: 5, pastime: 'idle' },
 ];
 
 function Room(props: Props) {
@@ -210,6 +256,7 @@ function Room(props: Props) {
         <Bookcase key={shelf.label} {...props} shelf={shelf} index={i} x={(i - 1) * 3.05} />
       ))}
       <Diploma {...props} />
+      <Portrait {...props} />
       {READERS.map((resident, i) => (
         <GuineaPig key={resident.coat} resident={resident} seed={i + 1} />
       ))}

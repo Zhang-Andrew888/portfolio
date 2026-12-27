@@ -4,14 +4,11 @@ import { HalfFloatType, NeutralToneMapping, Vector3, WebGLRenderTarget, type Fog
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
-import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
 import Clouds from './Clouds';
 import { PLACES, PLACE_IDS, type PlaceId } from './buildings';
 import DoorHit from './DoorHit';
 import Sky from './Sky';
-import { journeyAt, restingAt, type Stage } from './journey';
+import { backAway, journeyAt, LENGTH, restingAt, type Stage } from './journey';
 import { Moving, useMotionSetting, useMoving } from './moving';
 import Ambient from './models/Ambient';
 import GuineaPigs from './models/GuineaPigs';
@@ -33,33 +30,28 @@ interface SceneProps {
 }
 const FOG = [130, 420] as const;
 
-/** Blurs the top and bottom of the picture, so the town looks miniature. */
-function TiltShift() {
+/** Applies the tone mapping to the finished picture, so the sky and clouds get it too. */
+function Finish() {
   const { gl, scene, camera, size, viewport } = useThree();
-  const passes = useMemo(() => {
+  const composer = useMemo(() => {
     const composer = new EffectComposer(gl, new WebGLRenderTarget(1, 1, { samples: 4, type: HalfFloatType }));
-    const horizontal = new ShaderPass(HorizontalTiltShiftShader);
-    const vertical = new ShaderPass(VerticalTiltShiftShader);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(horizontal);
-    composer.addPass(vertical);
     composer.addPass(new OutputPass());
-    return { composer, horizontal, vertical };
+    return composer;
   }, [gl, scene, camera]);
 
   useEffect(() => {
-    passes.composer.setPixelRatio(viewport.dpr);
-    passes.composer.setSize(size.width, size.height);
-    passes.horizontal.uniforms.h.value = 3 / size.width;
-    passes.vertical.uniforms.v.value = 3 / size.height;
-    passes.horizontal.uniforms.r.value = 0.45;
-    passes.vertical.uniforms.r.value = 0.45;
-  }, [passes, size, viewport.dpr]);
-  useEffect(() => () => passes.composer.dispose(), [passes]);
+    composer.setPixelRatio(viewport.dpr);
+    composer.setSize(size.width, size.height);
+  }, [composer, size, viewport.dpr]);
+  useEffect(() => () => composer.dispose(), [composer]);
 
-  useFrame(() => passes.composer.render(), 1);
+  useFrame(() => composer.render(), 1);
   return null;
 }
+
+/** How many screens of scrolling it takes the welcome to fade. */
+const WELCOME_FADE = 0.35;
 
 function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
   const moving = useMoving();
@@ -67,14 +59,15 @@ function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
   const target = useMemo(() => new Vector3(), []);
   const point = useMemo(() => new Vector3(), []);
   const stage = useRef<Stage>(null);
+  const shown = useRef('');
+
+  useEffect(() => () => void document.documentElement.style.removeProperty('--town-welcome'), []);
 
   useFrame(({ camera, size, scene }) => {
     const frame = (moving ? journeyAt : restingAt)(progress.current);
     camera.position.set(...frame.camera);
     target.set(...frame.target);
-    // Narrow screens back away so the same things stay in view.
-    const aspect = size.width / size.height;
-    const back = aspect < 1.4 ? 1 + (1.4 / aspect - 1) * 0.6 : 1;
+    const back = backAway(size.width / size.height);
     camera.position.sub(target).multiplyScalar(back).add(target);
     // The haze backs away with the camera.
     const fog = scene.fog as Fog;
@@ -84,6 +77,12 @@ function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
     camera.position.lerp(point.set(...threshold.camera), door.current.value);
     target.lerp(point.set(...threshold.target), door.current.value);
     camera.lookAt(target);
+    // The welcome is gone before the cloud name moves across it.
+    const welcome = Math.max(0, 1 - (progress.current * LENGTH) / WELCOME_FADE).toFixed(3);
+    if (shown.current !== welcome) {
+      shown.current = welcome;
+      document.documentElement.style.setProperty('--town-welcome', welcome);
+    }
     if (stage.current === frame.stage) return;
     stage.current = frame.stage;
     document.documentElement.dataset.stage = frame.stage;
@@ -133,7 +132,7 @@ function World({ door, onEnter, onStage }: SceneProps) {
       <GuineaPigs />
       <Ambient />
       <Clouds />
-      {!software && <TiltShift />}
+      {!software && <Finish />}
     </>
   );
 }

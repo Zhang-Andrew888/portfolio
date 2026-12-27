@@ -13,7 +13,7 @@ import interestsData from '../data/interests.json';
 import { CONTACT_ACTIONS } from '../data/contact-links';
 import { serve } from '../data/menu';
 import projectsData from '../data/projects.json';
-import { HERO, MISSING_PHOTO_TEXT, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL } from '../data/site';
+import { HERO, MISSING_PHOTO_TEXT, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL, TOWN_CUE, TOWN_WELCOME } from '../data/site';
 import skillsData from '../data/skills.json';
 import townInterestsData from '../data/town-interests.json';
 
@@ -27,6 +27,13 @@ const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{png,
   eager: true,
 });
 const photo = photos[`/src/assets/${about.photo.file}`]?.default;
+
+/** What the library says about me. The second paragraph stays on the home page only. */
+const aboutMe = {
+  subtitle: about.subtitle,
+  text: about.paragraphs[0],
+  photo: photo && (await getImage({ src: photo, width: 960 })).src,
+};
 
 const interests = [...interestsData, ...townInterestsData].map((interest) => interestSchema.parse(interest));
 const interestPhotos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/interests/*.{png,jpg,jpeg,webp}', {
@@ -46,24 +53,22 @@ const dishPhotos = Object.fromEntries(
 
 <BaseLayout showHeader={false}>
   <main id="main" class="town-page" style={`--screens: ${LENGTH + 1}`}>
-    <section class="town-about" aria-labelledby="town-about-heading">
-      <div class="town-cloud">
-        <div class="town-puffs" aria-hidden="true">
-          {Array.from({ length: 12 }, () => <span />)}
-        </div>
-        <div class="town-intro">
-          {photo && <Image src={photo} alt={about.photo.alt} width={200} />}
-          <h1 id="town-about-heading">{HERO.name}</h1>
-          <p class="town-subtitle">{about.subtitle}</p>
-        </div>
-        <div class="town-story">
-          {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-        </div>
-      </div>
+    <section class="town-hello" aria-labelledby="town-name">
+      {/* The 3D sky writes the name in clouds, over this one. */}
+      <h1 id="town-name">{HERO.name}</h1>
+      <p class="town-welcome">{TOWN_WELCOME}</p>
+      <p class="town-cue">
+        {TOWN_CUE}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+      </p>
     </section>
     {/* The buildings hold these in 3D; without it, they are read here. */}
     <section class="town-record" aria-labelledby="town-record-heading">
-      <h2 id="town-record-heading">Library: education and courses</h2>
+      <h2 id="town-record-heading">Library: about me, education and courses</h2>
+      {photo && <Image src={photo} alt={about.photo.alt} width={PHOTO_WIDTH} />}
+      <p>{aboutMe.subtitle}</p>
+      <p>{aboutMe.text}</p>
+      <h3>Education</h3>
       <p>
         {education.degree} in {education.major}, {education.school}, expected {education.expectedGraduation}.
         {education.minors.length > 0 && ` Minors: ${education.minors.join(', ')}.`}
@@ -133,7 +138,7 @@ const dishPhotos = Object.fromEntries(
       {BUILDINGS.map((name) => <li>{name}</li>)}
     </ul>
   </main>
-  <TownStage client:load education={education} courses={courses} projects={projects} skills={skills} interests={interests} photos={dishPhotos} contact={contact} />
+  <TownStage client:load about={aboutMe} education={education} courses={courses} projects={projects} skills={skills} interests={interests} photos={dishPhotos} contact={contact} />
 </BaseLayout>
 
 <style>
@@ -148,83 +153,53 @@ const dishPhotos = Object.fromEntries(
     background: linear-gradient(var(--town-sky-top), var(--town-sky-low));
   }
 
-  .town-about {
-    display: grid;
-    place-items: center;
-    min-height: 100vh;
-    padding: var(--space-8) var(--space-5);
-  }
-
-  .town-cloud {
-    --cloud: var(--town-cloud);
+  /* The words start just below the middle of the screen, where the 3D name ends. */
+  .town-hello {
     position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-6);
-    width: min(56rem, 100%);
-    filter: drop-shadow(0 1.5rem 2rem var(--town-cloud-shadow));
-  }
-
-  /* A soft-edged body with round puffs along its rim. */
-  .town-puffs {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 6rem;
-    background: var(--cloud);
-    box-shadow: 0 0 2rem 1.75rem var(--cloud);
-  }
-
-  .town-puffs span {
-    position: absolute;
-    width: var(--size);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: var(--cloud);
-    box-shadow: 0 0 1.5rem 0.5rem var(--cloud);
-  }
-
-  .town-puffs span:nth-child(1) { --size: 11rem; left: 14%; top: 4%; }
-  .town-puffs span:nth-child(2) { --size: 15rem; left: 36%; top: 1%; }
-  .town-puffs span:nth-child(3) { --size: 12rem; left: 62%; top: 3%; }
-  .town-puffs span:nth-child(4) { --size: 9rem; left: 85%; top: 9%; }
-  .town-puffs span:nth-child(5) { --size: 9rem; left: 99%; top: 46%; }
-  .town-puffs span:nth-child(6) { --size: 10rem; left: 89%; top: 92%; }
-  .town-puffs span:nth-child(7) { --size: 12rem; left: 66%; top: 98%; }
-  .town-puffs span:nth-child(8) { --size: 9rem; left: 45%; top: 101%; }
-  .town-puffs span:nth-child(9) { --size: 13rem; left: 24%; top: 96%; }
-  .town-puffs span:nth-child(10) { --size: 8rem; left: 6%; top: 88%; }
-  .town-puffs span:nth-child(11) { --size: 10rem; left: 1%; top: 52%; }
-  .town-puffs span:nth-child(12) { --size: 7rem; left: 3%; top: 20%; }
-
-  .town-intro {
-    width: 17rem;
+    height: 100vh;
+    height: 100svh;
+    padding: 53vh var(--space-4) var(--space-6);
+    padding-top: 53svh;
+    color: var(--town-ink);
     text-align: center;
   }
 
-  .town-intro img {
-    width: 9rem;
-    height: 9rem;
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: 50% 62%;
+  .town-hello h1 {
+    position: absolute;
+    bottom: 50%;
+    margin: 0;
+    color: var(--town-cloud);
+    font-size: clamp(3rem, 11vw, 8rem);
+    text-shadow: 0 0.04em 0.12em var(--town-cloud-shadow);
+    transition: opacity 0.6s;
   }
 
-  .town-intro h1 {
-    margin-block: var(--space-3) var(--space-2);
-    font-size: 2rem;
-    white-space: nowrap;
+  .town-welcome {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 700;
+    line-height: var(--line-height-heading);
   }
 
-  .town-subtitle {
-    color: var(--color-text-muted);
+  .town-cue {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    margin: auto 0 0;
+    font-weight: 600;
   }
 
-  .town-story p:last-child {
-    margin-bottom: 0;
+  .town-cue svg {
+    width: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .town-record {
@@ -252,7 +227,7 @@ const dishPhotos = Object.fromEntries(
     display: block;
     width: min(20rem, 100%);
     height: auto;
-    margin-top: var(--space-2);
+    margin-block: var(--space-2);
     border-radius: var(--radius-1);
   }
 
@@ -269,7 +244,19 @@ const dishPhotos = Object.fromEntries(
     list-style: none;
   }
 
-  /* Narrow screens stack the cloud's two halves. */
+  /* The 3D name hangs higher on a tall screen. */
+  @media (max-aspect-ratio: 3 / 4) {
+    .town-hello {
+      padding-top: 46vh;
+      padding-top: 46svh;
+    }
+
+    .town-hello h1 {
+      bottom: 57%;
+    }
+  }
+
+  /* Narrow screens list the buildings in two columns. */
   @media (max-width: 48rem) {
     .town-buildings {
       display: grid;
@@ -277,30 +264,27 @@ const dishPhotos = Object.fromEntries(
       gap: var(--space-2) var(--space-6);
       justify-items: center;
     }
-
-    .town-about {
-      padding-inline: var(--space-6);
-    }
-
-    .town-cloud {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-    }
-
-    .town-puffs {
-      border-radius: 3rem;
-      box-shadow: 0 0 1.5rem 1rem var(--cloud);
-    }
-
-    .town-puffs span {
-      scale: 0.5;
-    }
   }
 
   /* With the 3D scene running, the sky is real and scrolling drives the camera. */
   :global(html[data-town='ready']) .town-page {
     min-height: calc(var(--screens) * 100vh);
     background: none;
+  }
+
+  /* The welcome stays put and fades, so it never slides over the cloud name. */
+  :global(html[data-town='ready'][data-stage='sky']) .town-hello {
+    position: fixed;
+    inset: 0 0 auto;
+    opacity: var(--town-welcome, 1);
+  }
+
+  :global(html[data-town='ready']) .town-buildings {
+    margin-top: auto;
+  }
+
+  :global(html[data-town='ready']) .town-hello h1 {
+    opacity: 0;
   }
 
   :global(html[data-town='ready']) .town-record {

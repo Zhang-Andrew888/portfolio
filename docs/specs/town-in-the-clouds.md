@@ -5,7 +5,7 @@ This replaces [Guinea Pig Planet Greybox](guinea-pig-planet-greybox.md).
 ## Objective
 
 Prove that the look and the arrival are good enough to impress before building the whole town.
-The visitor starts in a bright sky with About me inside a cloud, scrolls down through the clouds, and arrives above a warm storybook town where the library stands finished.
+The visitor starts in a bright sky with Andrew's name written in clouds, scrolls down through the clouds, and arrives above a warm storybook town where the library stands finished.
 The audience is recruiters, peers and engineers on laptops with good internet.
 Andrew is the judge of whether it looks and feels right.
 
@@ -22,8 +22,13 @@ This spec covers only the first milestone of that.
 - The look is a detailed toy-like diorama, with every model built in code.
 - The library's exterior is finished in this milestone, and its interior comes in the next one.
 - The other three buildings stand in the town as simple shapes, so the layout and route can be judged.
-- About me is real HTML placed over its cloud, so it stays sharp and selectable.
+- The welcome line is real HTML, so it stays sharp and selectable.
 - Phones only need to stay usable.
+
+### Change to the sky (2026-12-27)
+
+"Andrew Zhang" is written in an arch of 3D cloud letters, with "Welcome to my portfolio" and "Scroll to explore" below it.
+About me moved into the [library](library-interior.md), so the first note below no longer applies.
 
 ### Feedback on the first sample (2026-12-26)
 
@@ -53,7 +58,7 @@ npm run check:bundle   # still guards the current home page
 ## Project Structure
 
 ```
-src/pages/town.astro            route, with About me as HTML
+src/pages/town.astro            route, with the welcome and the plain page as HTML
 src/components/town/            journey.ts, scene, sky and clouds, scroll binding, unit tests
 src/components/town/models/     library, houses, street props, trees, guinea pigs
 e2e/town/                       Playwright tests for the route
@@ -66,8 +71,8 @@ Its scroll binding, WebGL fallback and readable-page approach carry over.
 
 | Stage    | What the visitor sees                                                             |
 | -------- | --------------------------------------------------------------------------------- |
-| Sky      | Bright daytime sky, layered fluffy clouds, and About me resting inside one cloud. |
-| Descent  | The camera drops through clouds that pass close by, and About me leaves.          |
+| Sky      | Bright daytime sky, layered fluffy clouds, and the name written in cloud letters. |
+| Descent  | The camera drops through clouds that pass close by, and the welcome fades.        |
 | Reveal   | The clouds part and the whole town appears below, seen from above at an angle.    |
 | Approach | The camera flies over the streets and swoops down to the library.                 |
 
@@ -81,7 +86,7 @@ They guide the style, and every model is our own.
 **Toy-like diorama, from Link's Awakening:**
 
 - Chunky, rounded shapes with a smooth, glossy finish, like hand-painted toys, in place of sharp faceted low-poly.
-- A shallow depth of field that blurs the near and far edges, so the town looks miniature.
+- Everything in focus from the near edge to the far one, with no depth-of-field blur.
 - Oversized details such as round trees, thick roofs and big flowers.
 
 **Mood and town, from Kiki's Delivery Service:**
@@ -128,7 +133,7 @@ export function journeyAt(progress: number): JourneyFrame;
 
 ## Success Criteria
 
-- [ ] `/town` opens in the sky with About me and the photo readable inside a cloud.
+- [ ] `/town` opens in the sky with the name readable in cloud letters and the welcome below it.
 - [ ] One continuous scroll goes through the clouds to the town and down to the library, with no cuts.
 - [ ] The library reads as a library without any label.
 - [ ] Scrolling holds 60 fps on Andrew's laptop.

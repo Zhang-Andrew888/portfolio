@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import about from '../../src/data/about.json' with { type: 'json' };
 import courses from '../../src/data/courses.json' with { type: 'json' };
 import { collectConsoleErrors, expectNoSideScroll, findPointer, flyTo } from '../fixtures';
 
@@ -45,6 +46,27 @@ test.describe('library', () => {
     await expect(page.locator('html[data-town="ready"]')).toBeAttached();
     await expect(enterButton(page)).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test('About me opens from the portrait and the keyboard', async ({ page }) => {
+    await flyTo(page, 'library');
+    await enterButton(page).click();
+    await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 20_000 });
+    const { width, height } = page.viewportSize()!;
+    const card = page.locator('.room-card');
+    const phone = width < height;
+
+    // The portrait hangs in the middle of the back wall.
+    await page.mouse.click(width * 0.5, height * (phone ? 0.16 : 0.13));
+    await expect(card.getByRole('heading', { name: 'About me' })).toBeVisible();
+    await expect(card).toContainText(about.subtitle);
+    await expect(card).toContainText(about.paragraphs[0]);
+    await expect(card).not.toContainText(about.paragraphs[1]);
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'About me', exact: true }).press('Enter');
+    await expect(card).toContainText(about.paragraphs[0]);
   });
 
   test('the mouse opens a book, and a drag only turns the view', async ({ page }) => {
@@ -101,10 +123,13 @@ test.describe('library', () => {
   });
 });
 
-test('education and courses are read without WebGL', async ({ page }, info) => {
+test('About me, education and courses are read without WebGL', async ({ page }, info) => {
   test.skip(info.project.name !== 'no-webgl');
   await page.goto('/town');
-  const record = page.getByRole('region', { name: 'Library: education and courses' });
+  const record = page.getByRole('region', { name: 'Library: about me, education and courses' });
+  await expect(record.getByRole('img', { name: about.photo.alt })).toBeVisible();
+  await expect(record).toContainText(about.subtitle);
+  await expect(record).toContainText(about.paragraphs[0]);
   await expect(record).toContainText('Cornell University');
   await expect(record.getByRole('listitem')).toHaveCount(courses.length);
   await expect(enterButton(page)).toHaveCount(0);
