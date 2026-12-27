@@ -41,4 +41,8 @@ export interface HerdProps {
   /** Wheek at Me is in view, by the same rule as the pop-up. */
   inView: boolean;
   onStateChange(state: HerdState): void;
+  /** The Cage Floor element, where Visitor play listens and puts its controls. */
+  host?: HTMLElement;
+  /** Asks for one more frame; needed only while Visitor play is in progress. */
+  wake?(): void;
 }

@@ -41,7 +41,7 @@ export interface HerdFrame {
   intent?: readonly [PiggieBehavior, PiggieBehavior];
 }
 
-interface Point {
+export interface Point {
   x: number;
   z: number;
 }
@@ -237,6 +237,11 @@ function sideBounds(side: -1 | 1, floor: CageFloorSize, radius: number) {
 
 function contain(point: Point, box: ReturnType<typeof sideBounds>): Point {
   return { x: clamp(point.x, box.minX, box.maxX), z: clamp(point.z, box.minZ, box.maxZ) };
+}
+
+/** The nearest spot to a point where the Piggie on that side fits: -1 is the left half, 1 the right. */
+export function containPiggie(point: Point, side: -1 | 1, floor: CageFloorSize, scale: number): Point {
+  return contain(point, sideBounds(side, floor, scale * PIGGIE_FOOTPRINT_RADIUS));
 }
 
 function containDistance(point: Point, side: -1 | 1, floor: CageFloorSize, scale: number): number {

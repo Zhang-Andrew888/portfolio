@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { COAT_IDS } from '../components/mochi/coats';
 import { SKILL_ICONS } from '../data/skill-icons';
 
 export const courseSchema = z.object({
@@ -113,38 +114,11 @@ export const educationSchema = z.object({
   expectedGraduation: z.string().regex(/^\d{4}$/),
 }).strict();
 
-/** The spots on a Piggie's body or head where a coat patch can sit. */
-export const PATCH_PLACEMENTS = [
-  'forehead',
-  'left-cheek',
-  'right-cheek',
-  'chin',
-  'back',
-  'rump',
-  'left-flank',
-  'right-flank',
-] as const;
-
-const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
-
-export const coatSchema = z
-  .object({
-    base: hexColor,
-    patches: z
-      .array(z.object({ color: hexColor, placement: z.enum(PATCH_PLACEMENTS) }).strict())
-      .refine((patches) => new Set(patches.map((p) => p.placement)).size === patches.length, {
-        message: 'a coat has at most one patch per placement',
-      }),
-    ear: hexColor,
-    eye: hexColor,
-  })
-  .strict();
-
 export const piggieSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
-    coat: coatSchema,
+    coat: z.enum(COAT_IDS),
   })
   .strict();
 
