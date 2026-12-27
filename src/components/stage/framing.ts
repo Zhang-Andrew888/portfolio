@@ -1,6 +1,6 @@
 import { PROP_UNIT_BOX, type PropFraming } from './contracts';
 
-/** Width over height of the two Prop Slot sizes: the 20rem square, and the 16rem by 10rem phone slot. */
+/** Width over height of the two Prop Slot sizes: the 16rem square, and the 16rem by 10rem phone slot. */
 export const SLOT_ASPECTS = { desktop: 1, phone: 1.6 } as const;
 
 /** Vertical field of view, in degrees, of every Cage Prop camera. */

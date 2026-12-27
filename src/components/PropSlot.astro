@@ -11,6 +11,7 @@ const { section } = Astro.props;
 <div class="prop-slot habitat-decor" data-prop-slot={section} aria-hidden="true"></div>
 
 <style>
+  /* A scene places its prop by styling its own layout around this box; the sizes match SLOT_ASPECTS. */
   .prop-slot {
     inline-size: min(100%, 16rem);
     block-size: 10rem;
@@ -20,14 +21,7 @@ const { section } = Astro.props;
 
   @media (min-width: 64rem) {
     .prop-slot {
-      grid-column: 2;
-      grid-row: 1 / -1;
-      align-self: start;
-      inline-size: 20rem;
-      block-size: 20rem;
-      position: sticky;
-      top: calc(50vh - 10rem);
-      margin: 0;
+      block-size: 16rem;
     }
   }
 

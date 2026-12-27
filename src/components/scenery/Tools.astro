@@ -1,0 +1,40 @@
+<div class="tools habitat-decor" aria-hidden="true">
+  <svg viewBox="0 0 34 74" focusable="false"><path d="M17 24v44"></path><path class="solid" d="M5 16h22v10H5z"></path></svg>
+  <svg viewBox="0 0 34 74" focusable="false"><path d="M17 30v38M8 6v10a9 9 0 0 0 18 0V6"></path></svg>
+  <svg viewBox="0 0 34 74" focusable="false"><path d="M17 4v34"></path><path class="handle" d="M11 40h12v28H11z"></path></svg>
+</div>
+
+<style>
+  .tools {
+    display: none;
+    position: absolute;
+    inset-block-start: var(--space-5);
+    inset-inline-start: var(--space-6);
+    gap: var(--space-2);
+  }
+
+  svg {
+    inline-size: 2.125rem;
+    block-size: 4.625rem;
+    fill: none;
+    stroke: var(--peg-tool);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .solid {
+    fill: var(--peg-tool);
+  }
+
+  .handle {
+    fill: var(--peg-handle);
+    stroke: var(--peg-handle);
+  }
+
+  @media (min-width: 64rem) {
+    .tools {
+      display: flex;
+    }
+  }
+</style>

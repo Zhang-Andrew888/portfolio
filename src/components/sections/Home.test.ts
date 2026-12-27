@@ -150,8 +150,8 @@ describe('Home: About', () => {
     }
   });
 
-  it('shows the portrait with its alt text', () => {
-    expect(subsection('about')).toMatch(/<img[^>]*alt="Andrew Zhang"/);
+  it('shows the portrait with its alt text in the introduction', () => {
+    expect(html.slice(0, html.indexOf('id="about"'))).toMatch(/<img[^>]*alt="Andrew Zhang"/);
   });
 
   it('lists both Experience entries under an h3 heading', () => {
@@ -190,11 +190,16 @@ describe('Home: Education & Skills', () => {
     expect(body).toContain('Expected graduation 2029');
   });
 
-  it('renders every Course as "number - name" in file order', () => {
-    const courses = html.match(/<ul[^>]*class="courses[^"]*"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    const rendered = [...courses.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
-    expect(rendered).toEqual(coursesData.map((c) => `${c.number} - ${c.name}`));
-    expect(rendered).toContain('CS 5470 - Systems for Large Scale Machine Learning');
+  it('files every Course once as "number - name", one drawer per subject', () => {
+    const drawers = [...html.matchAll(/<ul[^>]*class="courses[^"]*"[^>]*>([\s\S]*?)<\/ul>/g)].map(
+      (m) => [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((li) => text(li[1])),
+    );
+    const named = (prefixes: string[]) =>
+      coursesData
+        .filter((c) => prefixes.includes(c.number.split(' ')[0]))
+        .map((c) => `${c.number} - ${c.name}`);
+    expect(drawers).toEqual([named(['CS']), named(['INFO']), named(['MATH', 'ENGRI'])]);
+    expect(drawers.flat()).toHaveLength(coursesData.length);
   });
 
   it('lists the Skill Groups in order, each as an h3', () => {

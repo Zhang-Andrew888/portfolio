@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import SectionHeading from '../SectionHeading.astro';
 import PropSlot from '../PropSlot.astro';
 import ProjectCard from '../ProjectCard.astro';
+import Workbench from '../scenery/Workbench.astro';
 import { getSection } from '../../data/sections';
 
 const section = getSection('projects');
@@ -10,9 +11,11 @@ const ariaLabelledBy = `${section.headingId} ${section.id}-label`;
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<section id={section.id} aria-labelledby={ariaLabelledBy}>
-  <SectionHeading id="projects" />
-  <PropSlot section="projects" />
+<section id={section.id} class="scene" aria-labelledby={ariaLabelledBy}>
+  <div class="scene-head">
+    <SectionHeading id="projects" />
+    <PropSlot section="projects" />
+  </div>
   <ol class="project-grid">
     {
       projects.map(({ data }) => (
@@ -22,6 +25,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
       ))
     }
   </ol>
+  <Workbench />
 </section>
 
 <script is:inline>
@@ -38,11 +42,42 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 </script>
 
 <style>
+  section {
+    background:
+      radial-gradient(circle, var(--peg-hole) 2.5px, transparent 3.5px) 0 0 / 26px 26px,
+      var(--shop-wall);
+    color: var(--shop-paper-ink);
+    padding-block-end: 0;
+  }
+
+  /* The wooden shop sign */
+  .scene-head :global(hgroup) {
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-2);
+    position: relative;
+    overflow: hidden;
+    background: var(--shop-wood);
+    color: var(--shop-wood-ink);
+    box-shadow: var(--shadow-scene);
+  }
+
+  /* Grain lines as shadows: a repeating gradient here delays the prop in software WebGL. */
+  .scene-head :global(hgroup)::before {
+    content: '';
+    position: absolute;
+    inset: 13px 0 auto;
+    block-size: 2px;
+    color: var(--shop-wood-grain);
+    background: currentColor;
+    box-shadow: 0 15px, 0 30px, 0 45px, 0 60px, 0 75px, 0 90px, 0 105px, 0 120px;
+    pointer-events: none;
+  }
+
   .project-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
-    margin: 0;
+    gap: var(--space-6);
+    margin: 0 0 var(--space-7);
     padding: 0;
     list-style: none;
   }

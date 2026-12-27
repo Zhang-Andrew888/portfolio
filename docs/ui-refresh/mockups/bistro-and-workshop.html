@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{display:flex;flex-direction:column;gap:12px;font-family:system-ui,sans-serif}
+section{position:relative;overflow:hidden;border-radius:var(--radius);text-align:center}
+h2{font:700 40px/1.1 'Iowan Old Style','Palatino',Georgia,serif}
+.sign span{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-top:4px}
+.bistro{background:repeating-linear-gradient(90deg,#0000 0 34px,#ffffff07 34px 68px),#4d3329;color:#f1e7d5}
+.awning{height:54px;background:repeating-linear-gradient(90deg,#8c3f30 0 40px,#e9dcc3 40px 80px);-webkit-mask:radial-gradient(20px at 50% 0,#000 98%,#0000) 0 100%/40px 20px repeat-x,linear-gradient(#000 0 0) top/100% 34px no-repeat}
+.lamp{position:absolute;top:54px;width:2px;height:46px;background:#1f1410}.lamp:after{content:'';position:absolute;left:-19px;bottom:-18px;width:40px;height:20px;border-radius:40px 40px 0 0;background:#b58a45;box-shadow:0 26px 46px 22px #f3c97740}
+.lamp.l{left:74px}.lamp.r{right:74px}
+.sign{padding:22px 16px 18px}
+.menu{margin:0 auto 0;max-width:600px;width:calc(100% - 40px);background:#f4eddd;color:#3a2a20;display:grid;grid-template-columns:1fr 1fr;gap:0 30px;padding:22px 26px 26px;text-align:left;border:1px solid #c9b48d;outline:6px solid #f4eddd;outline-offset:-1px;box-shadow:inset 0 0 0 1px #8c3f30,0 18px 30px #0006}
+.menu h3{font:italic 700 18px 'Iowan Old Style','Palatino',Georgia,serif;color:#8c3f30;text-align:center;border-bottom:1px solid #c9b48d;padding-bottom:4px;margin:6px 0 12px}
+.dish{margin-bottom:11px}.dish .row{display:flex;align-items:baseline;gap:6px}.dish b{font:700 15px 'Iowan Old Style','Palatino',Georgia,serif}.dish i{flex:1;border-bottom:2px dotted #b6a27e}.dish p{font-size:12px;color:#6d5a47;line-height:1.45}
+figure{margin:14px auto 0;width:78%;background:#fffaf0;padding:7px;transform:rotate(2deg);box-shadow:0 6px 14px #0004;text-align:center}figure img{width:100%;height:110px;object-fit:cover;display:block}figcaption{font-size:11px;padding-top:6px}
+.cloth{margin-top:26px;height:76px;position:relative;background:linear-gradient(90deg,#9a4a38aa 50%,#0000 0) 0 0/36px,linear-gradient(#9a4a38aa 50%,#0000 0) 0 0/36px 36px,#e9dcc3}
+.chef{position:absolute;left:34px;top:-44px}.cup{position:absolute;right:50px;top:-26px}
+
+.shop{background:radial-gradient(circle,#6d4f2c 2.5px,#0000 3.5px) 0 0/26px 26px,#b89463;color:#2c2014;padding-top:26px}
+.wood{display:inline-block;background:repeating-linear-gradient(0deg,#0000 0 13px,#0001 13px 15px),#5c3f28;color:#f4e9d2;padding:12px 34px 14px;border-radius:6px;box-shadow:0 8px 14px #0004}
+.wood:before,.wood:after{content:'';position:absolute;top:0;width:2px;height:28px;background:#3b2a1a}.wood:before{margin-left:-20px;left:40%}.wood:after{right:40%}
+.tools{position:absolute;top:18px;left:18px;display:flex;gap:6px;opacity:.9}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:30px 24px 18px;text-align:left}
+.sheet{position:relative;background:linear-gradient(#e8f0f20f 1px,#0000 1px) 0 0/20px 20px,linear-gradient(90deg,#e8f0f20f 1px,#0000 1px) 0 0/20px 20px,#34495a;color:#eef1ea;padding:18px 18px 16px;box-shadow:0 10px 18px #2a190855;border:6px solid #34495a;outline:1px solid #eef1ea55;outline-offset:-10px;transform:rotate(-.7deg)}
+.sheet:nth-child(3){transform:rotate(.8deg)}
+.sheet.feat{grid-column:1/-1;transform:none}
+.tape{position:absolute;top:-14px;left:50%;width:74px;height:20px;margin-left:-37px;background:#e8d9a8cc;transform:rotate(-3deg)}
+.meta{display:flex;justify-content:space-between}small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#c5d0d3}
+.sheet h3{font:700 22px 'Iowan Old Style','Palatino',Georgia,serif;margin:6px 0 4px}.feat h3{font-size:30px}.sheet p{font-size:13px;line-height:1.5}
+.built{margin-top:10px;border-top:1px dashed #eef1ea66;padding-top:8px}
+.sheet a{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;color:#f0cf87}
+.small{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 16px 56px}.small span{background:#f4eddd;border-radius:3px;padding:7px 14px 7px 24px;font-size:12px;font-weight:700;position:relative;box-shadow:0 3px 6px #0003}.small span:before{content:'';position:absolute;left:9px;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:#b89463}
+.bench{position:relative;height:42px;background:linear-gradient(#8a6038 0 12px,#5c3f28 12px)}
+.hat{position:absolute;left:30px;bottom:30px}.bale{position:absolute;right:30px;bottom:30px;width:88px;height:46px;border-radius:8px;background:repeating-linear-gradient(8deg,#d4ad54 0 3px,#b98f3a 3px 5px);box-shadow:inset 22px 0 0 -18px #6b4a24,inset -22px 0 0 -18px #6b4a24}
+@media(max-width:560px){.menu,.board{grid-template-columns:1fr}.tools,.lamp{display:none}h2{font-size:32px}.board{padding-inline:14px}}
+</style><div class="wrap"><section class="bistro">
+<div class="awning"></div>
+<div class="lamp l"></div><div class="lamp r"></div>
+<div class="sign"><h2>The Playpen</h2><span>Interests &middot; a very small bistro</span></div>
+<div class="menu">
+ <div class="col"><h3>From the Kitchen</h3><div class="dish"><div class="row"><b>Cooking</b><i></i></div><p>Fine-dining Italian, on the line at the Statler.</p></div><div class="dish"><div class="row"><b>Baking</b><i></i></div><p>Whatever needs proofing overnight.</p></div>
+ <h3>Fresh Air</h3><div class="dish"><div class="row"><b>Hiking</b><i></i></div><p>Gorge trails, ideally with a waterfall.</p></div><div class="dish"><div class="row"><b>Side Questing &amp; Exploring</b><i></i></div><p>The detour is the point.</p></div><div class="dish"><div class="row"><b>Weightlifting</b><i></i></div><p>Served heavy, in sets of five.</p></div></div>
+ <div class="col"><h3>Quiet Table</h3><div class="dish"><div class="row"><b>Reading</b><i></i></div><p>One book open, three waiting.</p></div><div class="dish"><div class="row"><b>Classical Music</b><i></i></div><p>Pairs well with long debugging.</p></div>
+ <h3>Chef&rsquo;s Specials</h3><div class="dish"><div class="row"><b>Cats</b><i></i></div><p>Strongly recommended.</p></div><div class="dish"><div class="row"><b>Guinea Pigs</b><i></i></div><p>House favorite. Two of them.</p></div>
+ <figure><img src="sj.jpg" alt="A lookout tower in San Juan"><figcaption><b>Photography</b> &middot; San Juan</figcaption></figure></div>
+</div>
+<div class="cloth"><div class="chef"><svg width="110" viewBox="0 0 112 90" aria-hidden="true"><ellipse cx="52" cy="62" rx="46" ry="25" fill="#b9783d"/><ellipse cx="76" cy="56" rx="25" ry="23" fill="#f6ead4"/><ellipse cx="62" cy="39" rx="10" ry="7" fill="#7a4426"/><circle cx="84" cy="52" r="3.6" fill="#231a12"/><circle cx="85.3" cy="50.7" r="1.1" fill="#fff"/><ellipse cx="99" cy="62" rx="3.4" ry="2.4" fill="#c98078"/><path d="M93 68q4 3 8 0" stroke="#7a4426" fill="none" stroke-width="1.5"/><ellipse cx="32" cy="85" rx="9" ry="4" fill="#c98078"/><ellipse cx="72" cy="85" rx="9" ry="4" fill="#c98078"/><g fill="#fbf7ee" stroke="#c9bfa8"><circle cx="66" cy="20" r="10"/><circle cx="78" cy="15" r="12"/><circle cx="90" cy="21" r="10"/><rect x="66" y="22" width="25" height="13" rx="2"/></g></svg></div>
+<svg class="cup" width="60" viewBox="0 0 60 50"><path d="M8 14h36v18a14 14 0 0 1-14 14h-8A14 14 0 0 1 8 32z" fill="#f3ece0"/><path d="M44 18h4a8 8 0 0 1 0 16h-5" fill="none" stroke="#f3ece0" stroke-width="4"/><path d="M19 10q-5-4 0-8M31 10q-5-4 0-8" stroke="#f3ece0aa" fill="none" stroke-width="2"/></svg></div>
+</section><section class="shop">
+<div class="tools left"><svg width="34" height="74" viewBox="0 0 34 74" fill="none" stroke="#4b3a28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 24v44"/><path d="M5 16h22v10H5z" fill="#4b3a28"/></svg><svg width="34" height="74" viewBox="0 0 34 74" fill="none" stroke="#4b3a28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 30v38M8 6v10a9 9 0 0 0 18 0V6"/></svg><svg width="34" height="74" viewBox="0 0 34 74" fill="none" stroke="#4b3a28" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4v34"/><path d="M11 40h12v28H11z" fill="#8a5a32" stroke="#8a5a32"/></svg></div>
+<div class="sign wood"><h2>The Hay Loft</h2><span>Projects &middot; built up here</span></div>
+<div class="board"><article class="sheet feat"><span class="tape"></span><div class="meta"><small>No. 01</small><small>Hackathon</small></div><h3>Ember</h3><p>A real-time wildfire response simulation where a coordinator directs autonomous fire crews by text or voice.</p><a>Source code &rarr;</a></article><article class="sheet "><span class="tape"></span><div class="meta"><small>No. 02</small><small>Hackathon</small></div><h3>Burger.AI</h3><p>An evaluation pipeline that puts safety guardrails on agentic AI.</p><div class="built"><small>What I built</small><p>Top 12 finalist at the Cornell AI Hackathon. Built an end-to-end evaluation pipeline with OWASP security guardrails that raised a GPT-4o agent's accuracy from 35% to 90%.</p></div><a>Source code &rarr;</a></article><article class="sheet "><span class="tape"></span><div class="meta"><small>No. 03</small><small>Course project</small></div><h3>Waldo Guidewire Policy</h3><p>Fast advance-or-retract prediction for robotic angioplasty guidewires from X-rays and vessel geometry.</p><a>Source code &rarr;</a></article></div>
+<div class="small"><span>Mavuno</span><span>Anabel's Grocery</span><span>AnyCard</span><span>Menuvo</span></div>
+<div class="bench"><div class="hat"><svg width="110" viewBox="0 0 112 90" aria-hidden="true"><ellipse cx="52" cy="62" rx="46" ry="25" fill="#6b4a30"/><ellipse cx="76" cy="56" rx="25" ry="23" fill="#f6ead4"/><ellipse cx="62" cy="39" rx="10" ry="7" fill="#7a4426"/><circle cx="84" cy="52" r="3.6" fill="#231a12"/><circle cx="85.3" cy="50.7" r="1.1" fill="#fff"/><ellipse cx="99" cy="62" rx="3.4" ry="2.4" fill="#c98078"/><path d="M93 68q4 3 8 0" stroke="#7a4426" fill="none" stroke-width="1.5"/><ellipse cx="32" cy="85" rx="9" ry="4" fill="#c98078"/><ellipse cx="72" cy="85" rx="9" ry="4" fill="#c98078"/><path d="M62 33a18 18 0 0 1 36 0z" fill="#d9a62e"/><rect x="58" y="31" width="44" height="5" rx="2.5" fill="#b8861c"/><rect x="77" y="14" width="6" height="14" rx="2" fill="#eabb4a"/></svg></div><div class="bale"></div></div>
+</section></div>

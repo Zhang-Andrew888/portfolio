@@ -1,0 +1,73 @@
+<div class="books habitat-decor" aria-hidden="true">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
+<div class="lamp habitat-decor" aria-hidden="true"></div>
+
+<style>
+  .books,
+  .lamp {
+    display: none;
+    position: absolute;
+  }
+
+  .books {
+    inset-block-start: var(--space-6);
+    inset-inline-start: var(--space-6);
+    align-items: flex-end;
+    gap: 3px;
+    padding-inline: var(--space-1);
+    border-block-end: 6px solid var(--catalog-wood);
+  }
+
+  i {
+    inline-size: 0.875rem;
+    block-size: 3.5rem;
+    background: var(--catalog-number);
+  }
+
+  i:nth-child(2n) {
+    inline-size: 0.75rem;
+    block-size: 3rem;
+    background: var(--catalog-brass);
+  }
+
+  i:nth-child(3n) {
+    block-size: 3.875rem;
+    background: var(--catalog-card);
+  }
+
+  i:nth-child(5) {
+    inline-size: 1.125rem;
+    background: var(--catalog-front-edge);
+  }
+
+  .lamp {
+    inset-block-start: var(--space-6);
+    inset-inline-end: var(--space-7);
+    inline-size: 3.75rem;
+    block-size: 1.75rem;
+    border-radius: 3.75rem 3.75rem 4px 4px;
+    background: var(--catalog-brass);
+    box-shadow: 0 30px 50px 24px var(--catalog-glow);
+  }
+
+  .lamp::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 1.75rem;
+    inset-inline-start: 1.75rem;
+    inline-size: 4px;
+    block-size: 1.875rem;
+    background: var(--catalog-brass);
+  }
+
+  @media (min-width: 64rem) {
+    .books {
+      display: flex;
+    }
+
+    .lamp {
+      display: block;
+    }
+  }
+</style>

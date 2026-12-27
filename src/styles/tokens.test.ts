@@ -86,6 +86,43 @@ describe('Day palette', () => {
   });
 });
 
+describe('scene palettes', () => {
+  it.each([
+    ['gorge-ink', 'gorge-card'],
+    ['calm-ink', 'calm-background'],
+    ['calm-muted', 'calm-background'],
+    ['calm-post-ink', 'calm-post'],
+    ['catalog-ink', 'catalog-wall'],
+    ['catalog-card-ink', 'catalog-card'],
+    ['catalog-card-muted', 'catalog-card'],
+    ['catalog-number', 'catalog-card'],
+    ['peg-ink', 'peg-board'],
+    ['peg-ink', 'peg-tag'],
+    ['shop-wood-ink', 'shop-wood'],
+    ['shop-print-ink', 'shop-print'],
+    ['shop-print-muted', 'shop-print'],
+    ['shop-print-link', 'shop-print'],
+    ['shop-paper-ink', 'shop-paper'],
+    ['shop-paper-muted', 'shop-paper'],
+    ['shop-paper-link', 'shop-paper'],
+    ['bistro-ink', 'bistro-wall'],
+    ['bistro-paper-ink', 'bistro-paper'],
+    ['bistro-paper-muted', 'bistro-paper'],
+    ['bistro-red', 'bistro-paper'],
+    ['night-ink', 'night-sky-top'],
+    ['night-ink', 'night-sky-bottom'],
+    ['night-muted', 'night-ground'],
+    ['night-roof', 'night-sign'],
+    ['night-envelope-ink', 'night-envelope'],
+    ['night-envelope-ink', 'night-flap'],
+    ['night-stamp-email', 'night-envelope'],
+    ['night-stamp-github', 'night-envelope'],
+    ['night-stamp-linkedin', 'night-envelope'],
+  ])('--%s on --%s meets 4.5:1', (ink, surface) => {
+    expect(contrast(day[`--${ink}`], day[`--${surface}`])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('one Day palette', () => {
   it('has no Night values', () => {
     expect(tokensCss).not.toMatch(/\[data-mood=['"]night['"]\]/);

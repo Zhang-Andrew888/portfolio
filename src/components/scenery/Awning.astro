@@ -1,0 +1,60 @@
+<div class="awning habitat-decor" aria-hidden="true">
+  <div class="canopy"></div>
+  <i></i><i></i>
+</div>
+
+<style>
+  .awning {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 3.375rem;
+  }
+
+  .canopy {
+    block-size: 100%;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--bistro-red) 0 40px,
+      var(--bistro-cream) 40px 80px
+    );
+    mask:
+      radial-gradient(20px at 50% 0, black 98%, transparent) 0 100% / 40px 20px repeat-x,
+      linear-gradient(black 0 0) top / 100% 34px no-repeat;
+  }
+
+  /* Hanging lamps */
+  i {
+    display: none;
+    position: absolute;
+    inset-block-start: 3.375rem;
+    inline-size: 2px;
+    block-size: 2.875rem;
+    background: var(--bistro-cord);
+  }
+
+  i:first-of-type {
+    inset-inline-start: 6rem;
+  }
+
+  i:last-of-type {
+    inset-inline-end: 6rem;
+  }
+
+  i::after {
+    content: '';
+    position: absolute;
+    inset-block-end: -1.125rem;
+    inset-inline-start: -19px;
+    inline-size: 2.5rem;
+    block-size: 1.25rem;
+    border-radius: 2.5rem 2.5rem 0 0;
+    background: var(--bistro-brass);
+    box-shadow: 0 26px 46px 22px var(--bistro-glow);
+  }
+
+  @media (min-width: 48rem) {
+    i {
+      display: block;
+    }
+  }
+</style>

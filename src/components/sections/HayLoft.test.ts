@@ -39,7 +39,7 @@ describe('The Hay Loft', () => {
 
   it('puts its id and heading group from the Section list, with one slot right after the heading group', async () => {
     const html = plain(await container.renderToString(HayLoft));
-    expect(html).toMatch(/<section id="projects" aria-labelledby="projects-heading projects-label">/);
+    expect(html).toMatch(/<section id="projects" class="scene" aria-labelledby="projects-heading projects-label">/);
     expect(html).toMatch(/<\/hgroup>\s*<div[^>]*data-prop-slot="projects"[^>]*><\/div>/);
     expect(html.match(/data-prop-slot=/g)).toHaveLength(1);
   });
@@ -65,9 +65,8 @@ describe('The Hay Loft', () => {
     });
   });
 
-  it('renders Placeholder text as-is', () => {
-    expect(cards[3]).toContain('Placeholder: one line on what Mavuno does.');
-    expect(cards[3]).toContain('Placeholder: what Andrew built on Mavuno.');
+  it('has no Placeholder text left', () => {
+    expect(cards.join('')).not.toContain('Placeholder');
   });
 
   it('gives a Source Link only to Projects with a public repo, never Mavuno', () => {

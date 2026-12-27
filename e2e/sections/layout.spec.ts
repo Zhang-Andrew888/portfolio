@@ -9,40 +9,50 @@ async function showPropSlots(page: Page) {
   await page.evaluate(() => { document.documentElement.dataset.stage = 'ready'; });
 }
 
-test('Prop Slots stay between headings and content on phones and beside content on desktop', async ({ page }) => {
+test('the Home Prop Slot stands in the gorge, below the introduction card', async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await showPropSlots(page);
+  const desktop = page.viewportSize()!.width >= 1024;
+  const scene = await boxOf(page.locator('section#home .gorge-scene'));
+  const card = await boxOf(page.locator('section#home .intro-card'));
+  const slot = await boxOf(page.locator('section#home [data-prop-slot]'));
+
+  expect(slot.height).toBe(desktop ? 256 : 160);
+  expect(slot.width).toBeLessThanOrEqual(256);
+  expect(slot.y).toBeGreaterThanOrEqual(card.y + card.height);
+  expect(slot.y + slot.height).toBeLessThanOrEqual(scene.y + scene.height);
+  expect(errors).toEqual([]);
+});
+
+test('scene Prop Slots sit under the heading on phones and beside it on desktop', async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await showPropSlots(page);
   const desktop = page.viewportSize()!.width >= 1024;
 
-  for (const id of sectionIds) {
+  for (const id of sectionIds.filter((sectionId) => sectionId !== 'home')) {
     await scrollToSection(page, id);
     const section = page.locator(`section#${id}`);
-    const slot = section.locator('[data-prop-slot]');
-    const heading = await boxOf(section.getByRole('heading').first());
-    const slotBox = await boxOf(slot);
-    const content = section.locator(':scope > [data-prop-slot] ~ :not(script):not([data-cage-floor]):not(footer)');
+    const headings = await boxOf(section.locator('hgroup'));
+    const slot = await boxOf(section.locator('[data-prop-slot]'));
+    const content = section.locator(
+      ':scope > .scene-head ~ :not(script):not([data-cage-floor]):not(footer):not(.habitat-decor)',
+    );
     const firstContent = await boxOf(content.first());
     const sectionBox = await boxOf(section);
-    expect(slotBox.y).toBeGreaterThanOrEqual(sectionBox.y);
-    expect(slotBox.y + slotBox.height).toBeLessThanOrEqual(sectionBox.y + sectionBox.height);
+    expect(slot.y).toBeGreaterThanOrEqual(sectionBox.y);
+    expect(slot.y + slot.height).toBeLessThanOrEqual(firstContent.y);
 
     if (desktop) {
-      expect(heading.x + heading.width).toBeLessThan(slotBox.x);
-      expect(slotBox.width).toBe(320);
-      expect(slotBox.height).toBe(320);
-      expect(slotBox.x + slotBox.width).toBeCloseTo(sectionBox.x + sectionBox.width, 0);
-      for (const element of await content.all()) {
-        const contentBox = await boxOf(element);
-        expect(contentBox.x + contentBox.width).toBeLessThan(slotBox.x);
-      }
+      expect(slot.width).toBe(256);
+      expect(slot.height).toBe(256);
+      expect(headings.x + headings.width).toBeLessThan(slot.x);
+      // The heading and the Prop are centered as one row.
+      expect((headings.x + slot.x + slot.width) / 2).toBeCloseTo(sectionBox.x + sectionBox.width / 2, 0);
     } else {
-      const label = section.locator('hgroup p');
-      const headingEnd = await label.count() ? await boxOf(label) : heading;
-      expect(slotBox.y).toBeGreaterThanOrEqual(headingEnd.y + headingEnd.height);
-      expect(slotBox.y + slotBox.height).toBeLessThanOrEqual(firstContent.y);
-      expect(slotBox.height).toBe(160);
-      expect(slotBox.width).toBeLessThanOrEqual(256);
-      expect(slotBox.x + slotBox.width / 2).toBeCloseTo(sectionBox.x + sectionBox.width / 2, 0);
+      expect(slot.height).toBe(160);
+      expect(slot.width).toBeLessThanOrEqual(256);
+      expect(slot.y).toBeGreaterThanOrEqual(headings.y + headings.height);
+      expect(slot.x + slot.width / 2).toBeCloseTo(sectionBox.x + sectionBox.width / 2, 0);
     }
   }
   expect(errors).toEqual([]);
@@ -62,40 +72,7 @@ test('Sections never scroll sideways and the Cage Floor spans their full width',
   }
 });
 
-test('desktop Prop Slots stay centered while scrolling and stop inside their Section', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await showPropSlots(page);
-  for (const id of sectionIds) {
-    const section = page.locator(`section#${id}`);
-    const slot = section.locator('[data-prop-slot]');
-    const clippingAncestors = await slot.evaluate((element) => {
-      const clipping = [];
-      for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
-        const style = getComputedStyle(ancestor);
-        if ([style.overflowX, style.overflowY].includes('hidden')) clipping.push(ancestor.tagName);
-      }
-      return clipping;
-    });
-    expect(clippingAncestors).toEqual([]);
-
-    if (id !== 'contact') {
-      await section.evaluate((element) => {
-        window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top + element.clientHeight / 2 - 400);
-      });
-      expect((await boxOf(slot)).y).toBeCloseTo(240, 0);
-    }
-    await section.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      window.scrollTo(0, window.scrollY + bounds.bottom - 160);
-    });
-    const sectionBox = await boxOf(section);
-    const slotBox = await boxOf(slot);
-    expect(slotBox.y).toBeGreaterThanOrEqual(sectionBox.y);
-    expect(slotBox.y + slotBox.height).toBeLessThanOrEqual(sectionBox.y + sectionBox.height);
-  }
-});
-
-test('Headline Projects stay larger in the desktop content column', async ({ page }) => {
+test('Headline Projects stay larger on desktop', async ({ page }) => {
   await showPropSlots(page);
   for (const width of [1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });

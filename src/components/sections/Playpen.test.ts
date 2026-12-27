@@ -6,14 +6,15 @@ import Playpen from './Playpen.astro';
 import interestsData from '../../data/interests.json';
 import { interestSchema } from '../../content/schemas';
 
+// Menu order: From the Kitchen, Fresh Air, Quiet Table, Chef's Specials.
 const EXPECTED_NAMES = [
-  'Reading',
   'Cooking',
   'Baking',
   'Hiking',
   'Weightlifting',
-  'Classical Music',
   'Side Questing & Exploring',
+  'Reading',
+  'Classical Music',
   'Photography',
   'Cats',
   'Guinea Pigs',
@@ -25,7 +26,7 @@ let cards: string[];
 beforeAll(async () => {
   const container = await experimental_AstroContainer.create();
   html = await container.renderToString(Playpen);
-  cards = html.split('<li').slice(1);
+  cards = html.split('<li').slice(1).map((card) => card.split('</li>')[0]);
 });
 
 describe('The Playpen', () => {
@@ -35,7 +36,7 @@ describe('The Playpen', () => {
 
   it('puts its id and heading group from the Section list, with one slot right after the heading group', () => {
     const plain = html.replace(/ data-astro-cid-\w+/g, '');
-    expect(plain).toMatch(/<section id="interests" aria-labelledby="interests-heading interests-label">/);
+    expect(plain).toMatch(/<section id="interests" class="scene" aria-labelledby="interests-heading interests-label">/);
     expect(plain).toMatch(/<\/hgroup>\s*<div[^>]*data-prop-slot="interests"[^>]*><\/div>/);
     expect(plain.match(/data-prop-slot=/g)).toHaveLength(1);
   });
@@ -62,8 +63,8 @@ describe('The Playpen', () => {
   });
 
   it('renders text Excerpts as a short paragraph', () => {
-    const reading = cards[0];
-    expect(reading).toMatch(/<p[^>]*>Placeholder: a line on why reading matters/);
+    const reading = cards[EXPECTED_NAMES.indexOf('Reading')];
+    expect(reading).toMatch(/<p[^>]*>I like a book that changes how I see something/);
     expect(reading).not.toMatch(/<img/);
   });
 

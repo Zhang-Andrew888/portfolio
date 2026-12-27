@@ -2,6 +2,9 @@
 import { Image } from 'astro:assets';
 import PropSlot from '../PropSlot.astro';
 import SkillIcon from '../SkillIcon.astro';
+import Gorge from '../scenery/Gorge.astro';
+import Bookshelf from '../scenery/Bookshelf.astro';
+import Tools from '../scenery/Tools.astro';
 import { getSection } from '../../data/sections';
 import { HERO } from '../../data/site';
 import {
@@ -33,6 +36,26 @@ const skillGroups = SKILL_GROUPS.map((group) => ({
   skills: skills.filter((skill) => skill.group === group),
 })).filter(({ skills }) => skills.length > 0);
 
+const DRAWERS = [
+  { id: 'computer-science', label: 'Computer Science', prefixes: ['CS'] },
+  { id: 'information-science', label: 'Information Science', prefixes: ['INFO'] },
+  { id: 'math-engineering', label: 'Math & Engineering', prefixes: ['MATH', 'ENGRI'] },
+];
+const prefixOf = (course: { number: string }) => course.number.split(' ')[0];
+const filed = DRAWERS.flatMap((drawer) => drawer.prefixes);
+// A new department still shows up, in a catch-all drawer, until it gets one of its own.
+const drawers = [
+  ...DRAWERS.map((drawer) => ({
+    ...drawer,
+    courses: courses.filter((course) => drawer.prefixes.includes(prefixOf(course))),
+  })),
+  {
+    id: 'more',
+    label: 'More Courses',
+    courses: courses.filter((course) => !filed.includes(prefixOf(course))),
+  },
+].filter((drawer) => drawer.courses.length > 0);
+
 const photos = import.meta.glob<{ default: ImageMetadata }>(
   '/src/assets/*.{png,jpg,jpeg,webp}',
   { eager: true },
@@ -41,114 +64,136 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
 ---
 
 <section id={home.id} aria-labelledby={home.headingId}>
-  <h1 id={home.headingId}>{HERO.name}</h1>
-  <PropSlot section="home" />
-  <p class="intro">{HERO.intro}</p>
-  <p class="actions">
-    {
-      HERO.ctas.map((cta) => (
-        <a class="cta" data-kind={cta.kind} href={cta.href}>
-          {cta.label}
-        </a>
-      ))
-    }
-  </p>
-
-  <div id="about" class="subsection">
-    <h2 id="about-heading">About</h2>
-    <div class="about">
+  <div class="gorge-scene">
+    <Gorge />
+    <div class="intro-card">
       {
         photo && (
           <Image
             class="about-photo"
             src={photo}
             alt={about.photo.alt}
-            width={480}
-            loading="lazy"
+            width={400}
+            loading="eager"
           />
         )
       }
-      <div class="about-text">
-        <p class="about-subtitle">{about.subtitle}</p>
-        {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
-        <h3>{about.experienceHeading}</h3>
-        <ul class="experience">
+      <div class="intro-text">
+        <h1 id={home.headingId}>{HERO.name}</h1>
+        <PropSlot section="home" />
+        <p class="intro">{HERO.intro}</p>
+        <p class="actions">
           {
-            about.experience.map((entry) => (
-              <li>
-                <p class="role">
-                  <strong>{entry.role}</strong>, {entry.organization}
-                </p>
-                <p class="period">{entry.period}</p>
-                <p>{entry.description}</p>
-              </li>
+            HERO.ctas.map((cta) => (
+              <a class="cta" data-kind={cta.kind} href={cta.href}>
+                {cta.label}
+              </a>
             ))
           }
-        </ul>
+        </p>
       </div>
     </div>
   </div>
 
-  <div id="education-skills" class="subsection">
-    <h2 id="education-skills-heading">Education &amp; Skills</h2>
+  <div id="about" class="subsection">
+    <h2 id="about-heading">About</h2>
+    <p class="about-subtitle">{about.subtitle}</p>
+    <div class="about-text">
+      {about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+    </div>
+    <h3>{about.experienceHeading}</h3>
+    <ul class="experience">
+      {
+        about.experience.map((entry) => (
+          <li>
+            <p class="role">
+              <strong>{entry.role}</strong>, {entry.organization}
+            </p>
+            <p class="period">{entry.period}</p>
+            <p class="description">{entry.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
 
-    <div class="block">
-      <p class="caption">Education</p>
-      <p class="school">{education.school}</p>
-      <dl class="education">
-        <div>
-          <dt>Degree</dt>
-          <dd>{education.degree}</dd>
-        </div>
-        <div>
-          <dt>Major</dt>
-          <dd>{education.major}</dd>
-        </div>
-        {
-          education.minors.length > 0 && (
-            <div>
-              <dt>Minors</dt>
-              <dd>{education.minors.join(', ')}</dd>
+  <div id="education-skills" class="subsection">
+    <div class="catalog">
+      <Bookshelf />
+      <h2 id="education-skills-heading">Education &amp; Skills</h2>
+
+      <div class="record">
+        <p class="caption">Education</p>
+        <p class="school">{education.school}</p>
+        <dl class="education">
+          <div>
+            <dt>Degree</dt>
+            <dd>{education.degree}</dd>
+          </div>
+          <div>
+            <dt>Major</dt>
+            <dd>{education.major}</dd>
+          </div>
+          {
+            education.minors.length > 0 && (
+              <div>
+                <dt>Minors</dt>
+                <dd>{education.minors.join(', ')}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>Expected graduation</dt>
+            <dd>{education.expectedGraduation}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {
+        drawers.length > 0 && (
+          <div class="coursework">
+            <p class="caption">Courses</p>
+            <div class="cabinet">
+              {drawers.map((drawer) => (
+                <div class="drawer">
+                  <p class="drawer-label" id={`courses-${drawer.id}`}>
+                    <span>{drawer.label}</span>
+                  </p>
+                  <ul class="courses" aria-labelledby={`courses-${drawer.id}`}>
+                    {drawer.courses.map((course) => (
+                      <li>
+                        <strong>{course.number}</strong> - {course.name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-          )
-        }
-        <div>
-          <dt>Expected graduation</dt>
-          <dd>{education.expectedGraduation}</dd>
-        </div>
-      </dl>
+          </div>
+        )
+      }
     </div>
 
     {
-      courses.length > 0 && (
-        <div class="block">
-          <p class="caption" id="courses-caption">Courses</p>
-          <ul class="courses" aria-labelledby="courses-caption">
-            {courses.map((course) => (
-              <li>{`${course.number} - ${course.name}`}</li>
-            ))}
-          </ul>
-        </div>
-      )
-    }
-
-    {
       skillGroups.length > 0 && (
-        <div class="block">
+        <div class="pegboard">
+          <Tools />
           <p class="caption">Skills</p>
-          {skillGroups.map(({ group, skills }) => (
-            <div class="skill-group">
-              <h3>{group}</h3>
-              <ul class="skills">
-                {skills.map((skill) => (
-                  <li>
-                    <SkillIcon icon={skill.icon} />
-                    <span>{skill.name}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div class="racks">
+            {skillGroups.map(({ group, skills }) => (
+              <div class="skill-group">
+                <h3>{group}</h3>
+                <ul class="skills">
+                  {skills.map((skill) => (
+                    <li>
+                      <SkillIcon icon={skill.icon} />
+                      <span>{skill.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       )
     }
@@ -156,19 +201,61 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
 </section>
 
 <style>
-  section {
-    padding-block: var(--space-6) var(--space-7);
+  .gorge-scene {
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 40rem;
+    padding: var(--space-6) max(var(--space-4), (100% - var(--content-width)) / 2) 11rem;
+    overflow: clip;
+  }
+
+  .gorge-scene :global(.gorge) {
+    z-index: -1;
+  }
+
+  .intro-card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    max-inline-size: 38rem;
+    padding: var(--space-5);
+    border-radius: var(--radius-2);
+    background: var(--gorge-card);
+    color: var(--gorge-ink);
+    box-shadow: var(--shadow-scene);
+    text-align: center;
+    --color-accent: var(--gorge-pine);
+    --color-on-accent: var(--gorge-card);
+  }
+
+  .intro-card h1 {
+    margin-block-end: var(--space-2);
+  }
+
+  .gorge-scene :global(.prop-slot) {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .about-photo {
+    inline-size: 7rem;
+    block-size: 8.5rem;
+    object-fit: cover;
+    border-radius: var(--radius-1);
   }
 
   .intro {
-    font-size: var(--font-size-3);
-    margin-block-end: var(--space-5);
-    max-inline-size: 36rem;
+    margin-block-end: var(--space-4);
+    font-size: var(--font-size-2);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-3);
     margin-block-end: 0;
   }
@@ -179,11 +266,10 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
     justify-content: center;
     min-block-size: 2.75rem;
     padding: var(--space-2) var(--space-5);
-    border: 1px solid var(--color-accent);
+    border: 2px solid var(--color-accent);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
     color: var(--color-accent);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
   }
 
@@ -197,76 +283,137 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
   }
 
   .subsection {
-    margin-block-start: var(--space-7);
     scroll-margin-block-start: var(--space-6);
   }
 
-  .about {
-    display: grid;
-    gap: var(--space-5);
-    margin-block-start: var(--space-5);
+  #about,
+  .catalog,
+  .pegboard {
+    padding: var(--space-7) max(var(--space-4), (100% - var(--content-width)) / 2);
   }
 
-  .about > * {
-    min-width: 0;
+  #about {
+    background: var(--calm-background);
+    color: var(--calm-ink);
+    text-align: center;
   }
 
-  .about-photo {
-    width: 100%;
-    max-width: 20rem;
-    aspect-ratio: 3 / 4;
-    object-fit: cover;
-    border-radius: var(--radius-2);
-    box-shadow: var(--shadow-2);
-    border: 1px solid var(--color-border);
+  #about p {
+    margin-inline: auto;
   }
 
   .about-subtitle {
     font-family: var(--font-heading);
     font-size: var(--font-size-3);
     line-height: var(--line-height-heading);
-    color: var(--color-accent);
+    color: var(--calm-muted);
   }
 
-  .experience {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .experience li {
-    padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-2);
-  }
-
-  .experience p {
-    margin-block-end: var(--space-2);
-  }
-
-  .experience p:last-child {
-    margin-block-end: 0;
-  }
-
-  .period {
-    font-size: var(--font-size-0);
-    color: var(--color-text-muted);
-  }
-
-  .block {
+  #about h3 {
     margin-block-start: var(--space-6);
   }
 
+  .experience {
+    position: relative;
+    display: grid;
+    gap: var(--space-5);
+    max-inline-size: 48rem;
+    margin: var(--space-5) auto 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+  }
+
+  /* The trail runs behind the signposts. */
+  .experience::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-4);
+    inset-inline-start: var(--space-5);
+    border-inline-start: 0.5rem dotted var(--calm-path);
+  }
+
+  .experience li {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  #about .experience p {
+    margin: 0;
+    padding-inline: var(--space-4);
+  }
+
+  .experience .period {
+    order: -1;
+    justify-self: start;
+    padding-block: var(--space-2);
+    border-radius: var(--radius-1);
+    background: var(--calm-post);
+    color: var(--calm-post-ink);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    box-shadow: var(--shadow-2);
+  }
+
+  .experience .role,
+  .experience .description {
+    background: var(--gorge-card);
+    color: var(--gorge-ink);
+  }
+
+  #about .experience .role {
+    padding-block: var(--space-4) 0;
+    border-radius: var(--radius-2) var(--radius-2) 0 0;
+  }
+
+  #about .experience .description {
+    margin-block-start: calc(-1 * var(--space-2));
+    padding-block: var(--space-2) var(--space-4);
+    border-radius: 0 0 var(--radius-2) var(--radius-2);
+    max-inline-size: none;
+  }
+
+  #about .experience .role {
+    max-inline-size: none;
+  }
+
+  .catalog {
+    position: relative;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 46px, var(--catalog-stripe) 46px 48px),
+      var(--catalog-wall);
+    color: var(--catalog-ink);
+    text-align: center;
+  }
+
+  .catalog h2 {
+    position: relative;
+  }
+
   .caption {
-    margin-block-end: var(--space-3);
-    color: var(--color-text-muted);
+    margin: 0 auto var(--space-3);
     font-size: var(--font-size-0);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
+  }
+
+  .record {
+    position: relative;
+    max-inline-size: 36rem;
+    margin: var(--space-6) auto;
+    padding: var(--space-5);
+    border-block-start: 3px solid var(--catalog-card-edge);
+    border-radius: var(--radius-1);
+    background: var(--catalog-card);
+    color: var(--catalog-card-ink);
+    box-shadow: var(--shadow-scene);
+    text-align: start;
+  }
+
+  .record .caption {
+    color: var(--catalog-number);
   }
 
   .school {
@@ -289,7 +436,7 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
   }
 
   .education dt {
-    color: var(--color-text-muted);
+    color: var(--catalog-card-muted);
   }
 
   .education dt::after {
@@ -300,33 +447,126 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
     margin: 0;
   }
 
-  .courses,
-  .skills {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .cabinet {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-3);
+    border: 0.5rem solid var(--catalog-wood-dark);
+    border-radius: var(--radius-2);
+    background: var(--catalog-wood);
+    box-shadow: var(--shadow-scene);
+    text-align: start;
+  }
+
+  .drawer {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
   }
 
   .courses {
-    display: grid;
-    gap: var(--space-3);
+    flex: 1;
+    margin: 0;
+    padding: var(--space-3) var(--space-2) 0;
+    border-radius: var(--radius-1) var(--radius-1) 0 0;
+    background: var(--catalog-drawer);
+    list-style: none;
   }
 
   .courses li {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-2);
-    background: var(--color-surface);
+    margin-block-end: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-block-start: 2px solid var(--catalog-card-edge);
+    border-radius: var(--radius-1) var(--radius-1) 0 0;
+    background:
+      repeating-linear-gradient(transparent 0 23px, var(--catalog-card-line) 23px 24px),
+      var(--catalog-card);
+    color: var(--catalog-card-ink);
+    line-height: 1.5;
   }
 
-  .skill-group + .skill-group {
+  .courses strong {
+    color: var(--catalog-number);
+    font-family: ui-monospace, monospace;
+    font-size: var(--font-size-0);
+  }
+
+  .drawer-label {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-2);
+    border: 1px solid var(--catalog-front-edge);
+    border-radius: 0 0 var(--radius-1) var(--radius-1);
+    background: var(--catalog-front);
+    box-shadow: var(--shadow-2);
+  }
+
+  .drawer-label span {
+    padding: var(--space-1) var(--space-4);
+    border: 3px solid var(--catalog-brass);
+    background: var(--catalog-card);
+    color: var(--catalog-card-ink);
+    font-family: var(--font-heading);
+    font-size: var(--font-size-0);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* Brass pull */
+  .drawer-label::after {
+    content: '';
+    inline-size: 3.25rem;
+    block-size: 0.75rem;
+    margin-block-start: var(--space-2);
+    border: 3px solid var(--catalog-brass);
+    border-block-start: 0;
+    border-radius: 0 0 1.25rem 1.25rem;
+  }
+
+  .pegboard {
+    position: relative;
+    background:
+      radial-gradient(circle, var(--peg-hole) 2.5px, transparent 3.5px) 0 0 / 26px 26px,
+      var(--peg-board);
+    color: var(--peg-ink);
+    text-align: center;
+  }
+
+  .pegboard .caption,
+  .skill-group h3 {
+    inline-size: fit-content;
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-1);
+    background: var(--peg-tag);
+    box-shadow: var(--shadow-1);
+  }
+
+  .racks {
+    display: grid;
+    gap: var(--space-6);
     margin-block-start: var(--space-5);
+  }
+
+  .skill-group {
+    min-inline-size: 0;
+    padding-block-start: var(--space-3);
+    border-block-start: 0.5rem solid var(--peg-handle);
+    text-align: start;
   }
 
   .skills {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .skills li {
@@ -334,20 +574,71 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    border-radius: var(--radius-1);
+    background: var(--peg-tag);
+    color: var(--peg-ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-2);
   }
 
   @media (min-width: 48rem) {
-    .about:has(.about-photo) {
-      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-      align-items: start;
-      gap: var(--space-7);
+    .intro-card {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      justify-items: start;
+      text-align: start;
     }
 
-    .courses {
+    .intro-card:not(:has(.about-photo)) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-photo {
+      inline-size: 10rem;
+      block-size: 12.5rem;
+    }
+
+    .actions {
+      justify-content: flex-start;
+    }
+
+    .cabinet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-flow: dense;
+    }
+
+    .drawer:first-child {
+      grid-row: span 2;
+    }
+
+    .racks {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  @media (min-width: 64rem) {
+    .gorge-scene {
+      padding-block-end: 16rem;
+    }
+
+    .gorge-scene :global(.prop-slot) {
+      inset-inline-start: max(var(--space-4), (100% - var(--content-width)) / 2);
+      margin: 0;
+    }
+  }
+
+  :global(html[data-stage='off']) .gorge-scene,
+  :global(html[data-plain='true']) .gorge-scene {
+    min-block-size: 0;
+    padding-block-end: var(--space-6);
+  }
+
+  /* With the gorge gone there is nothing to stand beside, so the card centers. */
+  :global(html[data-plain='true']) .intro-card {
+    margin-inline: auto;
+  }
+
+  :global(html[data-stage='off']:not([data-plain='true'])) .gorge-scene {
+    min-block-size: 34rem;
   }
 </style>

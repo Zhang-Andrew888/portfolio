@@ -1,0 +1,42 @@
+<div class="cloth habitat-decor" aria-hidden="true">
+  <svg viewBox="0 0 60 50" focusable="false">
+    <path class="china" d="M8 14h36v18a14 14 0 0 1-14 14h-8A14 14 0 0 1 8 32z"></path>
+    <path class="handle" d="M44 18h4a8 8 0 0 1 0 16h-5"></path>
+    <path class="steam" d="M19 10q-5-4 0-8M31 10q-5-4 0-8"></path>
+  </svg>
+</div>
+
+<style>
+  .cloth {
+    position: relative;
+    block-size: 4.75rem;
+    margin-inline: calc(-1 * max(var(--space-4), (100vw - var(--content-width)) / 2));
+    background:
+      linear-gradient(90deg, var(--bistro-check) 50%, transparent 0) 0 0 / 36px,
+      linear-gradient(var(--bistro-check) 50%, transparent 0) 0 0 / 36px 36px,
+      var(--bistro-cream);
+  }
+
+  svg {
+    position: absolute;
+    inset-block-start: -1.625rem;
+    inset-inline-end: 12%;
+    inline-size: 3.75rem;
+  }
+
+  .china {
+    fill: var(--bistro-china);
+  }
+
+  .handle,
+  .steam {
+    fill: none;
+    stroke: var(--bistro-china);
+    stroke-width: 4;
+  }
+
+  .steam {
+    stroke-width: 2;
+    opacity: 0.7;
+  }
+</style>
