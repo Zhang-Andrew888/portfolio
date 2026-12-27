@@ -74,3 +74,10 @@ Plan: [plan.md](plan.md)
 ## Checkpoint C
 
 - [x] Andrew approves the look test.
+
+## Library interior
+
+- [x] Task 9: Enter from the door or button, and leave by button, Escape or Back.
+- [x] Task 10: The room, with a book per course on three shelves and a diploma, read by click or keyboard.
+- [x] Task 11: Education and courses readable without WebGL, and final verification.
+- [x] Andrew approves the room.

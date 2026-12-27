@@ -23,6 +23,7 @@ A visitor who reaches the library can go inside, look around, click things to le
 6. A framed diploma on the wall shows the school, degree, major, minors and graduation year when clicked.
 7. Guinea pigs read and nap in the room.
 8. A "Leave" button, the Escape key, or the browser's Back button returns to the same spot outside.
+   Escape closes an open card first.
 
 ## Rules
 

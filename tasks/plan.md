@@ -42,3 +42,10 @@ The tasks run one after another.
 ## Open Questions
 
 - None.
+
+## Library interior
+
+Spec: `docs/specs/library-interior.md`, approved 2026-12-26.
+The room is a second canvas mounted over the town, so the town stops rendering while the visitor is inside and the room has its own lights.
+Visiting is driven by the `#library` hash, so Back works without extra code paths.
+All text is HTML over the canvas.

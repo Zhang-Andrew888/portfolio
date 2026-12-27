@@ -3,11 +3,15 @@ import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TownStage from '../components/town/TownStage';
 import { BUILDINGS } from '../components/town/buildings';
-import { aboutSchema } from '../content/schemas';
+import { aboutSchema, courseSchema, educationSchema } from '../content/schemas';
 import aboutData from '../data/about.json';
+import coursesData from '../data/courses.json';
+import educationData from '../data/education.json';
 import { HERO } from '../data/site';
 
 const about = aboutSchema.parse(aboutData);
+const education = educationSchema.parse(educationData);
+const courses = coursesData.map((course) => courseSchema.parse(course));
 const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{png,jpg,jpeg,webp}', {
   eager: true,
 });
@@ -31,11 +35,22 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
         </div>
       </div>
     </section>
+    {/* The library holds this in 3D; without it, it is read here. */}
+    <section class="town-record" aria-labelledby="town-record-heading">
+      <h2 id="town-record-heading">Library: education and courses</h2>
+      <p>
+        {education.degree} in {education.major}, {education.school}, expected {education.expectedGraduation}.
+        {education.minors.length > 0 && ` Minors: ${education.minors.join(', ')}.`}
+      </p>
+      <ul>
+        {courses.map((course) => <li><strong>{course.number}</strong> {course.name}</li>)}
+      </ul>
+    </section>
     <ul class="town-buildings" aria-label="Buildings">
       {BUILDINGS.map((name) => <li>{name}</li>)}
     </ul>
   </main>
-  <TownStage client:load />
+  <TownStage client:load education={education} courses={courses} />
 </BaseLayout>
 
 <style>
@@ -129,6 +144,14 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
     margin-bottom: 0;
   }
 
+  .town-record {
+    align-self: center;
+    width: min(40rem, 100% - 2 * var(--space-4));
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+  }
+
   .town-buildings {
     display: flex;
     flex-wrap: wrap;
@@ -174,5 +197,13 @@ const photo = photos[`/src/assets/${about.photo.file}`]?.default;
   :global(html[data-town='ready']) .town-page {
     min-height: 700vh;
     background: none;
+  }
+
+  :global(html[data-town='ready']) .town-record {
+    display: none;
+  }
+
+  :global(html[data-room]) .town-page {
+    visibility: hidden;
   }
 </style>

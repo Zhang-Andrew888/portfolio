@@ -11,7 +11,7 @@ import type { Vec3 } from './kit';
 /** Lighter than the home page's guinea pigs, since these are seen from further away. */
 const DETAIL = { step: 0.085, hairs: 6_000 };
 
-interface Resident extends Route {
+export interface Resident extends Route {
   coat: CoatId;
   scale: number;
 }
@@ -33,7 +33,7 @@ const RESIDENTS: readonly Resident[] = [
   { coat: 'silver-agouti', scale: 0.55, from: at('postOffice', -3.4, 3), to: at('postOffice', 1.4, 3.2), rest: 5, pastime: 'idle', offset: 3 },
 ];
 
-function GuineaPig({ resident, seed }: { resident: Resident; seed: number }) {
+export function GuineaPig({ resident, seed }: { resident: Resident; seed: number }) {
   const moving = useMoving();
   const mochi = useMemo(() => {
     const result = createMochi({ coat: resident.coat, seed, detail: DETAIL });
