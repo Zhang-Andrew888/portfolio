@@ -42,8 +42,8 @@ export const contextBadges = [
 export const projectSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   name: z.string().min(1),
-  oneLiner: z.string().min(1),
-  contribution: z.string().min(1),
+  description: z.string().min(1),
+  techStack: z.array(z.string().min(1)).min(1),
   contextBadge: z.enum(contextBadges),
   headline: z.boolean(),
   sourceUrl: z

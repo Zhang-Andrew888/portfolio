@@ -74,8 +74,8 @@ describe('content schemas', () => {
     const valid = {
       id: 'test-project',
       name: 'Test',
-      oneLiner: 'A test Project.',
-      contribution: 'Built the test.',
+      description: 'A test Project.',
+      techStack: ['React'],
       contextBadge: 'Solo',
       headline: false,
       order: 1,
@@ -135,8 +135,8 @@ describe('content schemas', () => {
       ).toThrow();
     });
 
-    it('rejects an empty Contribution', () => {
-      expect(() => projectSchema.parse({ ...valid, contribution: '' })).toThrow();
+    it('rejects an empty tech stack', () => {
+      expect(() => projectSchema.parse({ ...valid, techStack: [] })).toThrow();
     });
 
     it('rejects a Source Link that is not an https GitHub URL', () => {

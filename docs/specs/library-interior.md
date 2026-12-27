@@ -23,7 +23,7 @@ A visitor who reaches the library can go inside, look around, click things to le
 5. Pointing at a book shows the full name of its course.
    Clicking a book pulls it out and shows its course number and name on a card.
 6. A framed diploma on the reading table shows the school, degree, major, minors and graduation year when clicked.
-   Andrew's portrait hangs alone above the bookcases, and clicking it opens a card with the first paragraph of the bio.
+   Andrew's portrait hangs alone above the bookcases, and clicking it opens a card with the bio.
 7. Guinea pigs read and nap in the room.
 8. A "Leave" button, the Escape key, or the browser's Back button returns to the same spot outside.
    Escape closes an open card first.

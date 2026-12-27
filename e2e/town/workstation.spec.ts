@@ -32,10 +32,12 @@ test.describe('workstation', () => {
     // This one has no public source.
     await page.getByRole('button', { name: 'Mavuno' }).press('Enter');
     await expect(card(page)).toContainText('Hack4Impact client project');
+    await expect(card(page).getByRole('list', { name: 'Tech stack' }).getByRole('listitem')).toHaveText(['Supabase', 'TypeScript', 'React', 'Express']);
+    await expectNoSideScroll(page);
     await expect(card(page).getByRole('link')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Skills: Languages' }).press('Enter');
-    await expect(card(page).getByRole('listitem')).toHaveText(['TypeScript', 'JavaScript', 'Python', 'Java', 'OCaml', 'SQL']);
+    await expect(card(page).getByRole('listitem')).toHaveText(['TypeScript', 'Python', 'Java', 'C', 'Rust', 'OCaml']);
     await expectNoSideScroll(page);
 
     await leaveButton(page).click();

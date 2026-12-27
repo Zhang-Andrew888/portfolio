@@ -1,13 +1,13 @@
 ---
 import type { Project } from '../content/schemas';
-import { PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL } from '../data/site';
+import { PROJECT_SOURCE_LABEL, PROJECT_STACK_LABEL } from '../data/site';
 
 interface Props {
   project: Project;
 }
 
 const { project } = Astro.props;
-const { id, name, oneLiner, contribution, contextBadge, headline, sourceUrl, image } = project;
+const { id, name, description, techStack, contextBadge, headline, sourceUrl, image } = project;
 ---
 
 <article class="project-card" data-project={id} data-headline={headline ? 'true' : 'false'}>
@@ -19,11 +19,10 @@ const { id, name, oneLiner, contribution, contextBadge, headline, sourceUrl, ima
     )
   }
   <h3>{name}</h3>
-  <p class="one-liner">{oneLiner}</p>
-  <div class="contribution">
-    <p class="label">{PROJECT_CONTRIBUTION_LABEL}</p>
-    <p>{contribution}</p>
-  </div>
+  <p class="description">{description}</p>
+  <ul class="stack" aria-label={PROJECT_STACK_LABEL}>
+    {techStack.map((tech) => <li>{tech}</li>)}
+  </ul>
   <p class="context-badge">{contextBadge}</p>
   {
     sourceUrl && (
@@ -86,20 +85,21 @@ const { id, name, oneLiner, contribution, contextBadge, headline, sourceUrl, ima
     border-radius: var(--radius-1);
   }
 
-  .contribution {
+  .stack {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    align-self: stretch;
-    padding-block-start: var(--space-3);
-    border-block-start: 1px dashed var(--ink-muted);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
   }
 
-  .contribution p {
-    margin-block: 0;
+  .stack li {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-0);
   }
 
-  .label,
   .context-badge {
     color: var(--ink-muted);
     font-size: var(--font-size-0);
@@ -135,8 +135,7 @@ const { id, name, oneLiner, contribution, contextBadge, headline, sourceUrl, ima
     font-size: var(--font-size-4);
   }
 
-  .project-card[data-headline='true'] .one-liner,
-  .project-card[data-headline='true'] .contribution p:not(.label) {
+  .project-card[data-headline='true'] .description {
     font-size: var(--font-size-2);
   }
 </style>

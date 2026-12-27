@@ -1,5 +1,8 @@
 [
   { "number": "CS 5470", "name": "Systems for Large Scale Machine Learning" },
+  { "number": "CS 4820", "name": "Introduction to Analysis of Algorithms" },
+  { "number": "CS 4410", "name": "Operating Systems" },
+  { "number": "CS 4220", "name": "Compilers" },
   { "number": "CS 3780", "name": "Machine Learning" },
   { "number": "CS 3410", "name": "Computer System Organization and Programming" },
   { "number": "CS 3110", "name": "Functional Programming" },
@@ -13,5 +16,7 @@
   { "number": "INFO 1998", "name": "Trends in Modern Web Development" },
   { "number": "MATH 2210", "name": "Linear Algebra" },
   { "number": "GERST 1126", "name": "Philosophies of Violence" },
-  { "number": "CLASS 2627", "name": "Odyssey in Ithaca" }
+  { "number": "CLASS 2627", "name": "Odyssey in Ithaca" },
+  { "number": "HD 3620", "name": "Human Bonding" },
+  { "number": "ITAL 1401", "name": "Italian" }
 ]

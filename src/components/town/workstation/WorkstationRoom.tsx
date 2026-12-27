@@ -180,6 +180,9 @@ function RoofWindows() {
   );
 }
 
+/** The napper and its bed both point at the visitor, a little towards the middle of the room. */
+const NAPPER_FACING = -Math.PI / 2 - 0.55;
+
 function Floor() {
   return (
     <group>
@@ -210,7 +213,7 @@ function Floor() {
       </Group>
 
       {/* A crate made into a bed. */}
-      <Group at={[2.95, 0, 0]} turn={[0, -0.3, 0]}>
+      <Group at={[2.95, 0, 0]} turn={[0, NAPPER_FACING, 0]}>
         <Box size={[1.3, 0.3, 0.95]} at={[0, 0.16, 0]} color="#c98a50" />
         <Box size={[1.16, 0.2, 0.82]} at={[0, 0.3, 0]} color="#d9583f" radius={0.09} />
       </Group>
@@ -231,7 +234,7 @@ function Floor() {
 
 const MAKERS: readonly Resident[] = [
   { coat: 'red', scale: 0.46, from: [-3.05, 0.41, -0.05], to: [-3.05, 0.41, -0.05], rest: 9, pastime: 'munch' },
-  { coat: 'golden-agouti', scale: 0.46, from: [2.95, 0.38, 0], to: [2.95, 0.38, 0], rest: 9, pastime: 'nap' },
+  { coat: 'golden-agouti', scale: 0.46, from: [2.95, 0.38, 0], to: [2.95, 0.38, 0], rest: 9, pastime: 'nap', facing: NAPPER_FACING },
   { coat: 'chocolate-dutch', scale: 0.5, from: [-1.2, 0.06, 0.7], to: [1.2, 0.06, 0.4], rest: 4, pastime: 'idle' },
 ];
 

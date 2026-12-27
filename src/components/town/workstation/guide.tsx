@@ -1,5 +1,5 @@
 import type { Project } from '../../../content/schemas';
-import { PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL } from '../../../data/site';
+import { PROJECT_SOURCE_LABEL, PROJECT_STACK_LABEL } from '../../../data/site';
 import { SKILL_ICON_PATHS } from '../../../data/skill-icons';
 import type { RoomGuide } from '../room/RoomOverlay';
 import type { Board, Stand } from './benches';
@@ -9,9 +9,12 @@ function ProjectCard({ project }: { project: Project }) {
     <>
       <p className="room-kicker">{project.contextBadge}</p>
       <h2>{project.name}</h2>
-      <p>{project.oneLiner}</p>
-      <p className="room-label">{PROJECT_CONTRIBUTION_LABEL}</p>
-      <p>{project.contribution}</p>
+      <p>{project.description}</p>
+      <ul className="room-stack" aria-label={PROJECT_STACK_LABEL}>
+        {project.techStack.map((tech) => (
+          <li key={tech}>{tech}</li>
+        ))}
+      </ul>
       {project.sourceUrl && (
         <a
           className="room-link"

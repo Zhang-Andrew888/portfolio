@@ -142,7 +142,7 @@ describe('Home', () => {
 });
 
 describe('Home: About', () => {
-  it('shows the subtitle and both paragraphs', () => {
+  it('shows the subtitle and the bio', () => {
     const visible = text(subsection('about'));
     expect(visible).toContain('Computer Science at Cornell University');
     for (const paragraph of aboutData.paragraphs) {
@@ -198,7 +198,7 @@ describe('Home: Education & Skills', () => {
       coursesData
         .filter((c) => prefixes.includes(c.number.split(' ')[0]))
         .map((c) => `${c.number} - ${c.name}`);
-    expect(drawers).toEqual([named(['CS']), named(['INFO']), named(['MATH', 'ENGRI']), named(['GERST', 'CLASS'])]);
+    expect(drawers).toEqual([named(['CS']), named(['INFO']), named(['MATH', 'ENGRI']), named(['GERST', 'CLASS', 'HD', 'ITAL'])]);
     expect(drawers.flat()).toHaveLength(coursesData.length);
   });
 
@@ -217,10 +217,10 @@ describe('Home: Education & Skills', () => {
 
   it('shows the Skills the Visitor expects in each group', () => {
     expect(renderedGroups()).toEqual([
-      { group: 'Languages', skills: ['TypeScript', 'JavaScript', 'Python', 'Java', 'OCaml', 'SQL'] },
-      { group: 'Frameworks', skills: ['React', 'Next.js', 'Express', 'Three.js', 'JavaFX'] },
-      { group: 'Infrastructure & Tools', skills: ['Git', 'Firebase', 'AWS S3', 'Prisma', 'Vercel'] },
-      { group: 'ML', skills: ['PyTorch', 'Federated Learning', 'LLM APIs (Claude, OpenAI)'] },
+      { group: 'Languages', skills: ['TypeScript', 'Python', 'Java', 'C', 'Rust', 'OCaml'] },
+      { group: 'Frameworks', skills: ['React', 'Next.js', 'Express', 'Django', 'Spring Boot', 'JavaFX'] },
+      { group: 'Infrastructure & Tools', skills: ['Git', 'Docker', 'Kubernetes', 'AWS S3', 'Redis', 'Prisma'] },
+      { group: 'ML', skills: ['PyTorch', 'Federated Learning', 'AI Agents', 'Agent Harnesses'] },
     ]);
   });
 
@@ -272,7 +272,7 @@ describe('Home content schemas', () => {
   });
 
   it('rejects an unknown icon', () => {
-    expect(() => skillSchema.parse({ name: 'Rust', group: 'Languages', icon: 'rust' })).toThrow();
+    expect(() => skillSchema.parse({ name: 'Rust', group: 'Languages', icon: 'cobol' })).toThrow();
   });
 
   it('accepts the education in education.json and rejects unknown keys', () => {

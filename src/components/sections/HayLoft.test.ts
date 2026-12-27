@@ -51,17 +51,15 @@ describe('The Hay Loft', () => {
     });
   });
 
-  it('shows one-liner, then Contribution, then Context Badge in each card', () => {
+  it('shows the description, then the tech stack, then Context Badge in each card', () => {
     cards.forEach((card, i) => {
       const project = projectsData[i];
-      const oneLiner = card.indexOf(escape(project.oneLiner));
-      const label = card.indexOf('What I built');
-      const contribution = card.indexOf(escape(project.contribution));
+      const description = card.indexOf(escape(project.description));
+      const stack = card.indexOf(project.techStack.map((tech) => `<li>${tech}</li>`).join(''));
       const badge = card.indexOf(`>${project.contextBadge}</p>`);
-      expect(oneLiner).toBeGreaterThan(card.indexOf('</h3>'));
-      expect(label).toBeGreaterThan(oneLiner);
-      expect(contribution).toBeGreaterThan(label);
-      expect(badge).toBeGreaterThan(contribution);
+      expect(description).toBeGreaterThan(card.indexOf('</h3>'));
+      expect(stack).toBeGreaterThan(description);
+      expect(badge).toBeGreaterThan(stack);
     });
   });
 
@@ -106,8 +104,8 @@ describe('Project card', () => {
   const base: Project = {
     id: 'sample',
     name: 'Sample',
-    oneLiner: 'A sample Project.',
-    contribution: 'Built the sample.',
+    description: 'A sample Project.',
+    techStack: ['React'],
     contextBadge: 'Solo',
     headline: false,
     order: 1,
@@ -128,15 +126,15 @@ describe('Project card', () => {
     expect(html).not.toMatch(/<(p|div|h3)[^>]*>\s*<\/\1>/);
   });
 
-  it('keeps long names and Contributions in the card text', async () => {
+  it('keeps long names and descriptions in the card text', async () => {
     const name = 'Supercalifragilisticexpialidocious'.repeat(4);
-    const contribution = 'Shipped '.repeat(200);
+    const description = 'Shipped '.repeat(200);
     const html = plain(
       await container.renderToString(ProjectCard, {
-        props: { project: { ...base, name, contribution } },
+        props: { project: { ...base, name, description } },
       }),
     );
     expect(html).toContain(`<h3>${name}</h3>`);
-    expect(html).toContain(contribution);
+    expect(html).toContain(description);
   });
 });

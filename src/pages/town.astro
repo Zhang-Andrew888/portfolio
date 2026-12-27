@@ -13,7 +13,7 @@ import interestsData from '../data/interests.json';
 import { CONTACT_ACTIONS } from '../data/contact-links';
 import { serve } from '../data/menu';
 import projectsData from '../data/projects.json';
-import { HERO, MISSING_PHOTO_TEXT, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL, TOWN_CUE, TOWN_WELCOME } from '../data/site';
+import { HERO, MISSING_PHOTO_TEXT, PROJECT_SOURCE_LABEL, PROJECT_STACK_LABEL, TOWN_CUE, TOWN_WELCOME } from '../data/site';
 import skillsData from '../data/skills.json';
 import townInterestsData from '../data/town-interests.json';
 
@@ -28,7 +28,7 @@ const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{png,
 });
 const photo = photos[`/src/assets/${about.photo.file}`]?.default;
 
-/** What the library says about me. The second paragraph stays on the home page only. */
+/** What the library says about me. */
 const aboutMe = {
   subtitle: about.subtitle,
   text: about.paragraphs[0],
@@ -83,8 +83,8 @@ const dishPhotos = Object.fromEntries(
         <article>
           <h3>{project.name}</h3>
           <p>{project.contextBadge}</p>
-          <p>{project.oneLiner}</p>
-          <p><strong>{PROJECT_CONTRIBUTION_LABEL}</strong> {project.contribution}</p>
+          <p>{project.description}</p>
+          <p><strong>{PROJECT_STACK_LABEL}</strong> {project.techStack.join(', ')}</p>
           {project.sourceUrl && (
             <p>
               <a href={project.sourceUrl} aria-label={`${PROJECT_SOURCE_LABEL} code for ${project.name}`}>{PROJECT_SOURCE_LABEL}</a>

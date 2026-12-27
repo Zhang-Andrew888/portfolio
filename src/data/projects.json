@@ -2,8 +2,8 @@
   {
     "id": "ember",
     "name": "Ember",
-    "oneLiner": "A real-time wildfire response simulation where a coordinator directs autonomous fire crews by text or voice.",
-    "contribution": "Built much of the web interface with a team of three, including the briefing screen and map view, and helped turn directional commands into safe crew routes.",
+    "description": "A real-time wildfire response simulation where a coordinator directs autonomous fire crews by text or voice.",
+    "techStack": ["Three.js", "React", "Express"],
     "contextBadge": "Hackathon",
     "headline": true,
     "sourceUrl": "https://github.com/Zhang-Andrew888/ember",
@@ -12,8 +12,8 @@
   {
     "id": "burger-ai",
     "name": "Burger.AI",
-    "oneLiner": "An evaluation pipeline that puts safety guardrails on agentic AI.",
-    "contribution": "Top 12 finalist at the Cornell AI Hackathon. Built an end-to-end evaluation pipeline with OWASP security guardrails that raised a GPT-4o agent's accuracy from 35% to 90%.",
+    "description": "An evaluation pipeline that puts OWASP security guardrails on agentic AI. It raised a GPT-4o agent's accuracy from 35% to 90% and was a top 12 finalist at the Cornell AI Hackathon.",
+    "techStack": ["React", "Python", "Flask"],
     "contextBadge": "Hackathon",
     "headline": true,
     "sourceUrl": "https://github.com/Flapjackpants/Burger.AI",
@@ -22,8 +22,8 @@
   {
     "id": "waldo-guidewire-policy",
     "name": "Waldo Guidewire Policy",
-    "oneLiner": "Fast advance-or-retract prediction for robotic angioplasty guidewires from X-rays and vessel geometry.",
-    "contribution": "Worked on wire and vessel detection and sped up the decision pipeline, as part of a team of four.",
+    "description": "Fast advance-or-retract prediction for robotic angioplasty guidewires from X-rays and vessel geometry.",
+    "techStack": ["PyTorch", "Python"],
     "contextBadge": "Course project",
     "headline": true,
     "sourceUrl": "https://github.com/tnt07-t/waldo-guidewire-policy",
@@ -32,8 +32,8 @@
   {
     "id": "mavuno",
     "name": "Mavuno",
-    "oneLiner": "A mobile and web app that brings farming education, announcements and support requests to farmers.",
-    "contribution": "Built the support request API and database tables, plus screens for the mobile app.",
+    "description": "A mobile app for farmers, with a staff admin dashboard, that brings together farming education, announcements, chat and support requests. Built with Mavuno, a nonprofit in the Democratic Republic of Congo, it has 500 beta users and aims to help over 10,000 people once deployed.",
+    "techStack": ["Supabase", "TypeScript", "React", "Express"],
     "contextBadge": "Hack4Impact client project",
     "headline": false,
     "order": 4
@@ -41,8 +41,8 @@
   {
     "id": "anabels-grocery",
     "name": "Anabel's Grocery",
-    "oneLiner": "A volunteer management platform for Anabel's Grocery, a nonprofit grocery store serving Cornell students.",
-    "contribution": "Set up the design system and built the navigation sidebar and core UI components.",
+    "description": "A volunteer management platform for Anabel's Grocery, a nonprofit grocery store serving Cornell students.",
+    "techStack": ["Firebase", "React", "Next.js"],
     "contextBadge": "Hack4Impact client project",
     "headline": false,
     "sourceUrl": "https://github.com/cornellh4i/anabels-grocery",
@@ -51,8 +51,8 @@
   {
     "id": "anycard",
     "name": "AnyCard",
-    "oneLiner": "A web app that generates cards automatically from real-time data.",
-    "contribution": "Built the full-stack Next.js and Express app, with server-side routes that pull and process real-time data from the Claude and Serper APIs, and Firebase Auth and storage for sessions and data.",
+    "description": "A web app that generates cards automatically from real-time data.",
+    "techStack": ["Firebase", "React", "Express"],
     "contextBadge": "Course project",
     "headline": false,
     "sourceUrl": "https://github.com/Zhang-Andrew888/anycard",
@@ -61,8 +61,8 @@
   {
     "id": "menuvo",
     "name": "Menuvo",
-    "oneLiner": "A social recipe-sharing iOS app: create recipes, organize cookbooks and follow what friends cook.",
-    "contribution": "Designed the database layer modeling users, recipes and the social graph, integrated Amazon S3 for images, and led collaboration between the design and engineering teams.",
+    "description": "A social recipe-sharing iOS app: create recipes, organize cookbooks and follow what friends cook.",
+    "techStack": ["Amazon S3", "Swift", "Python", "Flask"],
     "contextBadge": "Course project",
     "headline": false,
     "sourceUrl": "https://github.com/bobbybotbop/menuvo",

@@ -10,7 +10,7 @@ A recruiter should see the three headline projects first, without being told whe
 
 ## Assumptions
 
-- The content is what `projects.json` and `skills.json` hold today: 7 projects, 3 of them headline, and 19 skills in 4 groups.
+- The content is what `projects.json` and `skills.json` hold today: 7 projects, 3 of them headline, and 22 skills in 4 groups.
 - Each project is shown as a small handmade model of what it is about, because there are no project images.
 - The style, camera limits and controls match the library room.
 - Sound stays out, and phones only need to stay usable.
@@ -24,10 +24,10 @@ It uses cool blue walls and yellow accents, so it does not feel like the library
         roof windows, with sun falling through them
 +-----------+-------------------------------+-----------+
 | Languages |  shelf: Mavuno   Anabel's     | Tools     |
-|  6 tags   |         AnyCard  Menuvo       |  5 tags   |
+|  6 tags   |         AnyCard  Menuvo       |  6 tags   |
 +-----------+-------------------------------+-----------+
 | Frameworks|  bench:                       | ML        |
-|  5 tags   |  EMBER   BURGER.AI   WALDO    |  3 tags   |
+|  6 tags   |  EMBER   BURGER.AI   WALDO    |  4 tags   |
 +-----------+-------------------------------+-----------+
        guinea pigs building, soldering and napping
 ```
@@ -51,13 +51,13 @@ Every model has a nameplate.
 ### Skills
 
 Four pegboards hang beside the bench, one per skill group.
-Each skill is an enamel tag with its logo and name, so all 19 can be seen without clicking.
+Each skill is an enamel tag with its logo and name, so all 22 can be seen without clicking.
 
 ## What is clickable
 
 | Click | What happens | What the card shows |
 | --- | --- | --- |
-| A project model (7) | It lifts off its stand and turns slowly. | Badge, name, one-liner, Andrew's contribution, and a Source link that opens in a new tab. |
+| A project model (7) | It lifts off its stand and turns slowly. | Badge, name, description, tech stack, and a Source link that opens in a new tab. |
 | A skill board (4) | It moves forward and its tags light up. | The group name and every skill in it, with logos. |
 | Leave, Escape or Back | The visitor returns to the same spot outside. | Nothing. Escape closes an open card first. |
 
@@ -99,7 +99,7 @@ The library must look and behave exactly as it does now.
 - Every project and skill board can also be reached with the keyboard.
 - Cards are real HTML, and an open card never covers the model it describes.
 - With reduced motion, everything cuts, and models do not turn.
-- Without WebGL, the page lists every project with its contribution and link, and every skill by group.
+- Without WebGL, the page lists every project with its tech stack and link, and every skill by group.
 - Adding a skill adds a tag with no other change.
 - Adding a project adds a plain crate with its nameplate, until it gets a model of its own.
 
