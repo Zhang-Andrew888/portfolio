@@ -198,26 +198,12 @@ describe('herd', () => {
     expect(herdSchema.safeParse([piggie, { ...herdData[1], id: piggie.id }]).success).toBe(false);
   });
 
-  it.each([
-    ['a base color that is not hex', { base: 'cream' }],
-    ['a short hex base color', { base: '#fff' }],
-    ['an ear color that is missing', { ear: undefined }],
-    ['an eye color that is not hex', { eye: 'black' }],
-    ['a patch with an unknown placement', { patches: [{ color: '#c8742f', placement: 'tail' }] }],
-    ['a patch with a bad color', { patches: [{ color: 'orange', placement: 'back' }] }],
-    [
-      'two patches in the same placement',
-      {
-        patches: [
-          { color: '#c8742f', placement: 'back' },
-          { color: '#d98f4a', placement: 'back' },
-        ],
-      },
-    ],
-    ['an unknown coat key', { fluffiness: 3 }],
-  ])('rejects a coat with %s', (_label, change) => {
-    const result = piggieSchema.safeParse({ ...piggie, coat: { ...piggie.coat, ...change } });
-    expect(result.success).toBe(false);
+  it('rejects a coat that Mochi does not have', () => {
+    expect(piggieSchema.safeParse({ ...piggie, coat: 'plaid' }).success).toBe(false);
+  });
+
+  it('dresses one Piggie tortoiseshell and one in the original coat', () => {
+    expect(herdData.map((entry) => entry.coat)).toEqual(['tortoiseshell-white', 'original']);
   });
 
   it('rejects a Piggie with an unknown key or an empty name', () => {
@@ -225,7 +211,4 @@ describe('herd', () => {
     expect(piggieSchema.safeParse({ ...piggie, name: '' }).success).toBe(false);
   });
 
-  it('allows a plain coat with no patches', () => {
-    expect(piggieSchema.safeParse({ ...piggie, coat: { ...piggie.coat, patches: [] } }).success).toBe(true);
-  });
 });

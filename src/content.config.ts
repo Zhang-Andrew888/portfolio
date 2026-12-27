@@ -25,7 +25,7 @@ const projects = defineCollection({
   schema: projectSchema,
 });
 
-// Registered so a malformed coat fails the build; the Herd's scene reads herd.json directly.
+// Registered so an unknown coat fails the build; the Herd's scene reads herd.json directly.
 const herd = defineCollection({
   loader: async () => herdData,
   schema: piggieSchema,

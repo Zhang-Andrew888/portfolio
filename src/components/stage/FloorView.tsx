@@ -144,7 +144,14 @@ function FloorScene({ floor, section, motion }: FloorViewProps) {
     <>
       <FloorCamera cssWidth={cssWidth} cssHeight={cssHeight} />
       <FloorDaylight />
-      <Herd floor={size} motion={motion} inView={inView} onStateChange={onStateChange} />
+      <Herd
+        floor={size}
+        motion={motion}
+        inView={inView}
+        onStateChange={onStateChange}
+        host={floor}
+        wake={markDirty}
+      />
     </>
   );
 }

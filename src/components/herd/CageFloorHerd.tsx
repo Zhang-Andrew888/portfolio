@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MOCHI_FEATURES, type MochiFeatures } from '../mochi/features';
+import type { Mochi, MochiActivity } from '../mochi/rig';
 import { useFrame } from '@react-three/fiber';
 import type { ComponentType } from 'react';
 import herdData from '../../data/herd.json';
@@ -10,24 +12,21 @@ import {
   resizeFloor,
   type HerdFrame,
   type HerdPlan,
-  type PiggieActivity,
 } from './behavior';
 import { createHerdClock } from './clock';
 import { HERD_SEED, herdFrame } from './frame';
 import Piggie from './Piggie';
 import { herdState } from './state';
+import { useVisitorPlay } from './useVisitorPlay';
 
 /** Parsed once so a malformed Herd fails the build. */
 const HERD = herdSchema.parse(herdData);
-
-/** Lifts a scale-1 Piggie so its feet rest on the bedding. */
-const STAND_Y = 0.72;
 
 interface ShownPose {
   scale: number;
   animate: boolean;
   headings: readonly [number, number];
-  activities: readonly [PiggieActivity, PiggieActivity];
+  activities: readonly [MochiActivity, MochiActivity];
 }
 
 function planFor(floor: CageFloorSize): HerdPlan | null {
@@ -41,17 +40,20 @@ function planFor(floor: CageFloorSize): HerdPlan | null {
 type Spot = [number, number, number];
 
 /** Moves the spots in place to where the Piggies stand on the bedding. */
-function standOnBedding(spots: readonly [Spot, Spot], piggies: HerdFrame['piggies'], scale: number) {
+function standOnBedding(
+  spots: readonly [Spot, Spot],
+  piggies: readonly [{ position: Readonly<Spot> }, { position: Readonly<Spot> }],
+) {
   spots.forEach((spot, index) => {
     const [x, y, z] = piggies[index].position;
     spot[0] = x;
-    spot[1] = y + STAND_Y * scale;
+    spot[1] = y;
     spot[2] = z;
   });
 }
 
 function shownFrom(
-  piggies: readonly [{ heading: number; activity: PiggieActivity }, { heading: number; activity: PiggieActivity }],
+  piggies: readonly [{ heading: number; activity: MochiActivity }, { heading: number; activity: MochiActivity }],
   scale: number,
   animate: boolean,
 ): ShownPose {
@@ -73,19 +75,27 @@ function sameShown(left: ShownPose, right: ShownPose): boolean {
 }
 
 /** The two Piggies on the Cage Floor, with a thin bedding strip under them. */
-const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStateChange }) => {
+const CageFloorHerd: ComponentType<HerdProps & { features?: Readonly<MochiFeatures> }> = ({
+  floor, motion, inView, onStateChange, host, wake, features = MOCHI_FEATURES,
+}) => {
   const plan = useMemo(() => planFor(floor), [floor.width, floor.depth]);
   const herdClock = useRef(createHerdClock());
   const visit = useRef({ arrivedAt: null as number | null, hasPaused: false, seenInView: false });
   const lastState = useRef<HerdState | null>(null);
   const lastWall = useRef(0);
   const displayed = useRef<HerdFrame | null>(null);
-  const spots = useRef<[Spot, Spot]>([[0, STAND_Y, 0], [0, STAND_Y, 0]]);
+  const spots = useRef<[Spot, Spot]>([[0, 0, 0], [0, 0, 0]]);
+  const models = useRef<[Mochi | null, Mochi | null]>([null, null]);
+  const play = useVisitorPlay({
+    features, host, wake, floor, motion, models, spots: spots.current,
+    scale: () => displayed.current?.scale ?? 0,
+    coats: [HERD[0].coat, HERD[1].coat],
+  });
 
   const [shown, setShown] = useState<ShownPose | null>(() => {
     if (!plan) return null;
     const initial = herdFrame(plan, 0, motion);
-    standOnBedding(spots.current, initial.piggies, initial.scale);
+    standOnBedding(spots.current, initial.piggies);
     return shownFrom(initial.piggies, initial.scale, initial.animate);
   });
 
@@ -130,9 +140,10 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
       displayed.current = { floor: { width: floor.width, depth: floor.depth }, scale, piggies };
     }
 
-    standOnBedding(spots.current, piggies, scale);
+    const played = play.overlay(piggies, scale, frameSeconds);
+    standOnBedding(spots.current, played);
 
-    const nextShown = shownFrom(piggies, scale, mapped.animate);
+    const nextShown = shownFrom(played, scale, mapped.animate);
     setShown((current) => (current && sameShown(current, nextShown) ? current : nextShown));
   };
 
@@ -147,6 +158,7 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
     const { seconds, state } = readVisit(clock.elapsedTime);
     applyFrame(seconds, delta);
     report(state);
+    if (play.busy()) wake?.();
   }, -1);
 
   const beddingWidth = Number.isFinite(floor.width) ? Math.max(0, floor.width) : 0;
@@ -163,7 +175,8 @@ const CageFloorHerd: ComponentType<HerdProps> = ({ floor, motion, inView, onStat
       {plan && shown && HERD.map((piggie, index) => (
         <Piggie
           key={piggie.id}
-          coat={piggie.coat}
+          coat={play.coats[index]}
+          ref={(mochi) => { models.current[index] = mochi; }}
           activity={shown.activities[index]}
           position={spots.current[index]}
           heading={shown.headings[index]}
