@@ -9,11 +9,11 @@ describe('shelve', () => {
   });
 
   it('groups by department', () => {
-    const shelves = shelve(['CS 1000', 'INFO 1000', 'MATH 1000', 'ENGRI 1000'].map((number) => ({ number, name: number })));
+    const shelves = shelve(['CS 1000', 'INFO 1000', 'MATH 1000', 'ENGRI 1000', 'GERST 1000', 'CLASS 1000'].map((number) => ({ number, name: number })));
     expect(shelves.map((shelf) => shelf.books.map((book) => book.number))).toEqual([
       ['CS 1000'],
-      ['INFO 1000'],
-      ['MATH 1000', 'ENGRI 1000'],
+      ['INFO 1000', 'MATH 1000', 'ENGRI 1000'],
+      ['GERST 1000', 'CLASS 1000'],
     ]);
   });
 });

@@ -6,7 +6,7 @@ export function libraryGuide(education: Education, shelves: Shelf[]): RoomGuide 
   return {
     hint: 'Drag to look around. Click a book or the diploma.',
     items: [
-      ...books.map(({ id, number, name }) => ({ id, name: `${number}: ${name}`, label: number })),
+      ...books.map(({ id, number, name }) => ({ id, name: `${number}: ${name}`, label: name })),
       { id: 'diploma', name: 'Diploma', label: 'Diploma' },
     ],
     card(item) {

@@ -80,7 +80,7 @@ function filler(courses: number, seed: number): Placement[] {
 }
 
 function Bookcase({ shelf, x, index, ...props }: Props & { shelf: Shelf; x: number; index: number }) {
-  const sign = useMemo(() => lettering([shelf.label], [1.9, 0.34], '#2f7d78', '#fffaf0'), [shelf.label]);
+  const sign = useMemo(() => lettering([shelf.label], [2.4, 0.34], '#2f7d78', '#fffaf0'), [shelf.label]);
   useEffect(() => () => sign.dispose(), [sign]);
   const fill = useMemo(() => filler(shelf.books.length, 7 + index * 13), [shelf.books.length, index]);
   const half = CASE_WIDTH / 2;
@@ -96,7 +96,7 @@ function Bookcase({ shelf, x, index, ...props }: Props & { shelf: Shelf; x: numb
       ))}
       <Box size={[CASE_WIDTH + 0.28, 0.16, 0.66]} at={[0, 3.16, 0.04]} color={WOOD} />
       <mesh position={[0, 3.45, 0.2]}>
-        <boxGeometry args={[1.9, 0.34, 0.08]} />
+        <boxGeometry args={[2.4, 0.34, 0.08]} />
         <meshStandardMaterial map={sign} />
       </mesh>
       <Scatter geometry={roundedBox([1, 1, 1], 0.08)} items={fill} />

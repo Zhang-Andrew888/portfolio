@@ -18,8 +18,10 @@ A visitor who reaches the library can go inside, look around, click things to le
 1. At the library, the door glows on hover and an "Enter the library" button is shown.
 2. Clicking the door or the button moves the camera through the doorway into the room.
 3. The visitor drags to look around, within limits, so they never see outside the room.
-4. Each course is one book on the shelves, grouped into three shelves: CS, INFO, and Math and Engineering.
-5. Clicking a book pulls it out and shows its course number and name on a card.
+4. Each course is one book on the shelves, grouped into three shelves: Computer Science, Pixels & Proofs (INFO, MATH and ENGRI), and Liberal Studies.
+   A course from any other department goes on the Liberal Studies shelf.
+5. Pointing at a book shows the full name of its course.
+   Clicking a book pulls it out and shows its course number and name on a card.
 6. A framed diploma on the wall shows the school, degree, major, minors and graduation year when clicked.
 7. Guinea pigs read and nap in the room.
 8. A "Leave" button, the Escape key, or the browser's Back button returns to the same spot outside.

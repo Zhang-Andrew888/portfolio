@@ -11,5 +11,7 @@
   { "number": "INFO 1300", "name": "Introductory Design and Programming for the Web" },
   { "number": "INFO 1998", "name": "Introduction to Machine Learning" },
   { "number": "INFO 1998", "name": "Trends in Modern Web Development" },
-  { "number": "MATH 2210", "name": "Linear Algebra" }
+  { "number": "MATH 2210", "name": "Linear Algebra" },
+  { "number": "GERST 1126", "name": "Philosophies of Violence" },
+  { "number": "CLASS 2627", "name": "Odyssey in Ithaca" }
 ]

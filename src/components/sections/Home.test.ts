@@ -198,7 +198,7 @@ describe('Home: Education & Skills', () => {
       coursesData
         .filter((c) => prefixes.includes(c.number.split(' ')[0]))
         .map((c) => `${c.number} - ${c.name}`);
-    expect(drawers).toEqual([named(['CS']), named(['INFO']), named(['MATH', 'ENGRI'])]);
+    expect(drawers).toEqual([named(['CS']), named(['INFO']), named(['MATH', 'ENGRI']), named(['GERST', 'CLASS'])]);
     expect(drawers.flat()).toHaveLength(coursesData.length);
   });
 

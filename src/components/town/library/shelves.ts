@@ -20,16 +20,16 @@ export interface Shelf {
   books: Book[];
 }
 
-/** Every course goes on exactly one bookcase. Departments other than CS and INFO share the last. */
+/** Every course goes on exactly one bookcase. Departments without a place of their own share the last. */
 export function shelve(courses: readonly Course[]): Shelf[] {
   const shelves: Shelf[] = [
-    { label: 'CS', books: [] },
-    { label: 'INFO', books: [] },
-    { label: 'Math & Engineering', books: [] },
+    { label: 'Computer Science', books: [] },
+    { label: 'Pixels & Proofs', books: [] },
+    { label: 'Liberal Studies', books: [] },
   ];
   courses.forEach((course, id) => {
     const department = course.number.split(' ')[0];
-    const shelf = department === 'CS' ? 0 : department === 'INFO' ? 1 : 2;
+    const shelf = department === 'CS' ? 0 : ['INFO', 'MATH', 'ENGRI'].includes(department) ? 1 : 2;
     shelves[shelf].books.push({ ...course, id });
   });
   return shelves;

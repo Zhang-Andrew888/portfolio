@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import courses from '../../src/data/courses.json' with { type: 'json' };
 import { collectConsoleErrors, expectNoSideScroll, findPointer, flyTo } from '../fixtures';
 
 const enterButton = (page: Page) => page.getByRole('button', { name: 'Enter the library' });
@@ -22,8 +23,14 @@ test.describe('library', () => {
     await enterButton(page).click();
     await expect(leaveButton(page)).toBeFocused();
     await page.getByRole('button', { name: /^CS 3110:/ }).focus();
+    await expect(page.locator('.room-hint')).toHaveText('Functional Programming');
     await page.keyboard.press('Enter');
     await expect(page.locator('.room-card')).toContainText('CS 3110');
+    for (const [number, name] of [['GERST 1126', 'Philosophies of Violence'], ['CLASS 2627', 'Odyssey in Ithaca']]) {
+      await page.getByRole('button', { name: `${number}: ${name}` }).press('Enter');
+      await expect(page.locator('.room-card')).toContainText(number);
+      await expect(page.locator('.room-card')).toContainText(name);
+    }
     await page.getByRole('button', { name: 'Diploma' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.room-card')).toContainText('Cornell University');
@@ -99,6 +106,6 @@ test('education and courses are read without WebGL', async ({ page }, info) => {
   await page.goto('/town');
   const record = page.getByRole('region', { name: 'Library: education and courses' });
   await expect(record).toContainText('Cornell University');
-  await expect(record.getByRole('listitem')).toHaveCount(13);
+  await expect(record.getByRole('listitem')).toHaveCount(courses.length);
   await expect(enterButton(page)).toHaveCount(0);
 });
