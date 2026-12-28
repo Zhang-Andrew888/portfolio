@@ -51,8 +51,11 @@ html[data-room] {
   z-index: 3;
 }
 
+/* Fixed, so focusing an item never scrolls the page behind the room. */
 .room-index {
-  position: absolute;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

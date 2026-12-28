@@ -13,7 +13,7 @@ import interestsData from '../data/interests.json';
 import { CONTACT_ACTIONS } from '../data/contact-links';
 import { serve } from '../data/menu';
 import projectsData from '../data/projects.json';
-import { HERO, MISSING_PHOTO_TEXT, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL, TOWN_CUE, TOWN_WELCOME } from '../data/site';
+import { HERO, MISSING_PHOTO_TEXT, PROJECT_CONTRIBUTION_LABEL, PROJECT_SOURCE_LABEL, TOWN_CUE, TOWN_THANKS, TOWN_WELCOME } from '../data/site';
 import skillsData from '../data/skills.json';
 import townInterestsData from '../data/town-interests.json';
 
@@ -137,6 +137,8 @@ const dishPhotos = Object.fromEntries(
     <ul class="town-buildings" aria-label="Buildings">
       {BUILDINGS.map((name) => <li>{name}</li>)}
     </ul>
+    {/* The 3D sky writes this in clouds too. */}
+    <h2 class="town-thanks">{TOWN_THANKS}</h2>
   </main>
   <TownStage client:load about={aboutMe} education={education} courses={courses} projects={projects} skills={skills} interests={interests} photos={dishPhotos} contact={contact} />
 </BaseLayout>
@@ -244,6 +246,17 @@ const dishPhotos = Object.fromEntries(
     list-style: none;
   }
 
+  .town-thanks {
+    align-self: center;
+    margin: 0;
+    padding: var(--space-6) var(--space-4) var(--space-7);
+    max-width: 18em;
+    color: var(--town-ink);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    text-align: center;
+    text-wrap: balance;
+  }
+
   /* The 3D name hangs higher on a tall screen. */
   @media (max-aspect-ratio: 3 / 4) {
     .town-hello {
@@ -279,8 +292,15 @@ const dishPhotos = Object.fromEntries(
     opacity: var(--town-welcome, 1);
   }
 
-  :global(html[data-town='ready']) .town-buildings {
-    margin-top: auto;
+  /* Only for screen readers, so the ending has the screen to itself. */
+  :global(html[data-town='ready']) :is(.town-buildings, .town-thanks) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   :global(html[data-town='ready']) .town-hello h1 {

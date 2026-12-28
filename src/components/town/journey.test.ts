@@ -19,6 +19,7 @@ describe('journeyAt', () => {
       'restaurant',
       'to-post-office',
       'post-office',
+      'thank-you',
     ]);
   });
 
@@ -39,7 +40,9 @@ describe('journeyAt', () => {
     [9.6, [-17.6, 6.6, 1.2], [-20.7, 4.5, -15]],
     [12.3, [8, 10.5, 24], [13, 2.5, -5]],
     [13.4, [16.8, 4.6, 13.4], [20.1, 2.1, -2.6]],
-  ])('keeps the approved way to the restaurant at %s screens', (screens, camera, target) => {
+    [16, [10.5, 16.5, 2], [8.5, 7.5, -25]],
+    [17.1, [4.2, 11.9, -4], [6.8, 7.7, -27]],
+  ])('keeps the approved way to the post office at %s screens', (screens, camera, target) => {
     const frame = journeyAt(screens / LENGTH);
     frame.camera.forEach((v, axis) => expect(v).toBeCloseTo(camera[axis], 3));
     frame.target.forEach((v, axis) => expect(v).toBeCloseTo(target[axis], 3));
@@ -52,6 +55,10 @@ describe('journeyAt', () => {
     });
   });
 
+  it('holds still at the end', () => {
+    expect(journeyAt((LENGTH - 0.4) / LENGTH).camera).toEqual(journeyAt(1).camera);
+  });
+
   it('clamps progress outside 0 to 1', () => {
     expect(journeyAt(-2)).toEqual(journeyAt(0));
     expect(journeyAt(3)).toEqual(journeyAt(1));
@@ -62,7 +69,7 @@ describe('journeyAt', () => {
 describe('restingAt', () => {
   it('shows one still view per stage', () => {
     const frames = Array.from({ length: 101 }, (_, i) => restingAt(i / 100));
-    expect(new Set(frames.map((frame) => frame.camera.join())).size).toBe(10);
+    expect(new Set(frames.map((frame) => frame.camera.join())).size).toBe(11);
     frames.forEach((frame, i) => expect(frame.stage).toBe(journeyAt(i / 100).stage));
   });
 

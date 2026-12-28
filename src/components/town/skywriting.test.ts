@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HERO } from '../../data/site';
-import { skywrite } from './skywriting';
+import { HERO, TOWN_THANKS } from '../../data/site';
+import { skywrite, wrap } from './skywriting';
 
 const STYLE = { size: 2, radius: 30, step: 0.25 };
 
@@ -8,9 +8,10 @@ describe('skywrite', () => {
   const points = skywrite(HERO.name, STYLE);
   const xs = points.map(([x]) => x);
 
-  it('can write the name on the site', () => {
-    expect(points.length).toBeGreaterThan(200);
-    points.forEach((point) => point.forEach((v) => expect(Number.isFinite(v)).toBe(true)));
+  it.each([HERO.name, TOWN_THANKS])('can write "%s"', (words) => {
+    const written = skywrite(words, STYLE);
+    expect(written.length).toBeGreaterThan(150);
+    written.forEach((point) => point.forEach((v) => expect(Number.isFinite(v)).toBe(true)));
   });
 
   it('is centred', () => {
@@ -31,5 +32,16 @@ describe('skywrite', () => {
 
   it('refuses a letter it has no strokes for', () => {
     expect(() => skywrite('Q', STYLE)).toThrow('"Q"');
+  });
+});
+
+describe('wrap', () => {
+  it('fills each line without passing the width', () => {
+    expect(wrap(TOWN_THANKS, 29)).toEqual(['Thanks for spending some time', 'in my little town']);
+    expect(wrap(TOWN_THANKS, 13)).toEqual(['Thanks for', 'spending some', 'time in my', 'little town']);
+  });
+
+  it('keeps a word that is longer than a line', () => {
+    expect(wrap('spending time', 4)).toEqual(['spending', 'time']);
   });
 });

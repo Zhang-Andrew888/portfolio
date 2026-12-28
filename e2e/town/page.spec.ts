@@ -16,6 +16,13 @@ test.describe('town page', () => {
     await expect(page.getByRole('navigation')).toHaveCount(0);
   });
 
+  test('ends with a thank you where there is no WebGL', async ({ page }, info) => {
+    test.skip(info.project.name !== 'no-webgl', 'the journey test covers the 3D ending');
+    await page.goto('/town');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole('heading', { level: 2, name: 'Thanks for spending some time in my little town' })).toBeInViewport({ ratio: 0.99 });
+  });
+
   test('starts the scene where WebGL works, with no errors or sideways scroll', async ({ page }, info) => {
     const errors = collectConsoleErrors(page);
     await page.goto('/town');

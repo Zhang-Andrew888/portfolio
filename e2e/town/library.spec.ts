@@ -37,6 +37,8 @@ test.describe('library', () => {
     await expect(page.locator('.room-card')).toContainText('Cornell University');
     await expect(page.locator('.room-card')).toContainText('Law & Society');
     await expectNoSideScroll(page);
+    // The town waits where it was, however many things were focused.
+    expect(await scrollY(page)).toBe(before);
 
     await leaveButton(page).click();
     await expect(enterButton(page)).toBeFocused();

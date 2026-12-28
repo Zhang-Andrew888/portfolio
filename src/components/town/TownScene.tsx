@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { HalfFloatType, NeutralToneMapping, Vector3, WebGLRenderTarget, type Fog } from 'three';
+import { Color, HalfFloatType, NeutralToneMapping, Vector3, WebGLRenderTarget, type DirectionalLight, type Fog, type HemisphereLight } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import Clouds from './Clouds';
 import { PLACES, PLACE_IDS, type PlaceId } from './buildings';
 import DoorHit from './DoorHit';
-import Sky from './Sky';
-import { backAway, journeyAt, LENGTH, restingAt, type Stage } from './journey';
+import { farewellAt, type Farewell } from './farewell';
+import Sky, { HAZE } from './Sky';
+import { backAway, journeyAt, LENGTH, restingProgress, type Stage } from './journey';
 import { Moving, useMotionSetting, useMoving } from './moving';
 import Ambient from './models/Ambient';
 import GuineaPigs from './models/GuineaPigs';
@@ -21,7 +22,8 @@ import { Gloss, isSoftware } from './rendering';
 import { useScrollProgress } from './useScrollProgress';
 import type { Approach } from './useVisit';
 
-const HAZE = '#cfe8f5';
+const SUN = { day: new Color('#ffe2b0'), golden: new Color('#ffb765') };
+const AIR = { day: new Color('#dff1ff'), golden: new Color('#ffe0c2') };
 
 interface SceneProps {
   door: RefObject<Approach>;
@@ -53,18 +55,54 @@ function Finish() {
 /** How many screens of scrolling it takes the welcome to fade. */
 const WELCOME_FADE = 0.35;
 
-function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
+/** The sunlight, which turns golden at the end but never moves, so shadows stay put. */
+function Daylight({ farewell, shadows }: { farewell: RefObject<Farewell>; shadows: boolean }) {
+  const sun = useRef<DirectionalLight>(null);
+  const air = useRef<HemisphereLight>(null);
+
+  useFrame(({ scene }) => {
+    const { golden } = farewell.current;
+    sun.current!.color.lerpColors(SUN.day, SUN.golden, golden);
+    air.current!.color.lerpColors(AIR.day, AIR.golden, golden);
+    (scene.fog as Fog).color.lerpColors(HAZE.day, HAZE.golden, golden);
+  });
+
+  return (
+    <>
+      <hemisphereLight ref={air} args={[AIR.day, '#c99a6b', 0.9]} />
+      <directionalLight
+        ref={sun}
+        position={[-36, 56, 40]}
+        color={SUN.day}
+        intensity={2.4}
+        castShadow={shadows}
+        shadow-mapSize={[4096, 4096]}
+        shadow-camera-left={-56}
+        shadow-camera-right={56}
+        shadow-camera-top={48}
+        shadow-camera-bottom={-48}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+        shadow-radius={3}
+      />
+    </>
+  );
+}
+
+function CameraRig({ door, farewell, onStage }: Pick<SceneProps, 'door' | 'onStage'> & { farewell: RefObject<Farewell> }) {
   const moving = useMoving();
   const progress = useScrollProgress(moving);
   const target = useMemo(() => new Vector3(), []);
   const point = useMemo(() => new Vector3(), []);
   const stage = useRef<Stage>(null);
-  const shown = useRef('');
+  const welcome = useRef('');
 
   useEffect(() => () => void document.documentElement.style.removeProperty('--town-welcome'), []);
 
   useFrame(({ camera, size, scene }) => {
-    const frame = (moving ? journeyAt : restingAt)(progress.current);
+    const at = moving ? progress.current : restingProgress(progress.current);
+    const frame = journeyAt(at);
+    farewell.current = farewellAt(at);
     camera.position.set(...frame.camera);
     target.set(...frame.target);
     const back = backAway(size.width / size.height);
@@ -78,10 +116,10 @@ function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
     target.lerp(point.set(...threshold.target), door.current.value);
     camera.lookAt(target);
     // The welcome is gone before the cloud name moves across it.
-    const welcome = Math.max(0, 1 - (progress.current * LENGTH) / WELCOME_FADE).toFixed(3);
-    if (shown.current !== welcome) {
-      shown.current = welcome;
-      document.documentElement.style.setProperty('--town-welcome', welcome);
+    const opacity = Math.max(0, 1 - (progress.current * LENGTH) / WELCOME_FADE).toFixed(3);
+    if (welcome.current !== opacity) {
+      welcome.current = opacity;
+      document.documentElement.style.setProperty('--town-welcome', opacity);
     }
     if (stage.current === frame.stage) return;
     stage.current = frame.stage;
@@ -94,6 +132,7 @@ function CameraRig({ door, onStage }: Pick<SceneProps, 'door' | 'onStage'>) {
 function World({ door, onEnter, onStage }: SceneProps) {
   const gl = useThree((state) => state.gl);
   const software = useMemo(() => isSoftware(gl), [gl]);
+  const farewell = useRef(farewellAt(0));
   const setDpr = useThree((state) => state.setDpr);
 
   useEffect(() => {
@@ -102,25 +141,11 @@ function World({ door, onEnter, onStage }: SceneProps) {
 
   return (
     <>
-      <Sky haze={HAZE} />
-      <fog attach="fog" args={[HAZE, ...FOG]} />
+      <Sky farewell={farewell} />
+      <fog attach="fog" args={[HAZE.day, ...FOG]} />
       <Gloss />
-      <hemisphereLight args={['#dff1ff', '#c99a6b', 0.9]} />
-      <directionalLight
-        position={[-36, 56, 40]}
-        color="#ffe2b0"
-        intensity={2.4}
-        castShadow={!software}
-        shadow-mapSize={[4096, 4096]}
-        shadow-camera-left={-56}
-        shadow-camera-right={56}
-        shadow-camera-top={48}
-        shadow-camera-bottom={-48}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-        shadow-radius={3}
-      />
-      <CameraRig door={door} onStage={onStage} />
+      <Daylight farewell={farewell} shadows={!software} />
+      <CameraRig door={door} farewell={farewell} onStage={onStage} />
       {PLACE_IDS.map((place) => (
         <DoorHit key={place} place={place} onEnter={onEnter} />
       ))}
@@ -131,7 +156,7 @@ function World({ door, onEnter, onStage }: SceneProps) {
       <Sea />
       <GuineaPigs />
       <Ambient />
-      <Clouds />
+      <Clouds farewell={farewell} />
       {!software && <Finish />}
     </>
   );

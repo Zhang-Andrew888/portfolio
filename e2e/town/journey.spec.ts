@@ -44,6 +44,22 @@ test.describe('town journey', () => {
   });
 
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`ends with a thank you with motion set to ${reducedMotion}`, async ({ page }, info) => {
+      test.skip(info.project.name === 'no-webgl', 'the journey needs WebGL');
+      test.slow();
+      await page.emulateMedia({ reducedMotion });
+      const enter = page.getByRole('button', { name: /^Enter the/ });
+
+      await flyTo(page, 'post-office');
+      await expect(enter).toHaveText('Enter the post office');
+      await flyTo(page, 'thank-you');
+      await expect(enter).toHaveCount(0);
+      // The words are in the clouds, and here for screen readers.
+      await expect(page.getByRole('heading', { level: 2, name: 'Thanks for spending some time in my little town' })).toBeAttached();
+      await flyTo(page, 'post-office');
+      await expect(enter).toHaveText('Enter the post office');
+    });
+
     test(`the town ${reducedMotion === 'reduce' ? 'holds still' : 'moves'} with motion set to ${reducedMotion}`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'one viewport is enough');
       // Software rendering takes several seconds per screenshot.
