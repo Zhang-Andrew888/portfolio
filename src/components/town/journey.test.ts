@@ -13,6 +13,8 @@ describe('journeyAt', () => {
       'descent',
       'reveal',
       'library',
+      'to-train-station',
+      'train-station',
       'to-workstation',
       'workstation',
       'to-restaurant',
@@ -36,12 +38,12 @@ describe('journeyAt', () => {
     [3.6, [-2.4257, 47.0618, 69.8152], [-0.6064, 1, -14.6347]],
     [4.5, [1.5, 30.3149, 50.8902], [-0.5, 1.5, -10.5863]],
     [6, [2.4, 4.2, 12.8], [0, 1.7, -0.6]],
-    [8.5, [-13, 14.5, 14], [-18.5, 4, -14]],
-    [9.6, [-17.6, 6.6, 1.2], [-20.7, 4.5, -15]],
-    [12.3, [8, 10.5, 24], [13, 2.5, -5]],
-    [13.4, [16.8, 4.6, 13.4], [20.1, 2.1, -2.6]],
-    [16, [10.5, 16.5, 2], [8.5, 7.5, -25]],
-    [17.1, [4.2, 11.9, -4], [6.8, 7.7, -27]],
+    [8.6, [-6.5, 10.9, 10.4], [-5.4, 5, -15]],
+    [11.2, [-17.6, 9.1, -9.5], [-20.7, 7, -25.7]],
+    [13.9, [8, 10.5, 24], [13, 2.5, -5]],
+    [15, [16.8, 4.6, 13.4], [20.1, 2.1, -2.6]],
+    [17.6, [10.5, 16.5, 2], [8.5, 7.5, -25]],
+    [18.7, [4.2, 11.9, -4], [6.8, 7.7, -27]],
   ])('keeps the approved way to the post office at %s screens', (screens, camera, target) => {
     const frame = journeyAt(screens / LENGTH);
     frame.camera.forEach((v, axis) => expect(v).toBeCloseTo(camera[axis], 3));
@@ -69,7 +71,7 @@ describe('journeyAt', () => {
 describe('restingAt', () => {
   it('shows one still view per stage', () => {
     const frames = Array.from({ length: 101 }, (_, i) => restingAt(i / 100));
-    expect(new Set(frames.map((frame) => frame.camera.join())).size).toBe(11);
+    expect(new Set(frames.map((frame) => frame.camera.join())).size).toBe(13);
     frames.forEach((frame, i) => expect(frame.stage).toBe(journeyAt(i / 100).stage));
   });
 

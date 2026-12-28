@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Scatter, arch, roundedBox, sphere, type Placement } from './kit';
-import { LOTS, SEA_LEVEL, STAIRS, TERRACES, isOpen } from './town-plan';
+import { LOTS, OLD_WORKSTATION, SEA_LEVEL, STAIRS, TERRACES, isClear, isOpen } from './town-plan';
 
 const WALL = '#d3ac80';
 const EDGE = '#fff3dc';
@@ -80,11 +80,14 @@ export default function Terrain() {
       }
     }
 
-    // Paving in front of each place.
-    for (const lot of [LOTS.workstation, LOTS.restaurant, LOTS.postOffice]) {
+    const ground = patches.filter(isClear);
+    const greenery = woods.filter(isClear);
+
+    // Paving in front of each place. The train station comes last, so the others keep their colors.
+    for (const lot of [LOTS.workstation, LOTS.restaurant, LOTS.postOffice, LOTS.trainStation]) {
       for (let x = -lot.width / 2 + 1; x < lot.width / 2 - 0.8; x += 0.62) {
         for (let z = -2; z < 4.4; z += 0.62) {
-          patches.push({
+          ground.push({
             at: [lot.at[0] + x, lot.at[1] + 0.02, lot.at[2] + z],
             turn: [0, (random() - 0.5) * 0.2, 0],
             scale: [0.56, 0.07, 0.56],
@@ -93,7 +96,17 @@ export default function Terrain() {
         }
       }
     }
-    return { arches, steps, patches, woods };
+    // The street over the workstation's old ground, which was skipped above.
+    const { at: old, width } = OLD_WORKSTATION;
+    for (let x = -width / 2 + 0.2; x < width / 2; x += 0.62) {
+      ground.push({
+        at: [old[0] + x, old[1] + 0.02, TERRACES[1].front - 0.83],
+        turn: [0, (random() - 0.5) * 0.2, 0],
+        scale: [0.56, 0.07, 0.58],
+        color: ['#cdb08a', '#c4a57f', '#d6bb95', '#bd9f7b'][Math.floor(random() * 4)],
+      });
+    }
+    return { arches, steps, patches: ground, woods: greenery };
   }, []);
 
   return (

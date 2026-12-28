@@ -12,7 +12,7 @@ export interface Farewell {
 export function farewellAt(progress: number): Farewell {
   const screens = progress * LENGTH;
   return {
-    golden: MathUtils.smoothstep(screens, 17.6, 19.9),
-    letters: MathUtils.smoothstep(screens, 19.9, 21),
+    golden: MathUtils.smoothstep(screens, LENGTH - 3.9, LENGTH - 1.6),
+    letters: MathUtils.smoothstep(screens, LENGTH - 1.6, LENGTH - 0.5),
   };
 }

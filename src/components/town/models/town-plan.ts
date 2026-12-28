@@ -13,13 +13,17 @@ export const TERRACES = [
 
 export const STAIRS = [-12.5, 13] as const;
 
-/** The four places on the route, and the open ground kept around each. */
+/** The five places on the route, and the open ground kept around each. */
 export const LOTS = {
   library: { at: [0, 0, 0] as Vec3, width: 13.6, depth: 12 },
-  workstation: { at: [-21, 2.5, -14.8] as Vec3, width: 10, depth: 10 },
+  trainStation: { at: [-5.5, 2.5, -14.8] as Vec3, width: 12.4, depth: 10 },
+  workstation: { at: [-21, 5, -25.5] as Vec3, width: 10, depth: 10 },
   restaurant: { at: [20, 0, -2.5] as Vec3, width: 11, depth: 11 },
   postOffice: { at: [7, 5, -25.5] as Vec3, width: 10, depth: 10 },
 };
+
+/** The railway runs straight along the second terrace, into a tunnel `end` away on each side. */
+export const RAILWAY = { y: 2.5, z: -14.9, end: 31.8 } as const;
 
 export interface HouseSpot {
   at: Vec3;
@@ -28,6 +32,8 @@ export interface HouseSpot {
   wall: string;
   roof: string;
   door: string;
+  /** Has smoke rising from its chimney. */
+  smoking: boolean;
 }
 
 export interface TreeSpot {
@@ -53,39 +59,71 @@ export function within(house: HouseSpot, [x, y, z]: Vec3): Vec3 {
 
 export const chimneyTop = (house: HouseSpot): Vec3 => within(house, [0.6, HOUSE.height + 1.05, -0.3]);
 
-export function isOpen(x: number, z: number): boolean {
-  return (
-    Object.values(LOTS).some((lot) => Math.abs(x - lot.at[0]) < lot.width / 2 && Math.abs(z - lot.at[2]) < lot.depth / 2) ||
-    STAIRS.some((stair) => Math.abs(x - stair) < 1.8)
-  );
+interface Lot {
+  at: Vec3;
+  width: number;
+  depth: number;
 }
 
+/** Where the workstation stood before the railway came through. */
+export const OLD_WORKSTATION: Lot = { at: [-21, 2.5, -14.8], width: 10, depth: 10 };
+
+/** The town was planned around these. */
+const PLANNED: readonly Lot[] = [LOTS.library, OLD_WORKSTATION, LOTS.restaurant, LOTS.postOffice];
+
+const onLot = (lot: Lot, x: number, z: number) =>
+  Math.abs(x - lot.at[0]) < lot.width / 2 && Math.abs(z - lot.at[2]) < lot.depth / 2;
+
+/** Ground that is skipped while the town is planned. */
+export const isOpen = (x: number, z: number): boolean =>
+  PLANNED.some((lot) => onLot(lot, x, z)) || STAIRS.some((stair) => Math.abs(x - stair) < 1.8);
+
+/**
+ * False for anything in the way of the station, the workstation or the track. They came after the rest of the town,
+ * so their ground is cleared once everything is planned. Skipping it any sooner would change the random numbers, and
+ * move every house after it.
+ */
+export const isClear = ({ at: [x, , z] }: { at: Vec3 }): boolean =>
+  !onLot(LOTS.trainStation, x, z) && !onLot(LOTS.workstation, x, z) && Math.abs(z - RAILWAY.z) > 1.2;
+
+/** Houses also stay off the tunnels, and out from in front of the track, where they would hide the train. */
+const besideRailway = ({ at: [x, y, z] }: HouseSpot): boolean =>
+  y !== RAILWAY.y || (z < RAILWAY.z && Math.abs(x) < RAILWAY.end - 1.2);
+
 export function planTown(seed = 8): { houses: HouseSpot[]; trees: TreeSpot[] } {
-  const random = createRandom(seed);
-  const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
   const houses: HouseSpot[] = [];
   const trees: TreeSpot[] = [];
 
-  for (const terrace of TERRACES) {
-    for (const row of terrace.rows) {
-      for (let x = -terrace.half + 1.8 + random(); x <= terrace.half - 1.8; x += 2.9 + random() * 0.8) {
-        const z = row + (random() - 0.5) * 0.7;
-        if (isOpen(x, z)) continue;
-        if (random() < 0.17) {
-          trees.push({ at: [x, terrace.top, z], scale: 0.9 + random() * 0.7, cypress: random() < 0.4 });
-          continue;
-        }
-        const width = 0.9 + random() * 0.35;
-        houses.push({
-          at: [x, terrace.top, z],
-          turn: (random() - 0.5) * 0.5 + (random() < 0.22 ? Math.PI / 2 : 0),
-          scale: [width, 0.8 + random() * 0.55, 0.9 + random() * 0.2],
-          wall: pick(WALLS),
-          roof: pick(ROOFS),
-          door: pick(DOORS),
-        });
+  /** Builds along a row from `start` to `end`, with a tree now and then in place of a house. */
+  const build = (random: () => number, top: number, row: number, start: number, end: number, skip?: typeof isOpen) => {
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+    for (let x = start + random(); x <= end; x += 2.9 + random() * 0.8) {
+      const z = row + (random() - 0.5) * 0.7;
+      if (skip?.(x, z)) continue;
+      if (random() < 0.17) {
+        trees.push({ at: [x, top, z], scale: 0.9 + random() * 0.7, cypress: random() < 0.4 });
+        continue;
       }
+      const width = 0.9 + random() * 0.35;
+      houses.push({
+        at: [x, top, z],
+        turn: (random() - 0.5) * 0.5 + (random() < 0.22 ? Math.PI / 2 : 0),
+        scale: [width, 0.8 + random() * 0.55, 0.9 + random() * 0.2],
+        wall: pick(WALLS),
+        roof: pick(ROOFS),
+        door: pick(DOORS),
+        smoking: houses.length % 9 === 0,
+      });
     }
+  };
+
+  const random = createRandom(seed);
+  for (const { top, half, rows } of TERRACES) {
+    for (const row of rows) build(random, top, row, -half + 1.8, half - 1.8, isOpen);
   }
-  return { houses, trees };
+  // The workstation's old ground, with random numbers of its own.
+  const { at, width } = OLD_WORKSTATION;
+  build(createRandom(seed + 1), at[1], TERRACES[1].rows[1], at[0] - width / 2 + 0.6, at[0] + width / 2);
+
+  return { houses: houses.filter((house) => isClear(house) && besideRailway(house)), trees: trees.filter(isClear) };
 }

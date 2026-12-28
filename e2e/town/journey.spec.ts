@@ -18,6 +18,10 @@ test.describe('town journey', () => {
     await flyTo(page, 'library');
     await expect(heading).not.toBeInViewport();
     await expect(enter).toHaveText('Enter the library');
+    await flyTo(page, 'to-train-station');
+    await expect(enter).toHaveCount(0);
+    await flyTo(page, 'train-station');
+    await expect(enter).toHaveText('Enter the train station');
     await flyTo(page, 'to-workstation');
     await expect(enter).toHaveCount(0);
     await flyTo(page, 'workstation');
@@ -34,6 +38,8 @@ test.describe('town journey', () => {
     await expect(enter).toHaveText('Enter the restaurant');
     await flyTo(page, 'workstation');
     await expect(enter).toHaveText('Enter the workstation');
+    await flyTo(page, 'train-station');
+    await expect(enter).toHaveText('Enter the train station');
     await flyTo(page, 'library');
     await expect(enter).toHaveText('Enter the library');
 

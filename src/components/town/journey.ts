@@ -1,7 +1,7 @@
 import type { PlaceId } from './buildings';
 import type { Vec3 } from './models/kit';
 
-export type Stage = 'sky' | 'descent' | 'reveal' | 'to-workstation' | 'to-restaurant' | 'to-post-office' | 'thank-you' | PlaceId;
+export type Stage = 'sky' | 'descent' | 'reveal' | 'to-train-station' | 'to-workstation' | 'to-restaurant' | 'to-post-office' | 'thank-you' | PlaceId;
 
 export interface JourneyFrame {
   camera: Vec3;
@@ -13,7 +13,8 @@ export interface JourneyFrame {
 export const SKY_HEIGHT = 100;
 
 const AT_LIBRARY = { camera: [2.4, 4.2, 12.8], target: [0, 1.7, -0.6] } as const;
-const AT_WORKSTATION = { camera: [-17.6, 6.6, 1.2], target: [-20.7, 4.5, -15] } as const;
+const AT_STATION = { camera: [-6.5, 10.9, 10.4], target: [-5.4, 5, -15] } as const;
+const AT_WORKSTATION = { camera: [-17.6, 9.1, -9.5], target: [-20.7, 7, -25.7] } as const;
 const AT_RESTAURANT = { camera: [16.8, 4.6, 13.4], target: [20.1, 2.1, -2.6] } as const;
 const AT_POST_OFFICE = { camera: [4.2, 11.9, -4], target: [6.8, 7.7, -27] } as const;
 /** The whole town, with room above it for the thank you. */
@@ -29,22 +30,24 @@ const KEYS: readonly { at: number; camera: Vec3; target: Vec3 }[] = [
   { at: 5.04, camera: [7, 17, 36], target: [0, 2, -6] },
   { at: 6, ...AT_LIBRARY },
   { at: 6.4, ...AT_LIBRARY },
-  { at: 7.5, camera: [-4, 15, 21], target: [-9, 3, -9] },
-  { at: 8.5, camera: [-13, 14.5, 14], target: [-18.5, 4, -14] },
-  { at: 9.6, ...AT_WORKSTATION },
-  { at: 10, ...AT_WORKSTATION },
-  { at: 11.2, camera: [-7, 12.5, 23], target: [-3, 2.5, -8] },
-  { at: 12.3, camera: [8, 10.5, 24], target: [13, 2.5, -5] },
-  { at: 13.4, ...AT_RESTAURANT },
-  { at: 13.8, ...AT_RESTAURANT },
-  { at: 14.9, camera: [16.5, 13.5, 13], target: [15, 5, -12] },
-  { at: 16, camera: [10.5, 16.5, 2], target: [8.5, 7.5, -25] },
-  { at: 17.1, ...AT_POST_OFFICE },
-  { at: 17.5, ...AT_POST_OFFICE },
-  { at: 18.7, camera: [3.6, 18, 18], target: [5, 8.5, -24] },
-  { at: 19.9, camera: [1.6, 27, 62], target: [2, 15.5, -11] },
-  { at: 21.1, ...ABOVE_TOWN },
-  { at: 21.5, ...ABOVE_TOWN },
+  { at: 7.5, camera: [-6.5, 10.5, 12.5], target: [-4, 3.2, -9] },
+  { at: 8.6, ...AT_STATION },
+  { at: 9, ...AT_STATION },
+  { at: 10.1, camera: [-13.5, 12.5, 4.5], target: [-17.5, 4, -17] },
+  { at: 11.2, ...AT_WORKSTATION },
+  { at: 11.6, ...AT_WORKSTATION },
+  { at: 12.8, camera: [-7, 12.5, 23], target: [-3, 2.5, -8] },
+  { at: 13.9, camera: [8, 10.5, 24], target: [13, 2.5, -5] },
+  { at: 15, ...AT_RESTAURANT },
+  { at: 15.4, ...AT_RESTAURANT },
+  { at: 16.5, camera: [16.5, 13.5, 13], target: [15, 5, -12] },
+  { at: 17.6, camera: [10.5, 16.5, 2], target: [8.5, 7.5, -25] },
+  { at: 18.7, ...AT_POST_OFFICE },
+  { at: 19.1, ...AT_POST_OFFICE },
+  { at: 20.3, camera: [3.6, 18, 18], target: [5, 8.5, -24] },
+  { at: 21.5, camera: [1.6, 27, 62], target: [2, 15.5, -11] },
+  { at: 22.7, ...ABOVE_TOWN },
+  { at: 23.1, ...ABOVE_TOWN },
 ];
 
 /** The whole journey, in screens of scrolling. */
@@ -55,12 +58,14 @@ const STAGES: readonly [until: number, stage: Stage][] = [
   [2.52, 'descent'],
   [5.4, 'reveal'],
   [6.75, 'library'],
-  [9.1, 'to-workstation'],
-  [10.35, 'workstation'],
-  [12.9, 'to-restaurant'],
-  [14.15, 'restaurant'],
-  [16.6, 'to-post-office'],
-  [17.9, 'post-office'],
+  [8.2, 'to-train-station'],
+  [9.35, 'train-station'],
+  [10.7, 'to-workstation'],
+  [11.95, 'workstation'],
+  [14.5, 'to-restaurant'],
+  [15.75, 'restaurant'],
+  [18.2, 'to-post-office'],
+  [19.5, 'post-office'],
   [Infinity, 'thank-you'],
 ];
 
@@ -114,12 +119,14 @@ export const REST: Record<Stage, number> = {
   descent: 1.8 / LENGTH,
   reveal: 3.3 / LENGTH,
   library: 6.2 / LENGTH,
-  'to-workstation': 8 / LENGTH,
-  workstation: 9.8 / LENGTH,
-  'to-restaurant': 11.7 / LENGTH,
-  restaurant: 13.6 / LENGTH,
-  'to-post-office': 15.5 / LENGTH,
-  'post-office': 17.3 / LENGTH,
+  'to-train-station': 7.5 / LENGTH,
+  'train-station': 8.8 / LENGTH,
+  'to-workstation': 10.1 / LENGTH,
+  workstation: 11.4 / LENGTH,
+  'to-restaurant': 13.3 / LENGTH,
+  restaurant: 15.2 / LENGTH,
+  'to-post-office': 17.1 / LENGTH,
+  'post-office': 18.9 / LENGTH,
   'thank-you': 1,
 };
 

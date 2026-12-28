@@ -61,22 +61,19 @@ export const aboutSchema = z.object({
     .strict(),
   subtitle: z.string().min(1),
   paragraphs: z.array(z.string().min(1)).min(1),
-  experienceHeading: z.string().min(1),
-  experience: z
-    .array(
-      z
-        .object({
-          role: z.string().min(1),
-          organization: z.string().min(1),
-          period: z.string().min(1),
-          description: z.string().min(1),
-        })
-        .strict(),
-    )
-    .min(1),
 }).strict();
 
 export type About = z.infer<typeof aboutSchema>;
+
+export const roleSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  role: z.string().min(1),
+  organization: z.string().min(1),
+  period: z.string().min(1),
+  text: z.string().min(1),
+}).strict();
+export type Role = z.infer<typeof roleSchema>;
+
 export const contactLinkSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),

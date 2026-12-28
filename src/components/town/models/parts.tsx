@@ -2,13 +2,13 @@ import { useMemo } from 'react';
 import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Group, Part, Rod, Scatter, arch, cylinder, extruded, roundedBox, type Placement, type Vec3 } from './kit';
 
-const TILES = ['#d96b43', '#c95a36', '#e27c4f', '#cf6540'];
+const TERRACOTTA = { tiles: ['#d96b43', '#c95a36', '#e27c4f', '#cf6540'], under: '#a8452c', ridge: '#b94d2f' };
 const BOOKS = ['#c0473a', '#2f6f8f', '#e0a93b', '#4f8a5b', '#7b4f8c', '#f1e3c2', '#d9713c'];
 export const TRIM = '#fff3dc';
 export const WOOD = '#8a5634';
 
 /** A thick tiled roof with gable ends. The ridge runs along x and `at` is the top of the wall. */
-export function Roof({ width, depth, rise, wall, at, turn, seed = 1 }: { width: number; depth: number; rise: number; wall: string; at: Vec3; turn?: Vec3; seed?: number }) {
+export function Roof({ width, depth, rise, wall, colors = TERRACOTTA, at, turn, seed = 1 }: { width: number; depth: number; rise: number; wall: string; colors?: typeof TERRACOTTA; at: Vec3; turn?: Vec3; seed?: number }) {
   const overhang = 0.26;
   const angle = Math.atan2(rise, depth / 2);
   const length = Math.hypot(depth / 2, rise) + overhang;
@@ -25,12 +25,12 @@ export function Roof({ width, depth, rise, wall, at, turn, seed = 1 }: { width: 
           at: [-span / 2 + (column + 0.5) * (span / columns), 0.075, -length / 2 + (row + 0.5) * (length / rows)],
           turn: [Math.PI / 2 - 0.09, 0, 0],
           scale: [span / columns / 0.2, length / rows / 0.24, 0.55],
-          color: TILES[Math.floor(random() * TILES.length)],
+          color: colors.tiles[Math.floor(random() * colors.tiles.length)],
         });
       }
     }
     return items;
-  }, [length, seed, span]);
+  }, [colors, length, seed, span]);
   // The far slope is the near one turned around, so both sets of tiles overlap downhill.
   return (
     <Group at={at} turn={turn}>
@@ -38,7 +38,7 @@ export function Roof({ width, depth, rise, wall, at, turn, seed = 1 }: { width: 
         <Group key={spin} turn={[0, spin, 0]}>
           <Group at={[0, rise / 2, depth / 4]} turn={[angle, 0, 0]}>
             <Group at={[0, 0, overhang / 2]}>
-              <Box size={[span, 0.09, length]} color="#a8452c" />
+              <Box size={[span, 0.09, length]} color={colors.under} />
               <Scatter geometry={cylinder(0.085, 0.11, 0.3, 14)} items={tiles} />
             </Group>
           </Group>
@@ -54,7 +54,7 @@ export function Roof({ width, depth, rise, wall, at, turn, seed = 1 }: { width: 
         color={wall}
         turn={[0, Math.PI / 2, 0]}
       />
-      <Rod r={0.11} h={span + 0.08} at={[0, rise + 0.06, 0]} turn={[0, 0, Math.PI / 2]} color="#b94d2f" />
+      <Rod r={0.11} h={span + 0.08} at={[0, rise + 0.06, 0]} turn={[0, 0, Math.PI / 2]} color={colors.ridge} />
     </Group>
   );
 }
@@ -172,13 +172,13 @@ export function Cypress({ at, scale = 1 }: { at: Vec3; scale?: number }) {
   );
 }
 
-export function Lamp({ at }: { at: Vec3 }) {
+export function Lamp({ at, color = '#38505a' }: { at: Vec3; color?: string }) {
   return (
     <Group at={at}>
-      <Rod r={0.09} top={0.06} h={0.14} at={[0, 0.07, 0]} color="#38505a" />
-      <Rod r={0.035} h={1.2} at={[0, 0.7, 0]} color="#38505a" />
+      <Rod r={0.09} top={0.06} h={0.14} at={[0, 0.07, 0]} color={color} />
+      <Rod r={0.035} h={1.2} at={[0, 0.7, 0]} color={color} />
       <Ball r={0.12} at={[0, 1.38, 0]} color="#ffe39a" roughness={0.15} />
-      <Rod r={0.17} top={0.02} h={0.14} at={[0, 1.53, 0]} color="#38505a" />
+      <Rod r={0.17} top={0.02} h={0.14} at={[0, 1.53, 0]} color={color} />
     </Group>
   );
 }

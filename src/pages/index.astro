@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import TownStage from '../components/town/TownStage';
 import { BUILDINGS } from '../components/town/buildings';
 import { LENGTH } from '../components/town/journey';
-import { SKILL_GROUPS, aboutSchema, contactSchema, courseSchema, educationSchema, interestSchema, projectSchema, skillSchema } from '../content/schemas';
+import { SKILL_GROUPS, aboutSchema, contactSchema, courseSchema, educationSchema, interestSchema, projectSchema, roleSchema, skillSchema } from '../content/schemas';
 import aboutData from '../data/about.json';
 import contactData from '../data/contact.json';
 import coursesData from '../data/courses.json';
@@ -13,6 +13,7 @@ import interestsData from '../data/interests.json';
 import { CONTACT_ACTIONS } from '../data/contact-links';
 import { serve } from '../data/menu';
 import projectsData from '../data/projects.json';
+import rolesData from '../data/roles.json';
 import { NAME, PROJECT_SOURCE_LABEL, PROJECT_STACK_LABEL, TOWN_CUE, TOWN_THANKS, TOWN_WELCOME } from '../data/site';
 import skillsData from '../data/skills.json';
 
@@ -21,6 +22,7 @@ const contact = contactSchema.parse(contactData);
 const education = educationSchema.parse(educationData);
 const courses = coursesData.map((course) => courseSchema.parse(course));
 const projects = projectsData.map((project) => projectSchema.parse(project)).sort((a, b) => a.order - b.order);
+const roles = rolesData.map((role) => roleSchema.parse(role));
 const skills = skillsData.map((skill) => skillSchema.parse(skill));
 const photos = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{png,jpg,jpeg,webp}', {
   eager: true,
@@ -62,6 +64,16 @@ const interests = interestsData.map((interest) => interestSchema.parse(interest)
       <ul>
         {courses.map((course) => <li><strong>{course.number}</strong> {course.name}</li>)}
       </ul>
+    </section>
+    <section class="town-record" aria-labelledby="town-roles-heading">
+      <h2 id="town-roles-heading">Train station: roles</h2>
+      {roles.map(({ role, organization, period, text }) => (
+        <article>
+          <h3>{role}</h3>
+          <p>{organization}, {period}</p>
+          <p>{text}</p>
+        </article>
+      ))}
     </section>
     <section class="town-record" aria-labelledby="town-work-heading">
       <h2 id="town-work-heading">Workstation: projects and skills</h2>
@@ -121,7 +133,7 @@ const interests = interestsData.map((interest) => interestSchema.parse(interest)
     {/* The 3D sky writes this in clouds too. */}
     <h2 class="town-thanks">{TOWN_THANKS}</h2>
   </main>
-  <TownStage client:load about={aboutMe} education={education} courses={courses} projects={projects} skills={skills} interests={interests} contact={contact} />
+  <TownStage client:load about={aboutMe} education={education} courses={courses} roles={roles} projects={projects} skills={skills} interests={interests} contact={contact} />
 </BaseLayout>
 
 <style>

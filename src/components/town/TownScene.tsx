@@ -15,6 +15,7 @@ import Ambient from './models/Ambient';
 import GuineaPigs from './models/GuineaPigs';
 import Houses from './models/Houses';
 import Landmarks from './models/Landmarks';
+import Railway from './models/Railway';
 import Sea from './models/Sea';
 import Square from './models/Square';
 import Terrain from './models/Terrain';
@@ -153,6 +154,7 @@ function World({ door, onEnter, onStage }: SceneProps) {
       <Terrain />
       <Houses />
       <Landmarks />
+      <Railway />
       <Sea />
       <GuineaPigs />
       <Ambient />

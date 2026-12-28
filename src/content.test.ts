@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { contactSchema, courseSchema, interestSchema, projectSchema } from './content/schemas';
+import { contactSchema, courseSchema, interestSchema, projectSchema, roleSchema } from './content/schemas';
 import contactData from './data/contact.json';
 import coursesData from './data/courses.json';
 import interestsData from './data/interests.json';
 import projectsData from './data/projects.json';
+import rolesData from './data/roles.json';
 
 describe('content schemas', () => {
   describe('course schema', () => {
@@ -64,6 +65,25 @@ describe('content schemas', () => {
       }));
       expect(actualEntries).toEqual(expectedEntries);
     });
+  });
+
+  describe('role schema', () => {
+    it('has exactly the five roles in order', () => {
+      expect(rolesData.map((role) => roleSchema.parse(role)).map(({ role, organization }) => [role, organization])).toEqual([
+        ['Developer', 'Hack4Impact Cornell'],
+        ['Technical Lead, Mavuno', 'Hack4Impact Cornell'],
+        ['External Relations Chair', 'Hack4Impact Cornell'],
+        ['Teaching Assistant', 'Cornell Bowers'],
+        ['Student Researcher', 'University of Nevada, Reno'],
+      ]);
+      expect(new Set(rolesData.map(({ id }) => id)).size).toBe(5);
+    });
+
+    it('rejects unknown keys', () => {
+      expect(() => roleSchema.parse({ ...rolesData[0], extra: 'key' })).toThrow();
+    });
+
+    it.todo('has no draft text left');
   });
 
   describe('project schema', () => {

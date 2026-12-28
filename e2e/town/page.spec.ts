@@ -9,6 +9,7 @@ test.describe('town page', () => {
     await expect(page.getByText('Scroll to explore')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Buildings' }).getByRole('listitem')).toHaveText([
       'Library',
+      'Train station',
       'Workstation',
       'Restaurant',
       'Post office',

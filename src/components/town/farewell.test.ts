@@ -4,13 +4,13 @@ import { LENGTH } from './journey';
 
 describe('farewellAt', () => {
   it('shows nothing up to the post office door', () => {
-    for (let screens = 0; screens <= 17.5; screens += 0.1) {
+    for (let screens = 0; screens <= LENGTH - 4; screens += 0.1) {
       expect(farewellAt(screens / LENGTH)).toEqual({ golden: 0, letters: 0 });
     }
   });
 
   it('turns golden before any words', () => {
-    expect(farewellAt(19.9 / LENGTH)).toEqual({ golden: 1, letters: 0 });
+    expect(farewellAt((LENGTH - 1.6) / LENGTH)).toEqual({ golden: 1, letters: 0 });
   });
 
   it('is complete before the page ends', () => {

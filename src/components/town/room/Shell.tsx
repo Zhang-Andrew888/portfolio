@@ -28,9 +28,31 @@ interface Colors {
   planks: readonly [string, string, string];
 }
 
+/** The soft light that every room shares. */
+export function RoomLight() {
+  const software = useSoftware();
+  return (
+    <>
+      <hemisphereLight args={['#fff2d8', '#8a5a38', 1.1]} />
+      <directionalLight
+        position={[3, 7, 6]}
+        color="#ffe7c0"
+        intensity={1.4}
+        castShadow={!software}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-7}
+        shadow-camera-right={7}
+        shadow-camera-top={7}
+        shadow-camera-bottom={-3}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+      />
+    </>
+  );
+}
+
 /** The light, floor, walls, ceiling and side windows that every room starts from. */
 export default function Shell({ background, wall, sides, ceiling, skirting, beams, planks }: Colors) {
-  const software = useSoftware();
   const floor = useMemo<Placement[]>(
     () =>
       Array.from({ length: 26 * 3 }, (_, i) => {
@@ -48,20 +70,7 @@ export default function Shell({ background, wall, sides, ceiling, skirting, beam
   return (
     <>
       <color attach="background" args={[background]} />
-      <hemisphereLight args={['#fff2d8', '#8a5a38', 1.1]} />
-      <directionalLight
-        position={[3, 7, 6]}
-        color="#ffe7c0"
-        intensity={1.4}
-        castShadow={!software}
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-3}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-      />
+      <RoomLight />
       <Scatter geometry={roundedBox([1, 1, 1], 0.01)} items={floor} roughness={0.55} />
       <Box size={[13, 6.4, 0.3]} at={[0, 3.2, -3.35]} color={wall} />
       {[-5.6, 5.6].map((x) => (

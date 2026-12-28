@@ -59,7 +59,7 @@ function Smoke() {
     return [
       { at: [x + 2.04, y + 6.8, z - 2.52] as Vec3, size: 0.42 },
       ...planTown()
-        .houses.filter((_, i) => i % 9 === 0)
+        .houses.filter(({ smoking }) => smoking)
         .map((house) => ({ at: chimneyTop(house), size: 0.2 })),
     ];
   }, []);
