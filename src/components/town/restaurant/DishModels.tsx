@@ -1,23 +1,22 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
   CanvasTexture,
+  CapsuleGeometry,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   LatheGeometry,
   SRGBColorSpace,
   SphereGeometry,
-  TextureLoader,
   Vector2,
   type Group as ThreeGroup,
   type Texture,
 } from 'three';
 import { createRandom } from '../../herd/random';
-import { Ball, Box, Group, Part, Rod, Scatter, extruded, tube, type Placement, type Vec3 } from '../models/kit';
+import { Ball, Box, Group, Part, Rod, Scatter, extruded, roundedBox, tube, type Placement, type Vec3 } from '../models/kit';
 import { WOOD } from '../models/parts';
 import { useMoving } from '../moving';
-import type { Photo } from './dishes';
 
 // Each model stands on y = 0, faces +z, and fits a box about 1.3 wide and 1.2 tall.
 
@@ -28,11 +27,21 @@ const PAPER = '#fffaf0';
 
 const lathe = (points: [number, number][], sides = 40) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
 
-const pan = lathe([[0, 0], [0.4, 0], [0.47, 0.04], [0.53, 0.2], [0.555, 0.2], [0.5, 0.0], [0.42, -0.04], [0, -0.04]]);
+const bowl = lathe([[0, 0], [0.2, 0], [0.22, 0.04], [0.4, 0.17], [0.47, 0.33], [0.445, 0.33], [0.37, 0.19], [0.18, 0.07], [0, 0.06]]);
+const dish = lathe([[0, 0], [0.24, 0], [0.29, 0.16], [0.27, 0.16], [0.225, 0.02], [0, 0.02]]);
+const disc = new CylinderGeometry(1, 1, 1, 20).rotateX(Math.PI / 2);
+const finger = new CapsuleGeometry(0.06, 0.26, 8, 16).rotateZ(Math.PI / 2);
+const swirl = tube(
+  Array.from({ length: 16 }, (_, i): Vec3 => [Math.cos(i * 0.6) * (0.01 + i * 0.0042), 0, Math.sin(i * 0.6) * (0.01 + i * 0.0042)]),
+  0.009,
+  48,
+  6,
+);
+const NOODLE = ['#f8d479', '#f3c55f'];
 const random = createRandom(7);
 const jitter = (size: number) => (random() - 0.5) * size;
 
-/** Spaghetti lying in the pan, wound round and round. */
+/** Noodles lying in a bowl or on a plate, wound round and round. */
 const nest = Array.from({ length: 11 }, () => {
   const start = random() * Math.PI * 2;
   const reach = 0.16 + random() * 0.26;
@@ -48,21 +57,21 @@ const nest = Array.from({ length: 11 }, () => {
     7,
   );
 });
-/** Spaghetti thrown up out of the pan and folding over in the air. */
-const toss = Array.from({ length: 9 }, (_, i) => {
-  const z = (i - 4) * 0.045;
-  const high = 0.98 + jitter(0.24);
+/** Noodles lifted out of the bowl, folded over the chopsticks. */
+const lifted = Array.from({ length: 9 }, (_, i) => {
+  const x = (i - 4) * 0.036;
+  const high = 0.99 + x * 0.19;
   return tube(
     [
-      [-0.26 + jitter(0.12), 0.12, z * 1.6],
-      [-0.2 + jitter(0.08), 0.46, z + jitter(0.05)],
-      [-0.04 + jitter(0.1), high - 0.08, z + jitter(0.07)],
-      [0.16 + jitter(0.1), high, z + jitter(0.07)],
-      [0.31 + jitter(0.08), high - 0.2, z + jitter(0.08)],
-      [0.3 + jitter(0.14), 0.52 + jitter(0.16), z + jitter(0.1)],
-      [0.2 + jitter(0.16), 0.36 + jitter(0.12), z + jitter(0.12)],
+      [x * 1.7 + jitter(0.05), 0.24, 0.15],
+      [x * 1.3 + jitter(0.04), 0.5, 0.09 + jitter(0.03)],
+      [x + jitter(0.01), high - 0.12, 0.06],
+      [x, high, 0],
+      [x + jitter(0.01), high - 0.12, -0.06],
+      [x * 1.3 + jitter(0.04), 0.5, -0.09 + jitter(0.03)],
+      [x * 1.7 + jitter(0.05), 0.24, -0.12],
     ],
-    0.027,
+    0.022,
     40,
     7,
   );
@@ -83,7 +92,7 @@ export function Nest() {
   return (
     <group>
       {nest.map((geometry, i) => (
-        <Part key={i} geometry={geometry} color={i % 3 ? '#f8d479' : '#f3c55f'} roughness={0.35} />
+        <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
       ))}
       {[[-0.27, 0.2, 0.24], [0.24, 0.2, 0.28], [0.02, 0.2, 0.36]].map(([x, y, z]) => (
         <Ball key={x} r={0.085} at={[x, y, z]} color="#dc4433" roughness={0.18} />
@@ -93,64 +102,202 @@ export function Nest() {
   );
 }
 
-function Spaghetti() {
-  const air = useRef<ThreeGroup>(null);
-  const moving = useMoving();
-  useFrame(({ clock }) => {
-    air.current!.position.y = moving ? Math.sin(clock.elapsedTime * 2.2) * 0.035 : 0;
-  });
+/** Half a soft-boiled egg, facing up. */
+function Egg({ at, turn }: { at: Vec3; turn?: Vec3 }) {
   return (
-    <Group at={[-0.06, 0.06, 0]}>
-      <mesh geometry={pan} castShadow receiveShadow>
-        <meshStandardMaterial color={COPPER} roughness={0.16} metalness={0.25} side={DoubleSide} />
-      </mesh>
-      <Rod r={0.045} top={0.035} h={0.44} at={[0.7, 0.22, 0.12]} turn={[0, -0.18, -1.35]} color="#38505a" />
-      <Ball r={0.04} at={[0.92, 0.27, 0.16]} color={BRASS} roughness={0.2} />
-      <Rod r={0.46} h={0.02} at={[0, 0.075, 0]} color="#d8452f" />
-      <Nest />
-      <group ref={air}>
-        {toss.map((geometry, i) => (
-          <Part key={i} geometry={geometry} color={i % 3 ? '#f8d479' : '#f3c55f'} roughness={0.35} />
-        ))}
-        <Ball r={0.075} at={[-0.28, 0.86, 0.1]} color="#dc4433" roughness={0.18} />
-        <Ball r={0.065} at={[0.5, 0.92, 0.05]} color="#dc4433" roughness={0.18} />
-        <Basil at={[-0.12, 1.12, 0.05]} turn={[0.5, 0.3, 0.4]} />
-        <Basil at={[0.5, 0.62, 0.16]} turn={[0.7, 0, -0.5]} />
-      </group>
+    <Group at={at} turn={turn}>
+      <Ball r={0.1} scale={[0.85, 0.5, 1.1]} color="#fffaf0" roughness={0.3} />
+      <Ball r={0.058} scale={[1, 0.4, 1]} at={[0, 0.037, 0.01]} color="#f79a1e" roughness={0.15} />
     </Group>
   );
 }
 
-function Bread() {
+function Ramen() {
+  const air = useRef<ThreeGroup>(null);
+  const moving = useMoving();
+  useFrame(({ clock }) => {
+    air.current!.position.y = moving ? Math.sin(clock.elapsedTime * 2.2) * 0.03 : 0;
+  });
   return (
     <group>
-      <Box size={[1.22, 0.08, 0.86]} at={[0, 0.04, 0]} color="#c98a50" />
-      <Box size={[0.24, 0.08, 0.16]} at={[-0.7, 0.04, 0]} color="#c98a50" />
-      <Ball r={0.4} scale={[1.2, 0.03, 0.8]} at={[0, 0.085, 0.06]} color={PAPER} roughness={0.9} />
-      <Ball r={0.42} scale={[1.08, 0.78, 0.76]} at={[-0.04, 0.33, -0.12]} color="#d98c3f" roughness={0.5} />
-      {/* Slashes, where the crust opened. */}
-      {[-0.26, -0.04, 0.18].map((x) => {
-        const drop = ((x + 0.04) / 0.46) ** 2;
-        return (
-          <Group key={x} at={[x, 0.33 + 0.325 * Math.sqrt(1 - drop), -0.08]} turn={[0.1, 0.5, -(x + 0.04) * 1.1]}>
-            <Ball r={0.17} scale={[0.32, 0.22, 1]} color="#f6dca6" roughness={0.8} />
-          </Group>
-        );
-      })}
-      {/* A slice, cut from the loaf. */}
-      <Group at={[0.36, 0.28, 0.18]} turn={[-0.32, -0.35, 0]}>
-        <Ball r={0.21} scale={[1, 0.98, 0.24]} color="#d98c3f" roughness={0.5} />
-        <Ball r={0.18} scale={[1, 0.98, 0.24]} at={[0, 0, 0.02]} color="#fbe9c3" roughness={0.9} />
-      </Group>
-      <Group at={[-0.18, 0.165, 0.33]} turn={[0, 0.14, Math.PI / 2]}>
-        <Rod r={0.08} h={0.62} color="#e3b478" />
-        {[-1, 1].map((side) => (
-          <group key={side}>
-            <Rod r={0.036} h={0.16} at={[0, side * 0.38, 0]} color="#c0473a" />
-            <Ball r={0.046} at={[0, side * 0.46, 0]} color="#c0473a" />
-          </group>
+      <mesh geometry={bowl} castShadow receiveShadow>
+        <meshStandardMaterial color="#c93a30" roughness={0.18} side={DoubleSide} />
+      </mesh>
+      <Rod r={0.425} h={0.02} sides={40} at={[0, 0.25, 0]} color="#e2a04a" roughness={0.12} />
+      <Group at={[0, 0.17, 0]} scale={0.82}>
+        {nest.map((geometry, i) => (
+          <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
         ))}
       </Group>
+      {/* Seaweed, standing against the rim. */}
+      {[0.2, 0.32].map((x, i) => (
+        <Box key={x} size={[0.2, 0.36, 0.014]} at={[x, 0.42, -0.24 + i * 0.05]} turn={[-0.16, -0.25, -0.06 - i * 0.12]} color="#27483a" radius={0.005} />
+      ))}
+      <Egg at={[-0.27, 0.34, 0.14]} turn={[0.5, 0.3, 0.1]} />
+      <Egg at={[-0.09, 0.33, 0.27]} turn={[0.55, -0.2, 0]} />
+      {/* A fish cake with its pink swirl. */}
+      <Group at={[0.27, 0.38, 0.17]} turn={[1.05, 0, -0.2]}>
+        <Rod r={0.1} h={0.03} sides={24} color="#fffaf0" />
+        <Part geometry={swirl} at={[0, 0.018, 0]} color="#ec6f91" />
+      </Group>
+      {[[0.12, 0.33, 0.33], [0.19, 0.34, 0.27], [0.06, 0.35, 0.24], [0.33, 0.33, 0.02], [0.27, 0.35, -0.08]].map(([x, y, z], i) => (
+        <Rod key={x} r={0.026} h={0.03} at={[x, y, z]} turn={[0.5, 0, i * 0.7]} color={i % 2 ? '#8ccb5e' : '#55a045'} />
+      ))}
+      <group ref={air}>
+        {lifted.map((geometry, i) => (
+          <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
+        ))}
+        {[-0.035, 0.035].map((z) => (
+          <Rod key={z} r={0.014} top={0.024} h={1} at={[0.26, 1.015, z]} turn={[0, z * 1.5, -1.38]} color="#7a3d26" />
+        ))}
+      </group>
+    </group>
+  );
+}
+
+const GREENS = ['#4f9f48', '#f08a34', '#f4e3b0', '#8a5a3a', '#d8402f', '#7cc25a'];
+
+/** Rice hidden under a ring of vegetables, with a fried egg on top. */
+function Bibimbap() {
+  return (
+    <group>
+      <mesh geometry={bowl} scale={[0.62, 0.7, 0.62]} castShadow receiveShadow>
+        <meshStandardMaterial color="#3b3a3f" roughness={0.6} side={DoubleSide} />
+      </mesh>
+      <Ball r={0.26} scale={[1, 0.36, 1]} at={[0, 0.18, 0]} color={PAPER} />
+      {GREENS.map((color, i) => (
+        <Group key={color} at={[0, 0.2, 0]} turn={[0, (i / GREENS.length) * Math.PI * 2 + 0.5, 0]}>
+          {[-0.05, 0, 0.05].map((z, strand) => (
+            <Ball key={z} r={0.09} scale={[1, 0.42, 0.34]} at={[0.17, 0.035 + (strand % 2) * 0.012, z]} turn={[0, z * 5, -0.38]} color={color} roughness={0.4} />
+          ))}
+        </Group>
+      ))}
+      <Ball r={0.13} scale={[1, 0.24, 0.92]} at={[0, 0.285, 0.02]} turn={[0.16, 0, 0]} color="#fffaf0" roughness={0.3} />
+      <Ball r={0.06} scale={[1, 0.75, 1]} at={[0, 0.315, 0.03]} color="#ffab1f" roughness={0.12} />
+    </group>
+  );
+}
+
+const slices: Placement[] = [
+  { r: 0.19, count: 18 },
+  { r: 0.09, count: 9 },
+].flatMap(({ r, count }, ring) =>
+  Array.from({ length: count }, (_, i): Placement => {
+    const a = (i / count) * Math.PI * 2;
+    return {
+      at: [Math.cos(a) * r, 0.15 + ring * 0.035, Math.sin(a) * r],
+      turn: [0, -a, 0.35],
+      scale: [0.075, 0.075, 0.022],
+      color: ['#d8402f', '#f6c945', '#5f9a48', '#6d4480'][i % 4],
+    };
+  }),
+);
+
+/** Ratatouille: rings of sliced vegetables in a copper dish. */
+function Ratatouille() {
+  return (
+    <group>
+      <mesh geometry={dish} castShadow receiveShadow>
+        <meshStandardMaterial color={COPPER} roughness={0.16} metalness={0.25} side={DoubleSide} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <Ball key={side} r={0.055} scale={[1, 0.4, 1.2]} at={[side * 0.31, 0.13, 0]} color={BRASS} roughness={0.2} />
+      ))}
+      <Rod r={0.265} h={0.02} sides={40} at={[0, 0.1, 0]} color="#b93426" />
+      <Scatter geometry={disc} items={slices} roughness={0.3} />
+      <Group at={[0, 0.24, 0.02]} scale={0.7}>
+        <Basil at={[0, 0, 0]} turn={[0.35, 0.4, 0]} />
+      </Group>
+    </group>
+  );
+}
+
+/** One dish each from Japan, Korea and France. */
+function Feast() {
+  return (
+    <group>
+      <Group at={[0, 0, -0.18]}>
+        <Ramen />
+      </Group>
+      <Group at={[-0.42, 0, 0.36]}>
+        <Bibimbap />
+      </Group>
+      <Group at={[0.4, 0, 0.38]}>
+        <Ratatouille />
+      </Group>
+    </group>
+  );
+}
+
+/** Rolled dough, fattest in the middle and curling in at the tips. */
+const rolls = Array.from({ length: 9 }, (_, i) => {
+  const t = (i - 4) / 4;
+  const a = t * 1.25;
+  const thick = 0.165 * (1 - 0.62 * Math.abs(t) ** 1.5);
+  return { a, thick, at: [Math.sin(a) * 0.29, thick * 0.92, (Math.cos(a) - 1) * -0.29] as Vec3 };
+});
+
+function Croissant({ at, turn }: { at: Vec3; turn?: Vec3 }) {
+  return (
+    <Group at={at} turn={turn}>
+      {rolls.map(({ a, thick, at: spot }, i) => (
+        <Group key={a} at={spot} turn={[0, -a, 0]}>
+          <Ball r={thick} scale={[0.52, 0.95, 1]} color={i % 2 ? '#d98a35' : '#e8a54c'} roughness={0.32} />
+        </Group>
+      ))}
+    </Group>
+  );
+}
+
+function Ladyfinger({ at, turn }: { at: Vec3; turn?: Vec3 }) {
+  return (
+    <Group at={at} turn={turn}>
+      <Part geometry={finger} color="#eebd72" roughness={0.75} />
+      <Ball r={0.055} scale={[3, 0.3, 0.8]} at={[0, 0.043, 0]} color="#fff3d9" roughness={0.9} />
+    </Group>
+  );
+}
+
+/** A square of tiramisu, cut to show the ladyfingers. */
+function Tiramisu() {
+  const [width, depth] = [0.5, 0.42];
+  return (
+    <group>
+      <Rod r={0.32} top={0.35} h={0.03} sides={40} at={[0, 0.015, 0]} color={PAPER} roughness={0.2} />
+      <Box size={[width, 0.42, depth]} at={[0, 0.24, 0]} color="#fff1d2" radius={0.025} />
+      {[0.1, 0.29].map((y) => (
+        <group key={y}>
+          <Box size={[width + 0.012, 0.1, depth + 0.012]} at={[0, y, 0]} color="#8a5230" radius={0.02} />
+          {[-1.5, -0.5, 0.5, 1.5].map((x) => (
+            <Ball key={x} r={0.055} scale={[1, 0.82, 0.3]} at={[x * 0.12, y, depth / 2 + 0.008]} color="#dba765" roughness={0.8} />
+          ))}
+        </group>
+      ))}
+      <Box size={[width + 0.01, 0.035, depth + 0.01]} at={[0, 0.455, 0]} color="#5b3120" radius={0.015} />
+      {[-0.14, 0, 0.14].map((x) => (
+        <group key={x}>
+          <Ball r={0.068} scale={[1, 0.8, 1]} at={[x, 0.505, 0.08]} color="#fff6e2" />
+          <Ball r={0.036} at={[x, 0.555, 0.08]} color="#fff6e2" />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Croissants, and tiramisu with a few of its ladyfingers. */
+function Pastries() {
+  return (
+    <group>
+      <Box size={[1.3, 0.07, 0.86]} at={[0, 0.035, 0]} color="#c98a50" />
+      <Group at={[-0.29, 0.07, -0.08]} turn={[0, 0.22, 0]}>
+        <Tiramisu />
+      </Group>
+      <Croissant at={[0.16, 0.07, -0.2]} turn={[0, 0.35, 0]} />
+      <Croissant at={[0.5, 0.07, 0.05]} turn={[0, -0.5, 0]} />
+      <Croissant at={[0.31, 0.33, -0.08]} turn={[0.12, -0.05, 0.06]} />
+      <Ladyfinger at={[-0.3, 0.125, 0.35]} turn={[0, 0.1, 0]} />
+      <Ladyfinger at={[0.08, 0.125, 0.33]} turn={[0, -0.16, 0]} />
+      <Ladyfinger at={[-0.1, 0.22, 0.34]} turn={[0, 0.05, 0]} />
     </group>
   );
 }
@@ -438,44 +585,22 @@ function Gramophone() {
   );
 }
 
-function usePhoto(photo?: Photo): Texture | null {
-  const [texture, setTexture] = useState<Texture | null>(null);
-  const src = photo?.src;
-  useEffect(() => {
-    if (!src) return;
-    let gone = false;
-    const loaded = new TextureLoader().load(src, () => {
-      loaded.colorSpace = SRGBColorSpace;
-      loaded.anisotropy = 8;
-      if (!gone) setTexture(loaded);
-    });
-    return () => {
-      gone = true;
-      setTexture(null);
-      loaded.dispose();
-    };
-  }, [src]);
-  return texture;
-}
+/** A curl of film standing on its edge, pulled out of its roll, with holes along both sides. */
+const strip = Array.from({ length: 14 }, (_, i): { at: Vec3; turn: Vec3 } => {
+  const t = i / 13;
+  return { at: [t * 0.66, 0, 0.09 * Math.sin(t * Math.PI * 1.5)], turn: [0, -Math.atan((0.09 * Math.PI * 1.5 * Math.cos(t * Math.PI * 1.5)) / 0.66), 0] };
+});
+const frames: Placement[] = strip.map((spot) => ({ ...spot, scale: [0.06, 0.25, 0.012], color: '#6b3a22' }));
+const holes: Placement[] = strip.flatMap(({ at: [x, , z], turn }) =>
+  [-0.1, 0.1].map((y): Placement => ({ at: [x, y, z], turn, scale: [0.022, 0.026, 0.018], color: PAPER })),
+);
 
-function Camera({ photo }: { photo?: Photo }) {
-  const picture = usePhoto(photo);
-  const height = 0.84;
-  const width = photo ? (height * photo.width) / photo.height : 0.58;
+/** A camera with a roll of film pulled out in front of it. */
+function Camera() {
   return (
     <group>
       <Rod r={0.7} top={0.68} h={0.06} sides={48} at={[0, 0.03, 0]} color="#c98a50" />
-      <Group at={[-0.3, 0.55, -0.16]} turn={[-0.14, 0.2, 0]}>
-        <Box size={[width + 0.16, height + 0.16, 0.06]} color={BRASS} roughness={0.25} />
-        <Box size={[width + 0.08, height + 0.08, 0.03]} at={[0, 0, 0.025]} color={PAPER} radius={0.01} />
-        {picture && (
-          <mesh position={[0, 0, 0.043]}>
-            <planeGeometry args={[width, height]} />
-            <meshStandardMaterial map={picture} roughness={0.5} />
-          </mesh>
-        )}
-      </Group>
-      <Group at={[0.28, 0.27, 0.16]} turn={[0, -0.16, 0]}>
+      <Group at={[0.05, 0.37, -0.12]} turn={[0, -0.12, 0]} scale={1.42}>
         <Box size={[0.68, 0.42, 0.26]} color="#2d333b" radius={0.06} />
         <Box size={[0.69, 0.12, 0.27]} at={[0, 0.17, 0]} color={STEEL} roughness={0.2} />
         <Box size={[0.24, 0.12, 0.2]} at={[0, 0.27, 0]} color={STEEL} roughness={0.2} />
@@ -487,6 +612,18 @@ function Camera({ photo }: { photo?: Photo }) {
           <Rod r={0.13} h={0.18} sides={36} at={[0, 0.022, 0]} color="#1d2733" roughness={0.1} />
           <Ball r={0.105} scale={[1, 0.35, 1]} at={[0, 0.105, 0]} color="#3f7fae" roughness={0.05} />
           <Ball r={0.026} scale={[1, 0.4, 1]} at={[-0.04, 0.142, -0.04]} color="#ffffff" roughness={0.1} />
+        </Group>
+      </Group>
+      <Group at={[-0.42, 0.2, 0.36]}>
+        <Rod r={0.12} h={0.26} sides={32} color="#efb73e" roughness={0.25} />
+        <Rod r={0.122} h={0.09} sides={32} color="#d8402f" roughness={0.25} />
+        {[-1, 1].map((end) => (
+          <Rod key={end} r={0.13} h={0.03} sides={32} at={[0, end * 0.135, 0]} color="#2d333b" roughness={0.2} />
+        ))}
+        <Rod r={0.04} h={0.08} at={[0, 0.17, 0]} color="#2d333b" />
+        <Group at={[0.1, 0, 0.06]}>
+          <Scatter geometry={roundedBox([1, 1, 1], 0.03)} items={frames} roughness={0.25} />
+          <Scatter geometry={roundedBox([1, 1, 1], 0.03)} items={holes} />
         </Group>
       </Group>
     </group>
@@ -584,12 +721,12 @@ function Covered() {
   );
 }
 
-const MODELS: Record<string, ComponentType<{ photo?: Photo }>> = {
-  cooking: Spaghetti,
-  baking: Bread,
+const MODELS: Record<string, ComponentType> = {
+  cooking: Feast,
+  baking: Pastries,
   hiking: Mountain,
   weightlifting: Barbell,
-  'side-quests': TreasureMap,
+  exploring: TreasureMap,
   reading: Books,
   'classical-music': Gramophone,
   photography: Camera,
@@ -597,7 +734,7 @@ const MODELS: Record<string, ComponentType<{ photo?: Photo }>> = {
 };
 
 /** A small handmade model of an interest, served as a dish. */
-export default function DishModel({ id, photo }: { id: string; photo?: Photo }) {
+export default function DishModel({ id }: { id: string }) {
   const Model = MODELS[id] ?? Covered;
-  return <Model photo={photo} />;
+  return <Model />;
 }

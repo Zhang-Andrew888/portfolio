@@ -46,7 +46,7 @@ const SETTINGS: Record<string, Setting> = {
 const TROLLEY: Setting = { check: OLIVE, lift: [0, 0.5, 0], dip: { wide: 0.16, narrow: 0.3 } };
 
 function ServedDish({ dish, table, lift, ...props }: Selection & { dish: Dish; table: Table; lift: Vec3 }) {
-  const { interest, photo, at, scale, raised } = dish;
+  const { interest, at, scale, raised } = dish;
   const width = Math.min(1.3, (table.width / table.dishes.length) * 0.94);
   return (
     <Exhibit
@@ -66,7 +66,7 @@ function ServedDish({ dish, table, lift, ...props }: Selection & { dish: Dish; t
       {...props}
     >
       <Group at={[0, 0.045, 0]}>
-        <DishModel id={interest.id} photo={photo} />
+        <DishModel id={interest.id} />
       </Group>
     </Exhibit>
   );

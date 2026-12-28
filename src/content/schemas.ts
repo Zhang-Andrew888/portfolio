@@ -8,27 +8,19 @@ export const courseSchema = z.object({
   name: z.string().min(1),
 }).strict();
 
-/** Photos live in src/assets/interests/ so astro:assets can optimize them. */
-export const INTEREST_PHOTO_PATH = /^\/src\/assets\/interests\/[\w.-]+\.(jpe?g|png|webp|avif)$/i;
-
 export const interestSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  excerpt: z.discriminatedUnion('kind', [
-    z
-      .object({
-        kind: z.literal('text'),
-        text: z.string().min(1),
-      })
-      .strict(),
-    z
-      .object({
-        kind: z.literal('photo'),
-        src: z.string().regex(INTEREST_PHOTO_PATH),
-        alt: z.string().min(1),
-      })
-      .strict(),
-  ]),
+  text: z.string().min(1),
+  /** Where to see more of it. */
+  link: z
+    .object({
+      label: z.string().min(1),
+      accessibleName: z.string().min(1),
+      href: z.string().regex(/^https:\/\/\S+$/),
+    })
+    .strict()
+    .optional(),
 }).strict();
 export type Interest = z.infer<typeof interestSchema>;
 
@@ -42,8 +34,8 @@ export const contextBadges = [
 export const projectSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   name: z.string().min(1),
-  oneLiner: z.string().min(1),
-  contribution: z.string().min(1),
+  description: z.string().min(1),
+  techStack: z.array(z.string().min(1)).min(1),
   contextBadge: z.enum(contextBadges),
   headline: z.boolean(),
   sourceUrl: z

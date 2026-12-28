@@ -5,7 +5,7 @@ import townInterestData from '../../../data/town-interests.json';
 import { lay } from './dishes';
 
 const interests = [...interestData, ...townInterestData].map((interest) => interestSchema.parse(interest));
-const named = (id: string): Interest => ({ id, name: id, excerpt: { kind: 'text', text: id } });
+const named = (id: string): Interest => ({ id, name: id, text: id });
 
 describe('lay', () => {
   it('gives every interest exactly one dish with a spot of its own, except the ones that live in town', () => {
@@ -32,12 +32,5 @@ describe('lay', () => {
     for (const { width, dishes } of lay([...interests, ...many])) {
       for (const { at } of dishes) expect(Math.abs(at[0])).toBeLessThan(width / 2);
     }
-  });
-
-  it('gives the photo to the interest it belongs to', () => {
-    const { excerpt } = interests.find(({ id }) => id === 'photography')!;
-    const photo = { src: '/photo.webp', width: 2, height: 3 };
-    const dishes = lay(interests, { [excerpt.kind === 'photo' ? excerpt.src : '']: photo }).flatMap((table) => table.dishes);
-    expect(dishes.filter((dish) => dish.photo).map(({ interest }) => interest.id)).toEqual(['photography']);
   });
 });

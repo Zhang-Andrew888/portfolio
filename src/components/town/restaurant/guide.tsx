@@ -1,4 +1,3 @@
-import { MISSING_PHOTO_TEXT } from '../../../data/site';
 import type { RoomGuide } from '../room/RoomOverlay';
 import type { Table } from './dishes';
 
@@ -10,21 +9,16 @@ export function restaurantGuide(tables: Table[]): RoomGuide {
     card(item) {
       const dish = dishes.find(({ interest }) => interest.id === item);
       if (!dish) return null;
-      const { course, photo, interest } = dish;
-      const { excerpt } = interest;
+      const { name, text, link } = dish.interest;
       return (
         <>
-          <p className="room-kicker">{course}</p>
-          <h2>{interest.name}</h2>
-          {excerpt.kind === 'text' ? (
-            <p>{excerpt.text}</p>
-          ) : photo ? (
-            <figure className="room-photo">
-              <img src={photo.src} width={photo.width} height={photo.height} alt="" />
-              <figcaption>{excerpt.alt}</figcaption>
-            </figure>
-          ) : (
-            <p>{MISSING_PHOTO_TEXT}</p>
+          <p className="room-kicker">{dish.course}</p>
+          <h2>{name}</h2>
+          <p>{text}</p>
+          {link && (
+            <a className="room-link" href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.accessibleName}>
+              {link.label}
+            </a>
           )}
         </>
       );

@@ -38,14 +38,10 @@ describe('content schemas', () => {
       }
     });
 
-    it('rejects photo excerpt with empty alt', () => {
-      expect(() =>
-        interestSchema.parse({
-          id: 'test',
-          name: 'Test',
-          excerpt: { kind: 'photo', src: 'img.jpg', alt: '' },
-        }),
-      ).toThrow();
+    it('rejects a link that is not https', () => {
+      const linked = (href: string) => ({ id: 'test', name: 'Test', text: 'A test.', link: { label: 'Site', accessibleName: 'Test site', href } });
+      expect(() => interestSchema.parse(linked('https://example.com/'))).not.toThrow();
+      expect(() => interestSchema.parse(linked('javascript:alert(1)'))).toThrow();
     });
 
     it('interests collection has exactly the ten Interests in file order', () => {
@@ -56,7 +52,7 @@ describe('content schemas', () => {
         { id: 'hiking', name: 'Hiking' },
         { id: 'weightlifting', name: 'Weightlifting' },
         { id: 'classical-music', name: 'Classical Music' },
-        { id: 'side-quests', name: 'Side Questing & Exploring' },
+        { id: 'exploring', name: 'Exploring' },
         { id: 'photography', name: 'Photography' },
         { id: 'cats', name: 'Cats' },
         { id: 'guinea-pigs', name: 'Guinea Pigs' },
@@ -74,8 +70,8 @@ describe('content schemas', () => {
     const valid = {
       id: 'test-project',
       name: 'Test',
-      oneLiner: 'A test Project.',
-      contribution: 'Built the test.',
+      description: 'A test Project.',
+      techStack: ['React'],
       contextBadge: 'Solo',
       headline: false,
       order: 1,
@@ -135,8 +131,8 @@ describe('content schemas', () => {
       ).toThrow();
     });
 
-    it('rejects an empty Contribution', () => {
-      expect(() => projectSchema.parse({ ...valid, contribution: '' })).toThrow();
+    it('rejects an empty tech stack', () => {
+      expect(() => projectSchema.parse({ ...valid, techStack: [] })).toThrow();
     });
 
     it('rejects a Source Link that is not an https GitHub URL', () => {

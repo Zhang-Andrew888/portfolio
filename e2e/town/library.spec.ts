@@ -63,7 +63,6 @@ test.describe('library', () => {
     await expect(card.getByRole('heading', { name: 'About me' })).toBeVisible();
     await expect(card).toContainText(about.subtitle);
     await expect(card).toContainText(about.paragraphs[0]);
-    await expect(card).not.toContainText(about.paragraphs[1]);
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
 

@@ -7,7 +7,7 @@ import { libraryGuide } from './library/guide';
 import { shelve, type AboutMe, type Course, type Education } from './library/shelves';
 import { postOfficeGuide } from './post-office/guide';
 import { sort } from './post-office/mail';
-import { lay, type Photo } from './restaurant/dishes';
+import { lay } from './restaurant/dishes';
 import { restaurantGuide } from './restaurant/guide';
 import RoomOverlay from './room/RoomOverlay';
 import type { Item } from './room/items';
@@ -30,8 +30,6 @@ interface Props {
   projects: Project[];
   skills: Skill[];
   interests: Interest[];
-  /** Built photos, by the path the interest gives. */
-  photos: Record<string, Photo>;
   contact: Contact;
 }
 
@@ -52,13 +50,13 @@ class SceneBoundary extends Component<{ onError(): void; children: ReactNode }, 
 }
 
 /** Mounts the 3D town when WebGL works. Without it the page stays plain readable HTML. */
-export default function TownStage({ about, education, courses, projects, skills, interests, photos, contact }: Props) {
+export default function TownStage({ about, education, courses, projects, skills, interests, contact }: Props) {
   const [on, setOn] = useState(false);
   const { requested, inside, away, door, veil, enter, leave } = useVisit();
   const shelves = useMemo(() => shelve(courses), [courses]);
   const stands = useMemo(() => arrange(projects), [projects]);
   const boards = useMemo(() => hang(skills), [skills]);
-  const tables = useMemo(() => lay(interests, photos), [interests, photos]);
+  const tables = useMemo(() => lay(interests), [interests]);
   const mail = useMemo(() => sort(contact.links), [contact]);
   const guides = useMemo(
     () => ({
