@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectConsoleErrors, gotoHome } from '../fixtures';
+import { collectConsoleErrors } from './fixtures';
 
 async function bodyColors(page: Page) {
   return page.evaluate(() => {
@@ -13,12 +13,12 @@ test('keeps the Day palette when the system color scheme is dark', async ({ page
 
   const lightContext = await browser.newContext({ colorScheme: 'light' });
   const lightPage = await lightContext.newPage();
-  await gotoHome(lightPage);
+  await lightPage.goto('/');
   const light = await bodyColors(lightPage);
   await lightContext.close();
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await gotoHome(page);
+  await page.goto('/');
   const dark = await bodyColors(page);
 
   expect(dark.background).toBe(light.background);

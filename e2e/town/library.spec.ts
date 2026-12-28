@@ -126,7 +126,7 @@ test.describe('library', () => {
 
 test('About me, education and courses are read without WebGL', async ({ page }, info) => {
   test.skip(info.project.name !== 'no-webgl');
-  await page.goto('/town');
+  await page.goto('/');
   const record = page.getByRole('region', { name: 'Library: about me, education and courses' });
   await expect(record.getByRole('img', { name: about.photo.alt })).toBeVisible();
   await expect(record).toContainText(about.subtitle);

@@ -1,4 +1,4 @@
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import type { Vec3 } from './kit';
 
 export const SEA_LEVEL = -1.3;

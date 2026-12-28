@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Group, Part, Rod, Scatter, arch, cylinder, extruded, roundedBox, type Placement, type Vec3 } from './kit';
 
 const TILES = ['#d96b43', '#c95a36', '#e27c4f', '#cf6540'];

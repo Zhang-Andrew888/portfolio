@@ -16,7 +16,7 @@ export interface MochiCoat {
 
 const PALE = '#ffffff';
 
-export const COATS = [
+const COATS = [
   { id: 'tortoiseshell-white', name: 'Tortoiseshell & white', pattern: 'tortoiseshell', base: '#ba5727', accent: '#302d31', skin: PALE, rightEar: '#786469' },
   { id: 'original', name: 'Original', pattern: 'dutch', base: '#e78a29', accent: '#fffaf5', skin: PALE },
   { id: 'black-dutch', name: 'Black Dutch', pattern: 'dutch', base: '#302d31', accent: '#fffaf5', skin: '#695961' },
@@ -30,8 +30,6 @@ export const COATS = [
 ] as const satisfies readonly MochiCoat[];
 
 export type CoatId = (typeof COATS)[number]['id'];
-
-export const COAT_IDS = COATS.map((coat) => coat.id) as [CoatId, ...CoatId[]];
 
 export function coatById(id: CoatId): MochiCoat {
   return COATS.find((coat) => coat.id === id)!;

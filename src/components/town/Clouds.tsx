@@ -1,8 +1,8 @@
 import { useEffect, useMemo, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, Color, InstancedBufferAttribute, InstancedBufferGeometry, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
-import { HERO, TOWN_THANKS } from '../../data/site';
-import { createRandom } from '../herd/random';
+import { NAME, TOWN_THANKS } from '../../data/site';
+import { createRandom } from '../../scripts/random';
 import type { Farewell } from './farewell';
 import { SKY_HEIGHT, backAway } from './journey';
 import { useMoving } from './moving';
@@ -35,7 +35,7 @@ const FRAME: readonly [number, number, number, number][] = [
 ];
 
 /** The name: where it hangs, and how its letters are drawn. */
-const NAME = { y: SKY_HEIGHT + 6, z: 40, size: 2.05, radius: 38, step: 0.2, stroke: 0.36, lift: 6 };
+const NAME_STYLE = { y: SKY_HEIGHT + 6, z: 40, size: 2.05, radius: 38, step: 0.2, stroke: 0.36, lift: 6 };
 /** The thank you, over the town at the end. `y` is its first line, and a narrow screen gets more, shorter lines. */
 const THANKS = {
   wide: { y: 37.6, z: 40, size: 1.06, radius: 90, step: 0.13, stroke: 0.205, lift: 12, letters: 29 },
@@ -81,7 +81,7 @@ function plan(narrow: boolean): Puff[] {
   }
 
   // Each stroke is a solid line of puffs with smaller ones billowing out of it, white above and blue below.
-  const write = (words: string, place: typeof NAME, late: number) => {
+  const write = (words: string, place: typeof NAME_STYLE, late: number) => {
     for (const [x, y] of skywrite(words, place)) {
       const puff = (dx: number, dy: number, dz: number, scale: number, light: number) =>
         puffs.push({
@@ -104,7 +104,7 @@ function plan(narrow: boolean): Puff[] {
       }
     }
   };
-  write(HERO.name, NAME, 0);
+  write(NAME, NAME_STYLE, 0);
   const thanks = narrow ? THANKS.narrow : THANKS.wide;
   wrap(TOWN_THANKS, thanks.letters).forEach((line, i) => write(line, { ...thanks, y: thanks.y - i * LINE * thanks.size }, 1));
   return puffs;
@@ -132,78 +132,86 @@ function puffTexture(): CanvasTexture {
   return new CanvasTexture(canvas);
 }
 
+/** What the shader reads for each puff, and how many numbers each takes. */
+const PUFF_DATA = { offset: 4, tint: 3, crisp: 1, late: 1 };
+
+/** A square for every puff, filled in on each frame. */
+function squares(count: number): InstancedBufferGeometry {
+  const plane = new PlaneGeometry(2, 2);
+  const geometry = new InstancedBufferGeometry();
+  geometry.index = plane.index;
+  geometry.setAttribute('position', plane.getAttribute('position'));
+  geometry.setAttribute('uv', plane.getAttribute('uv'));
+  for (const [name, size] of Object.entries(PUFF_DATA)) {
+    geometry.setAttribute(name, new InstancedBufferAttribute(new Float32Array(count * size), size));
+  }
+  geometry.instanceCount = count;
+  return geometry;
+}
+
+function paint(): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { map: { value: puffTexture() }, letters: { value: 0 }, golden: { value: 0 }, lit: { value: GOLDEN.lit }, shade: { value: GOLDEN.shade } },
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: /* glsl */ `
+      attribute vec4 offset;
+      attribute vec3 tint;
+      attribute float crisp;
+      attribute float late;
+      uniform float letters;
+      varying vec2 vUv;
+      varying vec3 vTint;
+      varying float vFade;
+      varying float vCrisp;
+      void main() {
+        vUv = uv;
+        vTint = tint;
+        vCrisp = crisp;
+        vec4 view = viewMatrix * vec4(offset.xyz, 1.0);
+        // Puffs thin out as the camera reaches them, so passing through never pops.
+        vFade = smoothstep(offset.w * 1.5, offset.w * 6.0, -view.z) * mix(1.0, letters, late);
+        view.xy += position.xy * offset.w;
+        gl_Position = projectionMatrix * view;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float golden;
+      uniform vec3 lit;
+      uniform vec3 shade;
+      varying vec2 vUv;
+      varying vec3 vTint;
+      varying float vFade;
+      varying float vCrisp;
+      void main() {
+        // Letters are round balls lit from above, with a little softness at the edge.
+        float reach = length(vUv - 0.5) * 2.0;
+        float edge = fwidth(reach);
+        float disc = 1.0 - smoothstep(0.7 - edge, 0.9 + edge, reach);
+        // Their undersides melt into the puffs behind.
+        disc *= mix(0.25, 1.0, smoothstep(0.1, 0.55, vUv.y));
+        float alpha = mix(texture2D(map, vUv).a * 0.92, disc, vCrisp) * vFade;
+        if (alpha < 0.01) discard;
+        vec3 soft = vTint * mix(0.88, 1.0, vUv.y);
+        vec3 round = vTint * mix(vec3(0.78, 0.87, 0.97), vec3(1.0), smoothstep(0.08, 0.6, vUv.y));
+        vec3 day = mix(soft, round, vCrisp);
+        vec3 evening = mix(shade, lit, smoothstep(0.35, 0.95, day.r));
+        gl_FragColor = vec4(mix(day, evening, golden), alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
 /** Every puff is a camera-facing square, drawn in one call from far to near. */
 export default function Clouds({ farewell }: { farewell: RefObject<Farewell> }) {
   // Phones held upright. Anything wider has too little sky for four lines.
   const narrow = useThree(({ size }) => size.width / size.height < 0.6);
   const puffs = useMemo(() => plan(narrow), [narrow]);
 
-  const { geometry, material } = useMemo(() => {
-    const plane = new PlaneGeometry(2, 2);
-    const geometry = new InstancedBufferGeometry();
-    geometry.index = plane.index;
-    geometry.setAttribute('position', plane.getAttribute('position'));
-    geometry.setAttribute('uv', plane.getAttribute('uv'));
-    geometry.setAttribute('offset', new InstancedBufferAttribute(new Float32Array(puffs.length * 4), 4));
-    geometry.setAttribute('tint', new InstancedBufferAttribute(new Float32Array(puffs.length * 3), 3));
-    geometry.setAttribute('crisp', new InstancedBufferAttribute(new Float32Array(puffs.length), 1));
-    geometry.setAttribute('late', new InstancedBufferAttribute(new Float32Array(puffs.length), 1));
-    geometry.instanceCount = puffs.length;
-    const material = new ShaderMaterial({
-      uniforms: { map: { value: puffTexture() }, letters: { value: 0 }, golden: { value: 0 }, lit: { value: GOLDEN.lit }, shade: { value: GOLDEN.shade } },
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      vertexShader: /* glsl */ `
-        attribute vec4 offset;
-        attribute vec3 tint;
-        attribute float crisp;
-        attribute float late;
-        uniform float letters;
-        varying vec2 vUv;
-        varying vec3 vTint;
-        varying float vFade;
-        varying float vCrisp;
-        void main() {
-          vUv = uv;
-          vTint = tint;
-          vCrisp = crisp;
-          vec4 view = viewMatrix * vec4(offset.xyz, 1.0);
-          // Puffs thin out as the camera reaches them, so passing through never pops.
-          vFade = smoothstep(offset.w * 1.5, offset.w * 6.0, -view.z) * mix(1.0, letters, late);
-          view.xy += position.xy * offset.w;
-          gl_Position = projectionMatrix * view;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D map;
-        uniform float golden;
-        uniform vec3 lit;
-        uniform vec3 shade;
-        varying vec2 vUv;
-        varying vec3 vTint;
-        varying float vFade;
-        varying float vCrisp;
-        void main() {
-          // Letters are round balls lit from above, with a little softness at the edge.
-          float reach = length(vUv - 0.5) * 2.0;
-          float edge = fwidth(reach);
-          float disc = 1.0 - smoothstep(0.7 - edge, 0.9 + edge, reach);
-          // Their undersides melt into the puffs behind.
-          disc *= mix(0.25, 1.0, smoothstep(0.1, 0.55, vUv.y));
-          float alpha = mix(texture2D(map, vUv).a * 0.92, disc, vCrisp) * vFade;
-          if (alpha < 0.01) discard;
-          vec3 soft = vTint * mix(0.88, 1.0, vUv.y);
-          vec3 round = vTint * mix(vec3(0.78, 0.87, 0.97), vec3(1.0), smoothstep(0.08, 0.6, vUv.y));
-          vec3 day = mix(soft, round, vCrisp);
-          vec3 evening = mix(shade, lit, smoothstep(0.35, 0.95, day.r));
-          gl_FragColor = vec4(mix(day, evening, golden), alpha);
-          #include <colorspace_fragment>
-        }
-      `,
-    });
-    return { geometry, material };
-  }, [puffs]);
+  const { geometry, material } = useMemo(() => ({ geometry: squares(puffs.length), material: paint() }), [puffs]);
 
   useEffect(
     () => () => {
@@ -221,10 +229,7 @@ export default function Clouds({ farewell }: { farewell: RefObject<Farewell> }) 
     material.uniforms.letters.value = farewell.current.letters;
     const back = backAway(size.width / size.height) - 1;
     puffs.sort((a, b) => b.at.distanceToSquared(camera.position) - a.at.distanceToSquared(camera.position));
-    const offset = geometry.getAttribute('offset') as InstancedBufferAttribute;
-    const tint = geometry.getAttribute('tint') as InstancedBufferAttribute;
-    const crisp = geometry.getAttribute('crisp') as InstancedBufferAttribute;
-    const late = geometry.getAttribute('late') as InstancedBufferAttribute;
+    const { offset, tint, crisp, late } = geometry.attributes;
     puffs.forEach((puff, i) => {
       // Whole clouds, and the name, drift slowly from side to side.
       const drift = moving ? Math.sin(clock.elapsedTime * 0.06 + puff.phase) * puff.drift : 0;
@@ -233,10 +238,7 @@ export default function Clouds({ farewell }: { farewell: RefObject<Farewell> }) 
       crisp.setX(i, puff.crisp);
       late.setX(i, puff.late);
     });
-    offset.needsUpdate = true;
-    tint.needsUpdate = true;
-    crisp.needsUpdate = true;
-    late.needsUpdate = true;
+    for (const attribute of [offset, tint, crisp, late]) attribute.needsUpdate = true;
   });
 
   return <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={1} />;

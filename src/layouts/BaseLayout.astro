@@ -1,20 +1,12 @@
 ---
 import '../styles/tokens.css';
 import '../styles/global.css';
-import SiteHeader from '../components/SiteHeader.astro';
 import {
   SITE_TITLE,
   SITE_DESCRIPTION,
   SITE_OG_TYPE,
-  PLAIN_STORAGE_KEY,
   SKIP_LINK_LABEL,
 } from '../data/site';
-
-interface Props {
-  showHeader?: boolean;
-}
-
-const { showHeader = true } = Astro.props;
 ---
 
 <!doctype html>
@@ -27,21 +19,9 @@ const { showHeader = true } = Astro.props;
     <meta property="og:title" content={SITE_TITLE} />
     <meta property="og:description" content={SITE_DESCRIPTION} />
     <meta property="og:type" content={SITE_OG_TYPE} />
-    <script is:inline define:vars={{ storageKey: PLAIN_STORAGE_KEY }}>
-      (function () {
-        let stored = null;
-        try {
-          stored = localStorage.getItem(storageKey);
-        } catch {
-          /* storage unavailable: Plain Mode stays off */
-        }
-        if (stored === 'true') document.documentElement.dataset.plain = 'true';
-      })();
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">{SKIP_LINK_LABEL}</a>
-    {showHeader && <SiteHeader />}
     <slot />
   </body>
 </html>

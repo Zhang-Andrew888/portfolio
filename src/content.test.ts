@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { contactSchema, courseSchema, herdSchema, interestSchema, piggieSchema, projectSchema } from './content/schemas';
+import { contactSchema, courseSchema, interestSchema, projectSchema } from './content/schemas';
 import contactData from './data/contact.json';
 import coursesData from './data/courses.json';
-import herdData from './data/herd.json';
 import interestsData from './data/interests.json';
 import projectsData from './data/projects.json';
 
@@ -44,7 +43,7 @@ describe('content schemas', () => {
       expect(() => interestSchema.parse(linked('javascript:alert(1)'))).toThrow();
     });
 
-    it('interests collection has exactly the ten Interests in file order', () => {
+    it('interests collection has exactly the eleven Interests in file order', () => {
       const expectedEntries = [
         { id: 'reading', name: 'Reading' },
         { id: 'cooking', name: 'Cooking' },
@@ -56,6 +55,7 @@ describe('content schemas', () => {
         { id: 'photography', name: 'Photography' },
         { id: 'cats', name: 'Cats' },
         { id: 'guinea-pigs', name: 'Guinea Pigs' },
+        { id: 'film', name: 'Film' },
       ];
 
       const actualEntries = interestsData.map((i) => ({
@@ -172,39 +172,4 @@ describe('contact schema', () => {
   it('rejects unknown keys', () => {
     expect(() => contactSchema.parse({ ...contactData, extra: true })).toThrow();
   });
-});
-
-describe('herd', () => {
-  const piggie = herdData[0];
-
-  it('has exactly two Piggies, each valid', () => {
-    expect(herdData).toHaveLength(2);
-    expect(() => herdSchema.parse(herdData)).not.toThrow();
-    for (const entry of herdData) {
-      expect(entry.name).toMatch(/^Placeholder: /);
-    }
-  });
-
-  it('rejects a Herd of one or three Piggies', () => {
-    expect(herdSchema.safeParse([piggie]).success).toBe(false);
-    expect(herdSchema.safeParse([...herdData, { ...piggie, id: 'piggie-3' }]).success).toBe(false);
-  });
-
-  it('rejects two Piggies with the same id', () => {
-    expect(herdSchema.safeParse([piggie, { ...herdData[1], id: piggie.id }]).success).toBe(false);
-  });
-
-  it('rejects a coat that Mochi does not have', () => {
-    expect(piggieSchema.safeParse({ ...piggie, coat: 'plaid' }).success).toBe(false);
-  });
-
-  it('dresses one Piggie tortoiseshell and one in the original coat', () => {
-    expect(herdData.map((entry) => entry.coat)).toEqual(['tortoiseshell-white', 'original']);
-  });
-
-  it('rejects a Piggie with an unknown key or an empty name', () => {
-    expect(piggieSchema.safeParse({ ...piggie, age: 2 }).success).toBe(false);
-    expect(piggieSchema.safeParse({ ...piggie, name: '' }).success).toBe(false);
-  });
-
 });

@@ -8,5 +8,6 @@
   { "id": "exploring", "name": "Exploring", "text": "I love exploring new countries, cities and places. On my bucket list are Xi'an, Osaka and San Sebastián." },
   { "id": "photography", "name": "Photography", "text": "I love taking photos and have been trying to get into film. Check out photogenicguineapig888 on Instagram for all my photos!", "link": { "label": "Instagram", "accessibleName": "photogenicguineapig888 on Instagram", "href": "https://www.instagram.com/photogenicguineapig888/" } },
   { "id": "cats", "name": "Cats", "text": "Cats do exactly what they want, and I respect that." },
-  { "id": "guinea-pigs", "name": "Guinea Pigs", "text": "My two guinea pigs run the house and wheek until someone brings vegetables." }
+  { "id": "guinea-pigs", "name": "Guinea Pigs", "text": "My two guinea pigs run the house and wheek until someone brings vegetables." },
+  { "id": "film", "name": "Film", "text": "I love watching anime, K‑dramas, shows and movies! Currently loving the new HBO Harry Potter series." }
 ]

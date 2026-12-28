@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { BoxGeometry, BufferAttribute, CylinderGeometry, ExtrudeGeometry, Matrix4, MeshStandardMaterial, Shape, SphereGeometry, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import { Scatter, arch, roundedBox, type Placement, type Vec3 } from './kit';
 import { HOUSE, planTown, within } from './town-plan';
 

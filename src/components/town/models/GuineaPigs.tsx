@@ -9,7 +9,7 @@ import { stroll, type Route } from './stroll';
 import { LOTS } from './town-plan';
 import { Group, type Vec3 } from './kit';
 
-/** Lighter than the home page's guinea pigs, since these are seen from further away. */
+/** Coarse, since they are only seen from far away. */
 const DETAIL = { step: 0.085, hairs: 6_000 };
 
 export interface Resident extends Route {

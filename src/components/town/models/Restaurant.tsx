@@ -1,5 +1,5 @@
 import { Path, TorusGeometry } from 'three';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import Bulbs from './Bulbs';
 import Cat from './Cat';
 import Cloth from './Cloth';

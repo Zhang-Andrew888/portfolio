@@ -93,7 +93,7 @@ test.describe('workstation', () => {
 
 test('projects and skills are read without WebGL', async ({ page }, info) => {
   test.skip(info.project.name !== 'no-webgl');
-  await page.goto('/town');
+  await page.goto('/');
   const record = page.getByRole('region', { name: 'Workstation: projects and skills' });
   for (const name of ['Ember', 'Burger.AI', 'Waldo Guidewire Policy', 'Mavuno', "Anabel's Grocery", 'AnyCard', 'Menuvo']) {
     await expect(record.getByRole('heading', { name })).toBeVisible();

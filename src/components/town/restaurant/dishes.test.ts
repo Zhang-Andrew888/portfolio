@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { interestSchema, type Interest } from '../../../content/schemas';
 import interestData from '../../../data/interests.json';
-import townInterestData from '../../../data/town-interests.json';
 import { lay } from './dishes';
 
-const interests = [...interestData, ...townInterestData].map((interest) => interestSchema.parse(interest));
+const interests = interestData.map((interest) => interestSchema.parse(interest));
 const named = (id: string): Interest => ({ id, name: id, text: id });
 
 describe('lay', () => {

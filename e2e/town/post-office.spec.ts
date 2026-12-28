@@ -119,7 +119,7 @@ test.describe('post office', () => {
 
 test('contact links are read without WebGL', async ({ page }, info) => {
   test.skip(info.project.name !== 'no-webgl');
-  await page.goto('/town');
+  await page.goto('/');
   const record = page.getByRole('region', { name: 'Post office: contact' });
   await expect(record).toContainText('Want to talk about a role');
   await expect(record.getByRole('link', { name: EMAIL })).toHaveAttribute('href', `mailto:${EMAIL}`);

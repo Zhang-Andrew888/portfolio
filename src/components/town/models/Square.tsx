@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Group, Rod, Scatter, roundedBox, type Placement, type Vec3 } from './kit';
 import Library from './Library';
 import Sway from './Sway';

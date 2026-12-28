@@ -10,10 +10,11 @@ import {
   SRGBColorSpace,
   SphereGeometry,
   Vector2,
+  type BufferGeometry,
   type Group as ThreeGroup,
   type Texture,
 } from 'three';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Group, Part, Rod, Scatter, extruded, roundedBox, tube, type Placement, type Vec3 } from '../models/kit';
 import { WOOD } from '../models/parts';
 import { useMoving } from '../moving';
@@ -77,6 +78,10 @@ const lifted = Array.from({ length: 9 }, (_, i) => {
   );
 });
 
+function Noodles({ strands }: { strands: readonly BufferGeometry[] }) {
+  return strands.map((geometry, i) => <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />);
+}
+
 function Basil({ at, turn }: { at: Vec3; turn?: Vec3 }) {
   return (
     <Group at={at} turn={turn}>
@@ -91,9 +96,7 @@ function Basil({ at, turn }: { at: Vec3; turn?: Vec3 }) {
 export function Nest() {
   return (
     <group>
-      {nest.map((geometry, i) => (
-        <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
-      ))}
+      <Noodles strands={nest} />
       {[[-0.27, 0.2, 0.24], [0.24, 0.2, 0.28], [0.02, 0.2, 0.36]].map(([x, y, z]) => (
         <Ball key={x} r={0.085} at={[x, y, z]} color="#dc4433" roughness={0.18} />
       ))}
@@ -125,9 +128,7 @@ function Ramen() {
       </mesh>
       <Rod r={0.425} h={0.02} sides={40} at={[0, 0.25, 0]} color="#e2a04a" roughness={0.12} />
       <Group at={[0, 0.17, 0]} scale={0.82}>
-        {nest.map((geometry, i) => (
-          <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
-        ))}
+        <Noodles strands={nest} />
       </Group>
       {/* Seaweed, standing against the rim. */}
       {[0.2, 0.32].map((x, i) => (
@@ -144,9 +145,7 @@ function Ramen() {
         <Rod key={x} r={0.026} h={0.03} at={[x, y, z]} turn={[0.5, 0, i * 0.7]} color={i % 2 ? '#8ccb5e' : '#55a045'} />
       ))}
       <group ref={air}>
-        {lifted.map((geometry, i) => (
-          <Part key={i} geometry={geometry} color={NOODLE[i % 3 ? 0 : 1]} roughness={0.35} />
-        ))}
+        <Noodles strands={lifted} />
         {[-0.035, 0.035].map((z) => (
           <Rod key={z} r={0.014} top={0.024} h={1} at={[0.26, 1.015, z]} turn={[0, z * 1.5, -1.38]} color="#7a3d26" />
         ))}

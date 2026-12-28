@@ -27,17 +27,19 @@ export interface Shelf {
   books: Book[];
 }
 
+const OTHERS = 'Liberal Studies';
+const BOOKCASES = ['Computer Science', 'Pixels & Proofs', OTHERS];
+/** Where each department's courses go. */
+const BOOKCASE_OF: Record<string, string> = {
+  CS: 'Computer Science',
+  INFO: 'Pixels & Proofs',
+  MATH: 'Pixels & Proofs',
+  ENGRI: 'Pixels & Proofs',
+};
+
 /** Every course goes on exactly one bookcase. Departments without a place of their own share the last. */
 export function shelve(courses: readonly Course[]): Shelf[] {
-  const shelves: Shelf[] = [
-    { label: 'Computer Science', books: [] },
-    { label: 'Pixels & Proofs', books: [] },
-    { label: 'Liberal Studies', books: [] },
-  ];
-  courses.forEach((course, id) => {
-    const department = course.number.split(' ')[0];
-    const shelf = department === 'CS' ? 0 : ['INFO', 'MATH', 'ENGRI'].includes(department) ? 1 : 2;
-    shelves[shelf].books.push({ ...course, id });
-  });
-  return shelves;
+  const books = courses.map((course, id) => ({ ...course, id }));
+  const bookcaseOf = ({ number }: Course) => BOOKCASE_OF[number.split(' ')[0]] ?? OTHERS;
+  return BOOKCASES.map((label) => ({ label, books: books.filter((book) => bookcaseOf(book) === label) }));
 }

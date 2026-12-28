@@ -1,6 +1,6 @@
 import {
-  BufferGeometry, Color, CubicBezierCurve3, DoubleSide, ExtrudeGeometry, Float32BufferAttribute,
-  LatheGeometry, MathUtils, PlaneGeometry, Shape, Vector2, Vector3, type Object3D,
+  BufferGeometry, Color, CubicBezierCurve3, DoubleSide, Float32BufferAttribute,
+  MathUtils, PlaneGeometry, Vector3, type Object3D,
 } from 'three';
 import { sculpted } from './geometry';
 import { eyeMaterial, matte, whiskerMaterial } from './materials';
@@ -21,12 +21,11 @@ export interface Face {
   /** Sniffing nose, lips and whiskers. `lift` and `follow` are sniff strengths. */
   sniff(lift: number, follow: number, time: number, asleep: boolean): void;
   /** Poses the jaw for `seconds` into a bite, writing its offset into `jaw`; returns how open it is. */
-  chew(seconds: number | null, withCarrot: boolean): number;
+  chew(seconds: number | null): number;
 }
 
 /** Quick bites alternate with smaller grinding strokes and a final chew. */
 const STROKES = [0, 0.315, 0.596, 0.931, 1.206, 1.573, 1.86, 2.16, 2.487, 2.765, 3.086, 3.37];
-const EATEN = [0, 0.11, 0.235, 0.33, 0.46, 0.56, 0.68, 0.79, 0.9, 1, 1, 1];
 const BITES = [1, 0.83, 0.93, 0.76, 1, 0.81, 0.94, 0.86, 0.87, 0.68, 0.46];
 export const CHEW_SECONDS = STROKES[STROKES.length - 1];
 
@@ -209,14 +208,6 @@ export function buildFace(head: Object3D, jaw: Vector3): Face {
     }
   };
 
-  const carrot = group(face, 0, -0.135, -0.028);
-  carrot.name = 'carrot';
-  carrot.visible = false;
-  mesh(carrot, new LatheGeometry([[0, 0], [0.023, 0], [0.053, 0.115], [0.094, 0.286], [0.139, 0.546], [0.145, 0.626], [0.13, 0.678], [0.07, 0.702], [0, 0.707]]
-    .map(([x, y]) => new Vector2(x, y)), 24), matte(0xff7522));
-  const leafMaterial = matte(0x77b73d);
-  for (let i = -1; i <= 1; i++) ball(carrot, leafMaterial, i * 0.094, 0.81, 0, 0.075, 0.196, 0.059).rotation.z = -i * 0.56;
-
   return {
     whiskerPixels,
     whiskerUnit,
@@ -243,10 +234,9 @@ export function buildFace(head: Object3D, jaw: Vector3): Face {
         hair.rotation.z = s * (0.024 * follow + 0.008 * sin(time * 3.5 + 0.2 * i + s * 0.2) - (asleep ? 0.071 : 0));
       }
     },
-    chew(seconds, withCarrot) {
+    chew(seconds) {
       if (seconds === null || seconds < 0 || seconds >= CHEW_SECONDS) {
         jaw.set(0, 0, 0);
-        carrot.visible = false;
         return 0;
       }
       const i = STROKES.findIndex((end) => end > seconds) - 1;
@@ -255,27 +245,7 @@ export function buildFace(head: Object3D, jaw: Vector3): Face {
       const grind = sin(PI * f) ** 2 * sin(2 * PI * f - 0.62);
       const bite = BITES[i];
       jaw.set((i % 2 ? 1 : -1) * 0.029 * grind, -0.079 * open * bite, -0.027 * open * bite + 0.006 * grind);
-      const remaining = 1 - MathUtils.lerp(EATEN[i], EATEN[i + 1], ease(f, 0.53, 0.89));
-      carrot.visible = withCarrot && remaining > 0.001;
-      carrot.position.copy(muzzlePoint(jaw.x * 0.38, CENTER_LIP - 0.01 + jaw.y * 0.34, 0.022));
-      carrot.rotation.set(2.16 + 0.045 * open - 0.025 * grind, 0.02 * sin(5 * seconds), 0.38 + 0.056 * grind + 0.06 * sin(3 * seconds));
-      const thickness = remaining ** 0.34;
-      carrot.scale.set(thickness, remaining, thickness);
       return open * bite;
     },
   };
-}
-
-/** The heart that appears above a petted Piggie. */
-export function buildHeart(parent: Object3D) {
-  const outline = new Shape();
-  outline.moveTo(0, -0.19);
-  outline.bezierCurveTo(-0.42, 0.09, -0.12, 0.28, 0, 0.12);
-  outline.bezierCurveTo(0.12, 0.28, 0.42, 0.09, 0, -0.19);
-  const heart = mesh(parent, new ExtrudeGeometry(outline, {
-    depth: 0.065, bevelThickness: 0.047, bevelSize: 0.034, bevelSegments: 4,
-  }), matte(0xff566b));
-  heart.name = 'heart';
-  heart.visible = false;
-  return heart;
 }

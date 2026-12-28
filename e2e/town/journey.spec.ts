@@ -10,7 +10,7 @@ test.describe('town journey', () => {
     const html = page.locator('html');
     const heading = page.getByRole('heading', { level: 1, name: 'Andrew Zhang' });
 
-    await page.goto('/town');
+    await page.goto('/');
     await expect(html).toHaveAttribute('data-stage', 'sky', { timeout: 20_000 });
     await expect(heading).toBeInViewport();
 

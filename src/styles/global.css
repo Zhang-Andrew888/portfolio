@@ -23,63 +23,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Place content paints above the decorative Herd; the Herd sits over the page background. */
-.site-header {
-  position: relative;
-  z-index: var(--z-header);
-}
-
-main {
-  position: relative;
-}
-
-main > section > * {
-  min-inline-size: 0;
-  position: relative;
-  z-index: var(--z-content);
-}
-
-.herd-layer,
-.herd-layer * {
-  pointer-events: none !important;
-}
-
-.herd-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-herd);
-}
-
-/* A scene is a full-width Section whose content runs to --content-width. */
-/* flow-root keeps the last margin inside the scene when its closing decor is hidden. */
-.scene {
-  display: flow-root;
-  padding-block: var(--space-7);
-  padding-inline: max(var(--space-4), (100% - var(--content-width)) / 2);
-}
-
-.scene-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin-block-end: var(--space-6);
-  text-align: center;
-}
-
-.scene-head h2 {
-  margin-block-end: var(--space-2);
-}
-
-.scene-head hgroup p {
-  margin: 0;
-  color: inherit;
-  font-size: var(--font-size-0);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
 h1,
 h2,
 h3,
@@ -104,10 +47,6 @@ h3 {
 p {
   max-width: var(--measure);
   margin-block: 0 var(--space-4);
-}
-
-hgroup p {
-  color: var(--color-text-muted);
 }
 
 a {
@@ -145,27 +84,6 @@ img {
   transform: translateY(0);
 }
 
-/*
- * Plain Mode ("Skip the hay") turns down illustrations and motion only.
- * Mark anything purely decorative (Habitat illustrations, doodles, the Herd layer) with the
- * .habitat-decor class and aria-hidden="true"; Plain Mode then hides it.
- * Never put content, Projects, Interests, Place names, Plain Labels or the Resume link in
- * .habitat-decor.
- * Motion is switched off by Plain Mode and by prefers-reduced-motion, and scripts should ask
- * shouldRunMotion() in src/scripts/motion.ts.
- */
-[data-plain='true'] .habitat-decor {
-  display: none !important;
-}
-
-[data-plain='true'] *,
-[data-plain='true'] *::before,
-[data-plain='true'] *::after {
-  scroll-behavior: auto !important;
-  transition: none !important;
-  animation: none !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -173,19 +91,6 @@ img {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
-  }
-}
-
-@media (min-width: 64rem) {
-  .scene-head {
-    flex-direction: row;
-    gap: var(--space-7);
-  }
-
-  html:not([data-stage='off']):not([data-plain='true']) .scene-head .prop-slot {
-    flex: none;
-    inline-size: 16rem;
-    margin: 0;
   }
 }
 

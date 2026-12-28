@@ -99,7 +99,7 @@ test.describe('restaurant', () => {
 
 test('interests are read without WebGL', async ({ page }, info) => {
   test.skip(info.project.name !== 'no-webgl');
-  await page.goto('/town');
+  await page.goto('/');
   const record = page.getByRole('region', { name: 'Restaurant: interests' });
   for (const name of ['From the Kitchen', 'Fresh Air', 'Quiet Table']) {
     await expect(record.getByRole('heading', { name })).toBeVisible();

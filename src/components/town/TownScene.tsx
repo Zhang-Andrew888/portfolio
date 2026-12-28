@@ -24,13 +24,16 @@ import type { Approach } from './useVisit';
 
 const SUN = { day: new Color('#ffe2b0'), golden: new Color('#ffb765') };
 const AIR = { day: new Color('#dff1ff'), golden: new Color('#ffe0c2') };
+/** Where the haze starts and where it hides everything. */
+const FOG = [130, 420] as const;
+/** How many screens of scrolling it takes the welcome to fade. */
+const WELCOME_FADE = 0.35;
 
 interface SceneProps {
   door: RefObject<Approach>;
   onEnter(place: PlaceId): void;
   onStage(stage: Stage): void;
 }
-const FOG = [130, 420] as const;
 
 /** Applies the tone mapping to the finished picture, so the sky and clouds get it too. */
 function Finish() {
@@ -51,9 +54,6 @@ function Finish() {
   useFrame(() => composer.render(), 1);
   return null;
 }
-
-/** How many screens of scrolling it takes the welcome to fade. */
-const WELCOME_FADE = 0.35;
 
 /** The sunlight, which turns golden at the end but never moves, so shadows stay put. */
 function Daylight({ farewell, shadows }: { farewell: RefObject<Farewell>; shadows: boolean }) {

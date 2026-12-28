@@ -1,5 +1,4 @@
 import { z } from 'astro/zod';
-import { COAT_IDS } from '../components/mochi/coats';
 import { SKILL_ICONS } from '../data/skill-icons';
 
 export const courseSchema = z.object({
@@ -106,19 +105,3 @@ export const educationSchema = z.object({
   minors: z.array(z.string().min(1)),
   expectedGraduation: z.string().regex(/^\d{4}$/),
 }).strict();
-
-export const piggieSchema = z
-  .object({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    coat: z.enum(COAT_IDS),
-  })
-  .strict();
-
-/** The Herd is exactly two Piggies. */
-export const herdSchema = z
-  .array(piggieSchema)
-  .length(2)
-  .refine((piggies) => new Set(piggies.map((p) => p.id)).size === piggies.length, {
-    message: 'Piggie ids must be unique',
-  });

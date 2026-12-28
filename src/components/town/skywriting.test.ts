@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { HERO, TOWN_THANKS } from '../../data/site';
+import { NAME, TOWN_THANKS } from '../../data/site';
 import { skywrite, wrap } from './skywriting';
 
 const STYLE = { size: 2, radius: 30, step: 0.25 };
 
 describe('skywrite', () => {
-  const points = skywrite(HERO.name, STYLE);
+  const points = skywrite(NAME, STYLE);
   const xs = points.map(([x]) => x);
 
-  it.each([HERO.name, TOWN_THANKS])('can write "%s"', (words) => {
+  it.each([NAME, TOWN_THANKS])('can write "%s"', (words) => {
     const written = skywrite(words, STYLE);
     expect(written.length).toBeGreaterThan(150);
     written.forEach((point) => point.forEach((v) => expect(Number.isFinite(v)).toBe(true)));

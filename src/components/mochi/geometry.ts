@@ -8,9 +8,6 @@ export interface Detail {
   hairs: number;
 }
 
-/** The Cage Floor draws a Piggie about 150px long; finer than this cannot be seen there. */
-export const SITE_DETAIL: Detail = { step: 0.056, hairs: 24_000 };
-
 /** Hair count of the close-up model; fewer hairs are drawn wider to cover the same skin. */
 const REFERENCE_HAIRS = 136_000;
 const CREAM = new Color(0xfffaf5);

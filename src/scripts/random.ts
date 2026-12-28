@@ -1,4 +1,4 @@
-/** A repeatable Mulberry32 sequence in [0, 1), with private state for each Piggie. */
+/** A repeatable Mulberry32 sequence in [0, 1), with private state for each caller. */
 export function createRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {

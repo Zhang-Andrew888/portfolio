@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createRandom } from '../../herd/random';
+import { createRandom } from '../../../scripts/random';
 import { Ball, Box, Scatter, arch, roundedBox, sphere, type Placement } from './kit';
 import { LOTS, SEA_LEVEL, STAIRS, TERRACES, isOpen } from './town-plan';
 

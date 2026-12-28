@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { detectWebGL } from '../stage/webgl';
+import { detectWebGL } from './webgl';
 import type { Contact, Interest, Project } from '../../content/schemas';
 import { PLACE_IDS, type PlaceId } from './buildings';
 import type { Stage } from './journey';
@@ -49,6 +49,14 @@ class SceneBoundary extends Component<{ onError(): void; children: ReactNode }, 
   }
 }
 
+/** Takes the scene's marks off the page, so it reads as plain HTML again. */
+function clearPage() {
+  const { dataset } = document.documentElement;
+  delete dataset.town;
+  delete dataset.stage;
+  delete dataset.room;
+}
+
 /** Mounts the 3D town when WebGL works. Without it the page stays plain readable HTML. */
 export default function TownStage({ about, education, courses, projects, skills, interests, contact }: Props) {
   const [on, setOn] = useState(false);
@@ -80,19 +88,13 @@ export default function TownStage({ about, education, courses, projects, skills,
 
   useEffect(() => {
     setOn(detectWebGL(() => document.createElement('canvas')));
-    return () => {
-      delete document.documentElement.dataset.town;
-      delete document.documentElement.dataset.stage;
-      delete document.documentElement.dataset.room;
-    };
+    return clearPage;
   }, []);
 
   if (!on) return null;
 
   const off = () => {
-    delete document.documentElement.dataset.town;
-    delete document.documentElement.dataset.stage;
-    delete document.documentElement.dataset.room;
+    clearPage();
     setOn(false);
   };
   const selection = { focus, open, onFocus: setFocus, onOpen: setOpen };

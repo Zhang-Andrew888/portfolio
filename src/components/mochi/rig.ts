@@ -1,22 +1,19 @@
-import { Group, MathUtils, Mesh, MeshBasicMaterial, Vector3, type Material, type Ray } from 'three';
-import { createRandom } from '../herd/random';
-import type { PiggieActivity } from '../herd/behavior';
+import { Group, MathUtils, Mesh, MeshBasicMaterial, Vector3, type Material } from 'three';
+import { createRandom } from '../../scripts/random';
 import { coatById, type CoatId } from './coats';
-import { buildFace, buildHeart, CHEW_SECONDS } from './face';
+import { buildFace, CHEW_SECONDS } from './face';
 import { buildFeet, buildPrints, STRIDE } from './feet';
-import { bodyGeometry, SITE_DETAIL, type Detail } from './geometry';
+import { bodyGeometry, type Detail } from './geometry';
 import { dyeFur, furMaterial, furUniforms } from './materials';
 import { group, mesh, shadow, SPHERE } from './parts';
-import { field, HEAD_PIVOT } from './shape';
+import { HEAD_PIVOT } from './shape';
 
-/** `sniff` is the nose-down investigation at the end of a walk the Visitor asked for. */
-export type MochiActivity = PiggieActivity | 'sniff';
+export type MochiActivity = 'walk' | 'munch' | 'nap' | 'idle';
 
 /** World units per model unit at Piggie scale 1. */
-export const MODEL_SCALE = 0.66;
+const MODEL_SCALE = 0.66;
 /** Model z that sits over the Piggie's position, so it turns about its middle. */
 const CENTER_Z = 0.12;
-const HOP_SECONDS = 1.65;
 /** Munching: a bout of bites, then a pause before the next mouthful. */
 const MOUTHFUL_SECONDS = CHEW_SECONDS + 1.4;
 /** Radians per second a Piggie can turn. */
@@ -48,30 +45,23 @@ export interface MochiFrame {
   /** Turns the Piggie around the vertical axis, in radians; 0 faces +x. */
   heading: number;
   scale: number;
-  /** When false the Piggie holds its rest pose and only Visitor actions move it. */
+  /** When false the Piggie holds its rest pose. */
   animate: boolean;
 }
 
 export interface Mochi {
-  /** Add to a scene; positions inside are world coordinates of the Cage Floor. */
+  /** Add to a scene; positions inside are world coordinates. */
   root: Group;
-  setCoat(coat: CoatId): void;
   /** CSS pixels per world unit, so whiskers never get thinner than a pixel. */
   setPixelsPerUnit(pixels: number): void;
   update(frame: MochiFrame): void;
-  pet(): void;
-  feed(): void;
-  /** True while a petting or a carrot is playing out. */
-  busy(): boolean;
-  /** Whether a world-space ray meets the Piggie's skin. */
-  hit(ray: Ray): boolean;
   dispose(): void;
 }
 
-export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
+export function createMochi({ coat, seed = 0, detail }: {
   coat: CoatId;
   seed?: number;
-  detail?: Detail;
+  detail: Detail;
 }): Mochi {
   const root = new Group();
   const prints = buildPrints(root);
@@ -92,13 +82,9 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
   const jaw = uniforms.jaw.value;
   const face = buildFace(head, jaw);
   const feet = buildFeet(pig);
-  const heart = buildHeart(pig);
 
   const random = createRandom(Math.floor(seed * 1000) + 808);
   const blinking = { at: seed + 1.8, seconds: 0.234, depth: 1 };
-  const action = { petAt: -Infinity, feedAt: -Infinity };
-  // Timed from the next frame: on a resting page the last one may be long past.
-  const asked = { pet: false, feed: false };
   const motion = {
     time: null as number | null,
     x: 0,
@@ -109,17 +95,13 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
     pace: 0,
     asleep: 0,
     dip: 0,
-    clock: 0,
   };
 
-  const setCoat = (id: CoatId) => {
-    const next = coatById(id);
-    dyeFur(uniforms, next);
-    face.tintEars(next.skin, next.rightEar ?? next.skin);
-    // Feet are white on the marked coats and match the skin on the others.
-    feet.tint(next.pattern === 'dutch' || next.pattern === 'tortoiseshell' ? '#ffffff' : next.skin);
-  };
-  setCoat(coat);
+  const colors = coatById(coat);
+  dyeFur(uniforms, colors);
+  face.tintEars(colors.skin, colors.rightEar ?? colors.skin);
+  // Feet are white on the marked coats and match the skin on the others.
+  feet.tint(colors.pattern === 'dutch' || colors.pattern === 'tortoiseshell' ? '#ffffff' : colors.skin);
 
   const blink = (time: number) => {
     if (time > blinking.at + blinking.seconds) {
@@ -135,9 +117,6 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
     const first = motion.time === null;
     const dt = first ? 0 : MathUtils.clamp(time - motion.time!, 0, 0.125);
     motion.time = time;
-    if (asked.pet) action.petAt = time;
-    if (asked.feed) action.feedAt = time;
-    asked.pet = asked.feed = false;
     const unit = MODEL_SCALE * scale;
     const [x, y, z] = position;
     // A jump, such as a resized floor, is not a step.
@@ -163,25 +142,16 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
     motion.phase = animate
       ? (motion.phase + moved / (STRIDE * unit || 1) + abs(motion.turnRate) * dt * 0.35 * strength) % 1
       : 0;
-    motion.clock += dt;
 
     // Ease between activities; the first frame starts in its pose.
     const blendIn = !animate || first ? 1 : 1 - Math.exp(-6 * dt);
     const sleeping = animate && activity === 'nap';
     motion.asleep = MathUtils.lerp(motion.asleep, Number(sleeping), blendIn);
-    const sniffing = animate && activity === 'sniff';
     const munching = animate && activity === 'munch';
-    motion.dip = MathUtils.lerp(motion.dip, sniffing ? 1 : munching ? 0.45 : 0, blendIn);
+    motion.dip = MathUtils.lerp(motion.dip, munching ? 0.45 : 0, blendIn);
 
-    const since = time - action.petAt;
-    const petted = since >= 0 && since < HOP_SECONDS;
-    const hop = petted && animate ? abs(sin(since * 6)) * Math.max(0, 1 - since / HOP_SECONDS) : 0;
-    const fed = time - action.feedAt;
-    const feeding = fed >= 0 && fed < CHEW_SECONDS;
     const mouthful = (((time + seed) % MOUTHFUL_SECONDS) + MOUTHFUL_SECONDS) % MOUTHFUL_SECONDS;
-    // With motion off the carrot is held still.
-    const chewing = animate ? fed : CHEW_SECONDS / 2;
-    const opening = face.chew(feeding ? chewing : munching ? mouthful : null, feeding);
+    const opening = face.chew(munching ? mouthful : null);
 
     const pulse = animate ? sin((time + seed) * MathUtils.lerp(3.5, 2.1, motion.asleep)) : 0;
     const sway = sin(motion.phase * 2 * PI) * 0.027 * strength;
@@ -189,12 +159,11 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
     const nod = strength * sin(motion.phase * 4 * PI);
     body.position.set(sway, bounce, 0);
     body.scale.y = MathUtils.lerp(1, 0.86, motion.asleep) + pulse * 0.009;
-    pig.position.y = 0.17 * hop;
     head.rotation.set(
       MathUtils.lerp(0.027 + 0.022 * nod + 0.025 * opening, 0.24, motion.asleep)
-        + motion.dip * (0.35 + (sniffing ? 0.052 * sin(24 * motion.clock) : 0)),
-      0.089 * motion.turnRate + (sniffing ? motion.dip * 0.16 * sin(5 * motion.clock) : 0),
-      0.014 + 0.012 * pulse + 0.105 * hop + 0.013 * nod,
+        + motion.dip * 0.35,
+      0.089 * motion.turnRate,
+      0.014 + 0.012 * pulse + 0.013 * nod,
     );
     head.updateMatrix();
     uniforms.turn.value.setFromMatrix4(head.matrix);
@@ -204,10 +173,9 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
     const follow = still ? 0 : sniffStrength(time + seed - 0.031);
     face.sniff(lift, follow, animate ? time + seed : 0, sleeping);
     face.ears.forEach((ear, i) => {
-      ear.rotation.z = (i ? 1 : -1) * (-0.068 + 0.23 * hop + 0.041 * nod - 0.095 * motion.asleep);
+      ear.rotation.z = (i ? 1 : -1) * (-0.068 + 0.041 * nod - 0.095 * motion.asleep);
     });
-    const shut = petted ? 1 : motion.asleep;
-    face.setEyes(Math.max(animate ? blink(time) : 0, ease(shut, 0, 1)));
+    face.setEyes(Math.max(animate ? blink(time) : 0, ease(motion.asleep, 0, 1)));
 
     if (animate) prints.fade(walking ? dt : dt * 10);
     else prints.clear();
@@ -220,45 +188,14 @@ export function createMochi({ coat, seed = 0, detail = SITE_DETAIL }: {
         prints.add(at, walker.rotation.y + side * 0.09, unit);
       },
     );
-
-    heart.visible = petted;
-    if (petted) {
-      // Facing the floor camera whatever way the Piggie is turned.
-      heart.position.set(0, 3 + 0.05 * pulse + 0.38 * hop, 0.6);
-      heart.rotation.set(0, -walker.rotation.y, -0.23);
-      heart.scale.setScalar(0.87 + 0.46 * hop);
-    }
   };
 
   return {
     root,
-    setCoat,
     setPixelsPerUnit(pixels) {
       face.whiskerPixels.value = pixels;
     },
     update,
-    pet() {
-      asked.pet = true;
-    },
-    feed() {
-      asked.feed = true;
-    },
-    busy() {
-      const now = motion.time ?? 0;
-      return asked.pet || asked.feed
-        || now - action.petAt < HOP_SECONDS || now - action.feedAt < CHEW_SECONDS;
-    },
-    hit(ray) {
-      body.updateWorldMatrix(true, false);
-      const local = ray.clone().applyMatrix4(body.matrixWorld.clone().invert());
-      const point = new Vector3();
-      const near = local.closestPointToPoint(new Vector3(0, 1, 0), point).distanceTo(local.origin);
-      for (let d = near - 2.5; d < near + 2.5; d += 0.055) {
-        local.at(d, point);
-        if (field(point.x, point.y, point.z) < 0) return true;
-      }
-      return false;
-    },
     dispose() {
       const materials = new Set<Material>();
       root.traverse((object) => {
