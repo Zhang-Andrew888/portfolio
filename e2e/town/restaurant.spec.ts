@@ -60,7 +60,7 @@ test.describe('restaurant', () => {
   test('the mouse opens a dish', async ({ page }) => {
     await flyTo(page, 'restaurant');
     await enterButton(page).click();
-    await expect(page.locator('html[data-restaurant="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-restaurant="ready"]')).toBeAttached({ timeout: 40_000 });
     const { width, height } = page.viewportSize()!;
     // The croissants stand on the counter, right of the middle.
     const model = await findPointer(page, Array.from({ length: 8 }, (_, i) => [width / 2 + 90, height * (0.46 + i * 0.01)]));

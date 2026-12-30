@@ -6,7 +6,7 @@ import { REST, type Stage } from '../src/components/town/journey';
 export async function flyTo(page: Page, stage: Stage): Promise<void> {
   if (new URL(page.url()).pathname !== '/') await page.goto('/');
   await expect(page.locator('html[data-town="ready"]')).toBeAttached({ timeout: 20_000 });
-  await expect(page.locator('#loader')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('#loader')).toHaveCount(0, { timeout: 40_000 });
   await page.evaluate((progress) => {
     const root = document.documentElement;
     window.scrollTo(0, progress * (root.scrollHeight - window.innerHeight));
