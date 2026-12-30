@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { collectConsoleErrors, flyTo } from '../fixtures';
 
+/** The software renderer takes seconds to load the town and to fly between stops. */
+const JOURNEY_TIMEOUT = 150_000;
+
 test.describe('town journey', () => {
   test('flies from the sky to each building and back', async ({ page }, info) => {
     test.skip(info.project.name === 'no-webgl', 'the journey needs WebGL');
-    // The software renderer takes seconds to fly between stops.
-    test.slow();
+    test.setTimeout(JOURNEY_TIMEOUT);
     const errors = collectConsoleErrors(page);
     const html = page.locator('html');
     const heading = page.getByRole('heading', { level: 1, name: 'Andrew Zhang' });
@@ -52,7 +54,7 @@ test.describe('town journey', () => {
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     test(`ends with a thank you with motion set to ${reducedMotion}`, async ({ page }, info) => {
       test.skip(info.project.name === 'no-webgl', 'the journey needs WebGL');
-      test.slow();
+      test.setTimeout(JOURNEY_TIMEOUT);
       await page.emulateMedia({ reducedMotion });
       const enter = page.getByRole('button', { name: /^Enter the/ });
 

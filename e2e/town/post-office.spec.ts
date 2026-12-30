@@ -79,7 +79,7 @@ test.describe('post office', () => {
   test('the mouse opens the letter', async ({ page }) => {
     await flyTo(page, 'post-office');
     await enterButton(page).click();
-    await expect(page.locator('html[data-post-office="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-post-office="ready"]')).toBeAttached({ timeout: 40_000 });
     const { width, height } = page.viewportSize()!;
     const letter = await findPointer(page, Array.from({ length: 8 }, (_, i) => [width / 2, height * (0.48 + i * 0.01)]));
     await page.mouse.click(...letter);

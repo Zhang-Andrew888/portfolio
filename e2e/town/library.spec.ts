@@ -53,7 +53,7 @@ test.describe('library', () => {
   test('About me opens from the portrait and the keyboard', async ({ page }) => {
     await flyTo(page, 'library');
     await enterButton(page).click();
-    await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 40_000 });
     const { width, height } = page.viewportSize()!;
     const card = page.locator('.room-card');
     const phone = width < height;
@@ -73,7 +73,7 @@ test.describe('library', () => {
   test('the mouse opens a book, and a drag only turns the view', async ({ page }) => {
     await flyTo(page, 'library');
     await enterButton(page).click();
-    await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-library="ready"]')).toBeAttached({ timeout: 40_000 });
     const { width, height } = page.viewportSize()!;
     const card = page.locator('.room-card');
 

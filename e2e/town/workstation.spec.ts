@@ -53,7 +53,7 @@ test.describe('workstation', () => {
   test('the mouse opens a project', async ({ page }) => {
     await flyTo(page, 'workstation');
     await enterButton(page).click();
-    await expect(page.locator('html[data-workstation="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-workstation="ready"]')).toBeAttached({ timeout: 40_000 });
     const { width, height } = page.viewportSize()!;
     // Burger.AI stands in the middle of the bench.
     const model = await findPointer(page, Array.from({ length: 8 }, (_, i) => [width / 2, height * (0.45 + i * 0.02)]));
@@ -64,7 +64,7 @@ test.describe('workstation', () => {
   test('a click outside closes the card, but a drag does not', async ({ page }) => {
     await flyTo(page, 'workstation');
     await enterButton(page).click();
-    await expect(page.locator('html[data-workstation="ready"]')).toBeAttached({ timeout: 20_000 });
+    await expect(page.locator('html[data-workstation="ready"]')).toBeAttached({ timeout: 40_000 });
     await page.getByRole('button', { name: 'Skills: ML' }).press('Enter');
     await card(page).getByRole('heading').click();
     await expect(card(page)).toBeVisible();

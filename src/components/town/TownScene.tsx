@@ -4,6 +4,7 @@ import { Color, HalfFloatType, NeutralToneMapping, Vector3, WebGLRenderTarget, t
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { report } from '../loader/progress';
 import Clouds from './Clouds';
 import { PLACES, PLACE_IDS, type PlaceId } from './buildings';
 import DoorHit from './DoorHit';
@@ -53,6 +54,17 @@ function Finish() {
   useEffect(() => () => composer.dispose(), [composer]);
 
   useFrame(() => composer.render(), 1);
+  return null;
+}
+
+/** Reports the town as drawn once the first frame is behind it. */
+function FirstDraw() {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (frames.current > 1) return;
+    frames.current += 1;
+    if (frames.current === 2) report('drawn');
+  });
   return null;
 }
 
@@ -160,6 +172,7 @@ function World({ door, onEnter, onStage }: SceneProps) {
       <Ambient />
       <Clouds farewell={farewell} />
       {!software && <Finish />}
+      <FirstDraw />
     </>
   );
 }

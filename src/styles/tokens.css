@@ -18,6 +18,19 @@
   --town-ink: #123a5e;
   --town-cloud-shadow: rgb(52 108 160 / 0.22);
 
+  /* The loading screen */
+  --loader-surround: #cfe8f5;
+  --loader-sky-top: #4295da;
+  --loader-sky-middle: #9ccbea;
+  --loader-sky-low: #c5deec;
+  --loader-grass: #93d35c;
+  --loader-grass-low: #7cc25a;
+  --loader-path: #ecd3a4;
+  --loader-path-edge: #fff3dc;
+  --loader-paw: #f7c4ae;
+  --loader-paw-far: #dc9f88;
+  --loader-shade: rgb(122 78 30 / 0.28);
+
   /* Type scale */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-heading: 'Iowan Old Style', 'Palatino Linotype', 'Palatino', Georgia, serif;
