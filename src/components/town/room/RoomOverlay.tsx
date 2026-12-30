@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { PLACES, type PlaceId } from '../buildings';
 import type { Item, Selection } from './items';
 
@@ -27,8 +27,8 @@ export default function RoomOverlay({ guides, near, inside, requested, away, foc
   const enterButton = useRef<HTMLButtonElement>(null);
   const visited = useRef(false);
 
-  // The keyboard follows the visitor in and back out.
-  useEffect(() => {
+  // The keyboard follows the visitor in and back out, as the buttons appear, so no key press is caught between.
+  useLayoutEffect(() => {
     if (inside) {
       visited.current = true;
       leaveButton.current?.focus();

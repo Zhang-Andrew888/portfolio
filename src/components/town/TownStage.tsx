@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { report } from '../loader/progress';
 import { detectWebGL } from './webgl';
 import type { Contact, Interest, Project, Role } from '../../content/schemas';
 import { PLACE_IDS, type PlaceId } from './buildings';
@@ -18,7 +19,11 @@ import { arrange, hang, type Skill } from './workstation/benches';
 import { workstationGuide } from './workstation/guide';
 
 // three and the scene load only when this renders.
-const TownScene = lazy(() => import('./TownScene'));
+const TownScene = lazy(async () => {
+  const scene = await import('./TownScene');
+  report('code');
+  return scene;
+});
 const LibraryRoom = lazy(() => import('./library/LibraryRoom'));
 const StationRoom = lazy(() => import('./train-station/StationRoom'));
 const WorkstationRoom = lazy(() => import('./workstation/WorkstationRoom'));
@@ -91,7 +96,9 @@ export default function TownStage({ about, education, courses, roles, projects, 
   }, [inside]);
 
   useEffect(() => {
-    setOn(detectWebGL(() => document.createElement('canvas')));
+    const works = detectWebGL(() => document.createElement('canvas'));
+    report(works ? 'page' : 'off');
+    setOn(works);
     return clearPage;
   }, []);
 
@@ -99,6 +106,7 @@ export default function TownStage({ about, education, courses, roles, projects, 
 
   const off = () => {
     clearPage();
+    report('off');
     setOn(false);
   };
   const selection = { focus, open, onFocus: setFocus, onOpen: setOpen };

@@ -1,0 +1,339 @@
+---
+import Broccoli from '../../assets/loader/broccoli.svg';
+import Carrot from '../../assets/loader/carrot.svg';
+import Cucumber from '../../assets/loader/cucumber.svg';
+import Daisies from '../../assets/loader/daisies.svg';
+import Hills from '../../assets/loader/hills.svg';
+import Pepper from '../../assets/loader/pepper.svg';
+import PigBody from '../../assets/loader/pig-body.svg';
+import PigHead from '../../assets/loader/pig-head.svg';
+import Tomato from '../../assets/loader/tomato.svg';
+import Tuft from '../../assets/loader/tuft.svg';
+import { LOADER_LABEL } from '../../data/site';
+
+const COUNT = Array.from({ length: 101 }, (_, percent) => percent);
+const FEET = ['far hind', 'far fore', 'near hind', 'near fore'];
+const VEGGIES = [Carrot, Tomato, Broccoli, Cucumber, Pepper, Carrot];
+/** What grows in the meadow: percent from the left and from the top, and how big. */
+const PLANTS = [
+  { Plant: Tuft, x: 5, y: 47, size: 1 },
+  { Plant: Daisies, x: 17, y: 66, size: 1.1 },
+  { Plant: Tuft, x: 31, y: 54, size: 0.9 },
+  { Plant: Tuft, x: 43, y: 72, size: 1.3 },
+  { Plant: Daisies, x: 58, y: 52, size: 0.9 },
+  { Plant: Tuft, x: 69, y: 68, size: 1.1 },
+  { Plant: Daisies, x: 82, y: 68, size: 1.1 },
+  { Plant: Tuft, x: 91, y: 50, size: 1 },
+];
+---
+
+{/* Shown only when scripts run. If the town never answers, it steps aside after 20 seconds in view. */}
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    root.dataset.loading = '';
+    // A reload starts back at the top, in the sky.
+    history.scrollRestoration = 'manual';
+    const wait = () =>
+      setTimeout(() => {
+        if (document.hidden) return document.addEventListener('visibilitychange', wait, { once: true });
+        delete root.dataset.loading;
+        document.querySelectorAll('body > [inert]').forEach((element) => element.removeAttribute('inert'));
+      }, 20000);
+    wait();
+  })();
+</script>
+
+<div class="loader" id="loader" role="progressbar" aria-label={LOADER_LABEL} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="card" data-part="card">
+    <div class="scene">
+      <div class="tally" data-part="tally" aria-hidden="true">
+        <div class="count" data-part="count">
+          {COUNT.map((percent) => <span>{percent}%</span>)}
+        </div>
+      </div>
+
+      <div class="ground" aria-hidden="true">
+        <div class="hills"><Hills /></div>
+        <div class="meadow">
+          <div class="path"></div>
+          {PLANTS.map(({ Plant, x, y, size }) => (
+            <div class="plant" style={`left: ${x}%; top: ${y}%; --size: ${size}`}><Plant /></div>
+          ))}
+          <div class="lane">
+            <div class="track">
+              <div class="uneaten" data-part="uneaten">
+                <div class="veggies" data-part="veggies">
+                  {VEGGIES.map((Veggie) => <div class="veggie"><Veggie /></div>)}
+                </div>
+              </div>
+              <div class="runner" data-part="runner">
+                <div class="pig">
+                  <div class="shade"></div>
+                  <div class="hopper" data-part="hopper">
+                    {FEET.map((foot) => <div class={`foot ${foot}`} />)}
+                    <div class="bob">
+                      <PigBody />
+                      <div class="head"><PigHead /></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { walk } from './walk';
+
+  walk(document.getElementById('loader')!);
+</script>
+
+<style>
+  .loader {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    place-items: center;
+    overflow: hidden;
+    background: var(--loader-surround);
+    touch-action: none;
+    user-select: none;
+  }
+
+  :global(html[data-loading]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    background: var(--loader-surround);
+  }
+
+  :global(html[data-loading]) .loader {
+    display: grid;
+  }
+
+  .card {
+    container-type: inline-size;
+    width: min(32rem, 100% - 2.5rem);
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 6px solid var(--town-cloud);
+    border-radius: 1.75rem;
+    box-shadow: 0 1rem 2.5rem var(--town-cloud-shadow);
+  }
+
+  /* Everything in the card is sized by the card's width. */
+  .scene {
+    --pig: 21cqw;
+    --veggie: 6.8cqw;
+
+    position: relative;
+    height: 100%;
+    background: linear-gradient(var(--loader-sky-top), var(--loader-sky-middle) 33%, var(--loader-sky-low) 47%);
+  }
+
+  /* A window one line tall over a column of every number. */
+  .tally {
+    position: absolute;
+    inset: 13% 0 auto;
+    height: 1.2em;
+    overflow: hidden;
+    color: var(--town-ink);
+    font-family: var(--font-heading);
+    font-size: 13cqw;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .count span {
+    display: block;
+    height: 1.2em;
+  }
+
+  .ground {
+    position: absolute;
+    inset: auto 0 0;
+    height: 54%;
+  }
+
+  .hills {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 45%;
+  }
+
+  .loader .hills :global(svg) {
+    height: 100%;
+  }
+
+  .meadow {
+    position: absolute;
+    inset: 44% 0 0;
+    background: linear-gradient(var(--loader-grass), var(--loader-grass-low));
+  }
+
+  .path {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--pig) * 0.42);
+    border-block: 0.7cqw solid var(--loader-path-edge);
+    background: var(--loader-path);
+  }
+
+  /* The nose starts at the left end of the track and stops at the right. */
+  .lane {
+    position: absolute;
+    inset: calc(var(--pig) * 0.24) 0 auto;
+    width: calc(100% - 8cqw);
+    margin-inline: auto;
+    padding-left: calc(var(--pig) * 0.9);
+  }
+
+  .track {
+    position: relative;
+  }
+
+  .uneaten,
+  .runner {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  .uneaten {
+    overflow: hidden;
+  }
+
+  .veggies {
+    display: flex;
+    justify-content: space-between;
+    padding-left: 5%;
+  }
+
+  .veggie {
+    flex: none;
+    width: var(--veggie);
+  }
+
+  .plant {
+    position: absolute;
+    width: calc(var(--veggie) * 0.95 * var(--size));
+  }
+
+  .loader :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .pig {
+    position: absolute;
+    right: calc(100% - var(--pig) * 0.06);
+    bottom: 0;
+    width: var(--pig);
+    aspect-ratio: 140 / 96;
+  }
+
+  .shade {
+    position: absolute;
+    inset: auto 8% -4%;
+    height: 12%;
+    border-radius: 50%;
+    background: var(--loader-shade);
+  }
+
+  .hopper {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+  }
+
+  .bob,
+  .head {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+
+  .bob {
+    animation: bob 0.17s ease-in-out infinite alternate;
+  }
+
+  .head {
+    transform-origin: 65% 50%;
+    animation: nibble 0.23s ease-in-out infinite alternate;
+  }
+
+  .foot {
+    position: absolute;
+    bottom: 0;
+    width: 13%;
+    height: 24%;
+    border-radius: 40% 60% 45% 45%;
+    background: var(--loader-paw);
+    transform-origin: 50% 0;
+    animation: step 0.17s ease-in-out infinite alternate;
+  }
+
+  .far {
+    background: var(--loader-paw-far);
+  }
+
+  .hind {
+    left: 20%;
+  }
+
+  .fore {
+    left: 62%;
+  }
+
+  .far.hind {
+    left: 30%;
+  }
+
+  .far.fore {
+    left: 71%;
+  }
+
+  /* Opposite feet swing together. */
+  .far.hind,
+  .near.fore {
+    animation-delay: -0.17s;
+  }
+
+  .loader[data-arrived] :is(.bob, .head, .foot) {
+    animation: none;
+  }
+
+  @keyframes bob {
+    to {
+      transform: translateY(-4%);
+    }
+  }
+
+  @keyframes nibble {
+    from {
+      transform: rotate(-1.5deg);
+    }
+
+    to {
+      transform: rotate(3deg);
+    }
+  }
+
+  @keyframes step {
+    from {
+      transform: rotate(-28deg);
+    }
+
+    to {
+      transform: rotate(28deg);
+    }
+  }
+</style>

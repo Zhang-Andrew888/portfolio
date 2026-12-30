@@ -1,6 +1,7 @@
 ---
 import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Loader from '../components/loader/Loader.astro';
 import TownStage from '../components/town/TownStage';
 import { BUILDINGS } from '../components/town/buildings';
 import { LENGTH } from '../components/town/journey';
@@ -40,6 +41,7 @@ const interests = interestsData.map((interest) => interestSchema.parse(interest)
 ---
 
 <BaseLayout>
+  <Loader />
   <main id="main" class="town-page" style={`--screens: ${LENGTH + 1}`}>
     <section class="town-hello" aria-labelledby="town-name">
       {/* The 3D sky writes the name in clouds, over this one. */}
