@@ -44,12 +44,13 @@ describe('content schemas', () => {
       expect(() => interestSchema.parse(linked('javascript:alert(1)'))).toThrow();
     });
 
-    it('interests collection has exactly the eleven Interests in file order', () => {
+    it('interests collection has exactly the twelve Interests in file order', () => {
       const expectedEntries = [
         { id: 'reading', name: 'Reading' },
         { id: 'cooking', name: 'Cooking' },
         { id: 'baking', name: 'Baking' },
         { id: 'hiking', name: 'Hiking' },
+        { id: 'skiing', name: 'Skiing' },
         { id: 'weightlifting', name: 'Weightlifting' },
         { id: 'classical-music', name: 'Classical Music' },
         { id: 'exploring', name: 'Exploring' },
@@ -83,7 +84,9 @@ describe('content schemas', () => {
       expect(() => roleSchema.parse({ ...rolesData[0], extra: 'key' })).toThrow();
     });
 
-    it.todo('has no draft text left');
+    it('has no draft text left', () => {
+      expect(JSON.stringify(rolesData)).not.toContain('DRAFT');
+    });
   });
 
   describe('project schema', () => {

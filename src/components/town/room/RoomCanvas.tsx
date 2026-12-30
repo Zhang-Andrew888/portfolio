@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
 import type { PlaceId } from '../buildings';
 import { Moving, useMotionSetting } from '../moving';
+import type { Selection } from './items';
 import { Gloss, isSoftware } from '../rendering';
 
 const Software = createContext(false);
@@ -40,7 +41,12 @@ function World({ onLost, children }: { onLost(): void; children: ReactNode }) {
 }
 
 /** The inside of a building, on its own canvas over the town. */
-export default function RoomCanvas({ place, onLost, children }: { place: PlaceId; onLost(): void; children: ReactNode }) {
+export default function RoomCanvas({
+  place,
+  onLost,
+  onOpen,
+  children,
+}: Pick<Selection, 'onOpen'> & { place: PlaceId; onLost(): void; children: ReactNode }) {
   const moving = useMotionSetting();
   useEffect(
     () => () => {
@@ -56,6 +62,8 @@ export default function RoomCanvas({ place, onLost, children }: { place: PlaceId
       dpr={[1, 1.75]}
       camera={{ fov: 52, near: 0.1, far: 60 }}
       style={{ position: 'fixed', inset: 0, zIndex: 2, touchAction: 'none' }}
+      // A click that lands on nothing closes what is open. A drag to look around is not a click.
+      onPointerMissed={() => onOpen(null)}
       onCreated={({ gl }) => {
         gl.toneMapping = NeutralToneMapping;
         document.documentElement.setAttribute(`data-${place}`, 'ready');

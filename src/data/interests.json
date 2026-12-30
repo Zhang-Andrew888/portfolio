@@ -3,6 +3,7 @@
   { "id": "cooking", "name": "Cooking", "text": "I love to cook, especially French, Korean and Japanese food. Check out hungryguineapig888 on Instagram for all the food I make.", "link": { "label": "Instagram", "accessibleName": "hungryguineapig888 on Instagram", "href": "https://www.instagram.com/hungryguineapig888/" } },
   { "id": "baking", "name": "Baking", "text": "I love to bake all kinds of desserts. From homemade ladyfingers for tiramisu to croissants from scratch, I love making anything like this." },
   { "id": "hiking", "name": "Hiking", "text": "I love to explore nature! I've been to Yosemite, the Redwoods and all five Utah national parks. Next on my bucket list are Zhangjiajie, the Swiss Alps and the Faroe Islands." },
+  { "id": "skiing", "name": "Skiing", "text": "I'm a PSIA Level 1 certified ski instructor and love skiing the slopes." },
   { "id": "weightlifting", "name": "Weightlifting", "text": "I love to weightlift consistently at the gym." },
   { "id": "classical-music", "name": "Classical Music", "text": "I played piano and violin growing up, but fell in love with listening to symphonies! My favorite composers are Mahler, Sibelius and Tchaikovsky, and my favorite symphonies are Shostakovich No. 5, Mahler No. 1 and Mahler No. 2." },
   { "id": "exploring", "name": "Exploring", "text": "I love exploring new countries, cities and places. On my bucket list are Xi'an, Osaka and San Sebastián." },

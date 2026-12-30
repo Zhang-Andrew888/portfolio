@@ -260,7 +260,7 @@ function Room({ line, mail, ...selection }: Selection & { line: string; mail: Ma
 
 export default function PostOfficeRoom({ onLost, ...props }: Selection & { line: string; mail: Mail[]; onLost(): void }) {
   return (
-    <RoomCanvas place="post-office" onLost={onLost}>
+    <RoomCanvas place="post-office" onLost={onLost} onOpen={props.onOpen}>
       <Room {...props} />
     </RoomCanvas>
   );

@@ -263,7 +263,7 @@ function Room({ stands, boards, ...selection }: Props) {
 
 export default function WorkstationRoom({ onLost, ...props }: Props & { onLost(): void }) {
   return (
-    <RoomCanvas place="workstation" onLost={onLost}>
+    <RoomCanvas place="workstation" onLost={onLost} onOpen={props.onOpen}>
       <Room {...props} />
     </RoomCanvas>
   );

@@ -36,7 +36,7 @@ function Room({ roles, ...selection }: Selection & { roles: Role[] }) {
 
 export default function StationRoom({ onLost, ...props }: Selection & { roles: Role[]; onLost(): void }) {
   return (
-    <RoomCanvas place="train-station" onLost={onLost}>
+    <RoomCanvas place="train-station" onLost={onLost} onOpen={props.onOpen}>
       <Room {...props} />
     </RoomCanvas>
   );

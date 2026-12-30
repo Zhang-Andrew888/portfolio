@@ -30,6 +30,7 @@ test.describe('restaurant', () => {
     for (const [dish, course, words] of [
       ['Cooking', 'From the Kitchen', 'French, Korean and Japanese food'],
       ['Hiking', 'Fresh Air', 'I love to explore nature'],
+      ['Skiing', 'Fresh Air', 'PSIA Level 1'],
       ['Reading', 'Quiet Table', 'Pachinko'],
       ['Film', 'Quiet Table', 'I love watching anime'],
     ]) {
@@ -104,7 +105,7 @@ test('interests are read without WebGL', async ({ page }, info) => {
   for (const name of ['From the Kitchen', 'Fresh Air', 'Quiet Table']) {
     await expect(record.getByRole('heading', { name })).toBeVisible();
   }
-  await expect(record.getByRole('listitem')).toHaveCount(9);
+  await expect(record.getByRole('listitem')).toHaveCount(10);
   await expect(record).not.toContainText(/cats|guinea pigs/i);
   await expect(record).toContainText('French, Korean and Japanese food');
   await expect(record.getByRole('link', { name: 'photogenicguineapig888 on Instagram' })).toBeVisible();

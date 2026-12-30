@@ -352,6 +352,31 @@ function Mountain() {
   );
 }
 
+/** A pair of skis and poles stood crosswise in a drift of snow. */
+function Skis() {
+  return (
+    <group>
+      <Rod r={0.68} top={0.66} h={0.06} sides={48} at={[0, 0.03, 0]} color="#9fd0e6" />
+      <Ball r={0.5} scale={[1.15, 0.36, 0.9]} at={[0, 0.06, 0]} color="#ffffff" roughness={0.7} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Group at={[0, 0.66, side * 0.04]} turn={[0, 0, side * 0.42]}>
+            <Box size={[0.13, 1.08, 0.035]} color="#d8402f" radius={0.015} />
+            <Box size={[0.13, 0.18, 0.035]} at={[side * 0.02, 0.6, 0]} turn={[0, 0, -side * 0.26]} color="#d8402f" radius={0.015} />
+            <Box size={[0.135, 0.07, 0.04]} at={[0, 0.3, 0]} color={PAPER} />
+            <Box size={[0.11, 0.2, 0.09]} at={[0, -0.04, side * 0.035]} color="#38505a" />
+          </Group>
+          <Group at={[side * 0.46, 0.5, 0.2]} turn={[0, 0, -side * 0.14]}>
+            <Rod r={0.018} h={0.82} color={STEEL} roughness={0.15} />
+            <Rod r={0.032} h={0.16} at={[0, 0.43, 0]} color="#38505a" />
+            <Rod r={0.085} h={0.02} at={[0, -0.27, 0]} color={BRASS} />
+          </Group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 const CUT = 0.7;
 const wheel = new CylinderGeometry(1, 1, 1, 40, 1, false, Math.PI / 2 + CUT / 2, Math.PI * 2 - CUT);
 
@@ -724,6 +749,7 @@ const MODELS: Record<string, ComponentType> = {
   cooking: Feast,
   baking: Pastries,
   hiking: Mountain,
+  skiing: Skis,
   weightlifting: Barbell,
   exploring: TreasureMap,
   reading: Books,

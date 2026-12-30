@@ -13,7 +13,17 @@ export function stationGuide(roles: Role[]): RoomGuide {
           <p className="room-kicker">{role.organization}</p>
           <h2>{role.role}</h2>
           <p>{role.period}</p>
-          <p>{role.text}</p>
+          {role.text && <p>{role.text}</p>}
+          {role.courses && (
+            <ul className="room-courses">
+              {role.courses.map(({ code, term, text }) => (
+                <li key={code}>
+                  <h3>{code} · {term}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       );
     },

@@ -61,6 +61,27 @@ test.describe('workstation', () => {
     await expect(card(page).getByRole('heading', { name: 'Burger.AI' })).toBeVisible();
   });
 
+  test('a click outside closes the card, but a drag does not', async ({ page }) => {
+    await flyTo(page, 'workstation');
+    await enterButton(page).click();
+    await expect(page.locator('html[data-workstation="ready"]')).toBeAttached({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Skills: ML' }).press('Enter');
+    await card(page).getByRole('heading').click();
+    await expect(card(page)).toBeVisible();
+
+    // The top right corner holds only the ceiling.
+    const x = page.viewportSize()!.width - 8;
+    await page.mouse.move(x, 8);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, 8, { steps: 4 });
+    await page.mouse.up();
+    await expect(card(page)).toBeVisible();
+
+    await page.mouse.click(x, 8);
+    await expect(card(page)).toHaveCount(0);
+    await expect(leaveButton(page)).toBeVisible();
+  });
+
   test('Escape closes the card, then leaves', async ({ page }) => {
     await flyTo(page, 'workstation');
     await enterButton(page).press('Enter');

@@ -385,7 +385,7 @@ function Room({ tables, ...selection }: Selection & { tables: Table[] }) {
 
 export default function RestaurantRoom({ onLost, ...props }: Selection & { tables: Table[]; onLost(): void }) {
   return (
-    <RoomCanvas place="restaurant" onLost={onLost}>
+    <RoomCanvas place="restaurant" onLost={onLost} onOpen={props.onOpen}>
       <Room {...props} />
     </RoomCanvas>
   );

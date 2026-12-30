@@ -266,7 +266,7 @@ function Room(props: Props) {
 
 export default function LibraryRoom({ onLost, ...props }: Props & { onLost(): void }) {
   return (
-    <RoomCanvas place="library" onLost={onLost}>
+    <RoomCanvas place="library" onLost={onLost} onOpen={props.onOpen}>
       <Room {...props} />
     </RoomCanvas>
   );

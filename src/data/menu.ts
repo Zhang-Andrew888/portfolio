@@ -10,7 +10,7 @@ interface Course {
 /** The town restaurant's menu, course by course. */
 const COURSES: readonly Course[] = [
   { id: 'kitchen', label: 'From the Kitchen', ids: ['cooking', 'baking'] },
-  { id: 'fresh-air', label: 'Fresh Air', ids: ['hiking', 'weightlifting', 'exploring'] },
+  { id: 'fresh-air', label: 'Fresh Air', ids: ['hiking', 'skiing', 'weightlifting', 'exploring'] },
   { id: 'quiet-table', label: 'Quiet Table', ids: ['reading', 'classical-music', 'photography', 'film'] },
 ];
 /** These live in the town, so the restaurant does not serve them. */

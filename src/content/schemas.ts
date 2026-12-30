@@ -70,8 +70,13 @@ export const roleSchema = z.object({
   role: z.string().min(1),
   organization: z.string().min(1),
   period: z.string().min(1),
-  text: z.string().min(1),
-}).strict();
+  text: z.string().min(1).optional(),
+  courses: z.array(z.object({
+    code: z.string().min(1),
+    term: z.string().min(1),
+    text: z.string().min(1),
+  }).strict()).min(1).optional(),
+}).strict().refine((role) => role.text !== undefined || role.courses !== undefined, 'a Role needs text or courses');
 export type Role = z.infer<typeof roleSchema>;
 
 export const contactLinkSchema = z.object({
